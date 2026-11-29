@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="عمّال العراق — منصة لطلب العمال والمهنيين في محافظات العراق بنظام الدفع بعد الإنجاز وتأكيد الطرفين." />
+  <meta name="description" content="عمّال العراق — منصة بسيطة لطلب العمال والمهنيين في محافظات العراق بنظام الدفع بعد الإنجاز." />
   <title>عمّال العراق 🇮🇶</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -17,7 +17,7 @@
     }
     .tab-btn.active {
       color: #0f766e;
-      font-weight: 700;
+      font-weight: 800;
     }
     .tab-btn.active .tab-icon {
       background-color: #ccfbf1;
@@ -37,9 +37,9 @@
 </head>
 <body class="text-slate-800 pb-24">
 
-  <!-- تنبيه حالة الاتصال والمزامنة -->
+  <!-- تنبيه انقطاع الإنترنت -->
   <div id="networkBanner" class="hidden bg-amber-950 text-amber-100 text-xs px-4 py-2 text-center border-b border-amber-800">
-    أنت تعمل حالياً دون اتصال بالإنترنت — يتم حفظ التغييرات في قائمة الانتظار ومزامنتها تلقائياً عند عودة الاتصال.
+    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ تغييراتك محلياً ومزامنتها تلقائياً عند عودة الاتصال.
   </div>
 
   <!-- الشريط العلوي -->
@@ -51,13 +51,13 @@
         </div>
         <div>
           <h1 class="font-extrabold text-base sm:text-lg leading-tight">عمّال العراق 🇮🇶</h1>
-          <p id="cloudStatusSub" class="text-[11px] text-teal-200">وضع محلي (أضف بيانات Supabase للمزامنة السحابية)</p>
+          <p id="cloudStatusSub" class="text-[11px] text-teal-200">جاري التحقق من الاتصال السحابي...</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
         <span id="roleBadge" class="text-xs bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full">
-          حساب: زبون
+          الدور: زبون
         </span>
         <button type="button" onclick="switchRole()" aria-label="تبديل الدور"
           class="text-xs bg-amber-400 hover:bg-amber-300 text-teal-950 font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
@@ -67,65 +67,67 @@
     </div>
   </header>
 
-  <!-- الإشعارات السريعة -->
+  <!-- إشعار سريع -->
   <div id="toast" role="status" aria-live="polite"
     class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 max-w-[92vw] text-center"></div>
 
   <!-- المحتوى الرئيسي -->
   <main class="max-w-4xl mx-auto px-4 pt-4">
 
-    <!-- 1. تبويب الرئيسية -->
+    <!-- 1. الرئيسية -->
     <section id="view-home" class="space-y-5 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-2xl p-5 shadow-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
-            <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">الدفع بعد الإنجاز (After Payment) + تأكيد الطرفين</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold">تحتاج عامل أو مهني موثوق يمك؟</h2>
+            <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">الدفع بعد الإنجاز + تأكيد الطرفين</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold">اطلب عاملاً أو مهنياً بسهولة</h2>
             <p class="text-xs sm:text-sm text-teal-100 max-w-xl">
-              انشر طلبك وحدد المحافظة والمنطقة والأجر بالدينار العراقي، والعامل المختص يقبله وينفذه بكل أمان.
+              اختر الاختصاص والمحافظة وحدد الأجر بالدينار العراقي، ليصل طلبك إلى العمال المتاحين.
             </p>
           </div>
           <button type="button" onclick="openOrderModal()"
             class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-xl shadow shrink-0 transition cursor-pointer">
-            + نشر طلب عمل
+            + طلب عمل جديد
           </button>
         </div>
       </div>
 
+      <!-- بحث وتصفية بسيطة -->
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="searchSpecialty" oninput="renderCategories()" type="text"
             aria-label="ابحث عن اختصاص"
-            placeholder="ابحث عن اختصاص (منوّم، تنظيف، كهربائي، سباك...)"
+            placeholder="ابحث عن اختصاص (كهربائي، سباك، تنظيف...)"
             class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
           <select id="filterGov" onchange="renderCategories()" aria-label="اختر المحافظة"
             class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600 bg-white">
             <option value="">كل محافظات العراق (18 محافظة)</option>
           </select>
         </div>
-        <div id="govAvailabilityHint" class="text-xs text-teal-800 bg-teal-50/80 px-3 py-2 rounded-xl hidden"></div>
+        <div id="govAvailabilityHint" class="text-xs text-teal-800 bg-teal-50 px-3 py-2 rounded-xl hidden"></div>
       </div>
 
+      <!-- التخصصات -->
       <div>
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات الأكثر طلباً في العراق</h3>
+          <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات المتوفرة</h3>
           <span id="catCount" class="text-xs text-slate-500"></span>
         </div>
         <div id="categoriesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
       </div>
     </section>
 
-    <!-- 2. تبويب الطلبات -->
+    <!-- 2. الطلبات -->
     <section id="view-orders" class="hidden space-y-4 animate-fade">
       <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-900">إدارة الطلبات والأعمال</h2>
-          <p class="text-xs text-slate-500">متابعة الحالات وقبول الطلبات وتأكيد الإنجاز المزدوج (الزبون + العامل)</p>
+          <h2 class="font-extrabold text-lg text-slate-900">الطلبات</h2>
+          <p class="text-xs text-slate-500">تابع حالة طلبك أو اقبله وأكّد إنجازه خطوة بخطوة</p>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="syncCloudData(true)"
             class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl transition cursor-pointer">
-            مزامنة الآن
+            مزامنة
           </button>
           <button type="button" onclick="openOrderModal()"
             class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
@@ -138,57 +140,57 @@
       <div id="ordersList" class="space-y-3"></div>
     </section>
 
-    <!-- 3. تبويب العمال -->
+    <!-- 3. العمال -->
     <section id="view-workers" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-900">سجل العمال والمهنيين</h2>
-          <p class="text-xs text-slate-500">كل عامل يمكن أن يمتلك أكثر من اختصاص ويستقبل الطلبات المناسبة له</p>
+          <h2 class="font-extrabold text-lg text-slate-900">العمال والمهنيون</h2>
+          <p class="text-xs text-slate-500">اختر العامل النشط أو سجّل حساب عامل جديد</p>
         </div>
         <button type="button" onclick="switchTab('account')"
           class="bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-          تسجيل حساب عامل جديد
+          تسجيل عامل
         </button>
       </div>
       <div id="workersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </section>
 
-    <!-- 4. تبويب المحفظة -->
+    <!-- 4. المحفظة -->
     <section id="view-wallet" class="hidden space-y-4 animate-fade">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-500">مستحقات العمال المحوّلة</p>
+          <p class="text-xs text-slate-500">مستحقات العمال</p>
           <p id="walletWorkerTotal" class="text-xl font-extrabold text-teal-800 mt-1">0 د.ع</p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-500">عمولة التطبيق المحصلة</p>
+          <p class="text-xs text-slate-500">عمولة المنصة</p>
           <p id="walletCommissionTotal" class="text-xl font-extrabold text-amber-600 mt-1">0 د.ع</p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-500">الطلبات المدفوعة بالكامل</p>
+          <p class="text-xs text-slate-500">الطلبات المكتملة والمدفوعة</p>
           <p id="walletPaidCount" class="text-xl font-extrabold text-slate-800 mt-1">0 طلب</p>
         </div>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2">
-        <h3 class="font-bold text-sm text-slate-900">آلية الدفع وحماية الأموال المعتمدة</h3>
+      <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-1.5">
+        <h3 class="font-bold text-sm text-slate-900">كيف يعمل الدفع؟</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
-          يتم التحقق من وسيلة الدفع (ماستركارد مصرفي أو زين كاش / آسيا حوالة) عند نشر الطلب دون خصم مسبق.
-          بعد إنجاز العمل وتأكيد الطرفين معاً (الزبون + العامل)، تتحول الحالة إلى <b>مدفوع</b> وتُحتسب مستحقات العامل وعمولة المنصة.
+          لا يتم خصم أي مبلغ قبل تنفيذ العمل. بعد إنهاء المهمة وتأكيد الزبون والعامل معاً، يُحتسب المبلغ كـ <b>مدفوع</b> وتظهر مستحقات العامل والعمولة تلقائياً.
         </p>
       </div>
     </section>
 
-    <!-- 5. تبويب الحساب وتسجيل العامل + حساب السحابة -->
+    <!-- 5. الحساب وتسجيل العامل -->
     <section id="view-account" class="hidden space-y-4 animate-fade">
+      <!-- حساب السحابة -->
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
-            <h2 class="font-extrabold text-base text-slate-900">حساب المزامنة السحابية (Supabase)</h2>
-            <p id="authUserInfo" class="text-xs text-slate-500">غير مسجّل دخول سحابياً — البيانات محفوظة محلياً.</p>
+            <h2 class="font-extrabold text-base text-slate-900">حساب المزامنة السحابية</h2>
+            <p id="authUserInfo" class="text-xs text-slate-500">سجّل دخولك لمزامنة بياناتك عبر السحابة</p>
           </div>
           <span id="pendingQueueBadge" class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-bold">
-            العمليات المعلقة: 0
+            بانتظار المزامنة: 0
           </span>
         </div>
 
@@ -204,37 +206,38 @@
             </button>
             <button type="button" onclick="signUpCloud()"
               class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
-              تسجيل جديد
+              حساب جديد
             </button>
           </div>
         </div>
 
         <div id="authLoggedInBox" class="hidden flex items-center justify-between gap-2">
-          <span class="text-xs text-emerald-700 font-bold">متصل بحساب سحابي — مزامنة البيانات والملفات مفعّلة.</span>
+          <span class="text-xs text-emerald-700 font-bold">الحساب السحابي مفعل — المزامنة جاهزة.</span>
           <button type="button" onclick="signOutCloud()"
             class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-            تسجيل الخروج
+            خروج
           </button>
         </div>
       </div>
 
+      <!-- تسجيل عامل -->
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="border-b border-slate-100 pb-3">
-          <h2 class="font-extrabold text-lg text-slate-900">تسجيل / تحديث حساب عامل</h2>
-          <p class="text-xs text-slate-500">أضف بياناتك واختر أكثر من اختصاص لتظهر في قائمة العمال وتستقبل الطلبات</p>
+          <h2 class="font-extrabold text-lg text-slate-900">تسجيل حساب عامل</h2>
+          <p class="text-xs text-slate-500">أدخل بياناتك واختر اختصاصاً واحداً أو أكثر</p>
         </div>
 
         <form onsubmit="registerWorker(event)" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="wName" class="block text-xs font-bold mb-1">اسم العامل الكامل</label>
+              <label for="wName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
               <input id="wName" required minlength="3" maxlength="60" type="text" placeholder="مثال: علي حسين"
                 class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
             </div>
             <div>
               <label for="wPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
               <input id="wPhone" required type="tel" inputmode="numeric" pattern="^07[3-9][0-9]{8}$" maxlength="11"
-                placeholder="07700000000" title="أدخل رقم هاتف عراقي صحيح مكون من 11 رقماً يبدأ بـ 07"
+                placeholder="07700000000" title="رقم عراقي من 11 رقماً يبدأ بـ 07"
                 class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
             </div>
           </div>
@@ -245,41 +248,41 @@
               <select id="wGov" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white"></select>
             </div>
             <div>
-              <label for="wArea" class="block text-xs font-bold mb-1">المنطقة / الحي</label>
-              <input id="wArea" required minlength="2" maxlength="60" type="text" placeholder="مثال: الكرادة / وسط المدينة"
+              <label for="wArea" class="block text-xs font-bold mb-1">المنطقة أو الحي</label>
+              <input id="wArea" required minlength="2" maxlength="60" type="text" placeholder="مثال: الكرادة"
                 class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
             </div>
           </div>
 
           <div>
-            <label for="wDocFile" class="block text-xs font-bold mb-1">مرفق توثيق أو شهادة مهنية (اختياري — JPG/PNG/WEBP/PDF حتى 5MB)</label>
+            <label for="wDocFile" class="block text-xs font-bold mb-1">ملف توثيق أو شهادة (اختياري — حتى 5MB)</label>
             <input id="wDocFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
               class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold cursor-pointer" />
           </div>
 
           <div>
-            <label class="block text-xs font-bold mb-2">الاختصاصات (يمكن اختيار أكثر من اختصاص)</label>
+            <label class="block text-xs font-bold mb-2">الاختصاصات</label>
             <div id="wSpecialtiesCheckboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
           </div>
 
           <button type="submit"
             class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition cursor-pointer">
-            حفظ وإضافة العامل إلى السجل
+            حفظ بيانات العامل
           </button>
         </form>
       </div>
     </section>
 
-    <!-- 6. تبويب الإدارة والنسخ الاحتياطي والسجلات -->
+    <!-- 6. الإدارة -->
     <section id="view-admin" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 class="font-extrabold text-lg text-slate-900">لوحة إدارة التطبيق</h2>
-            <p class="text-xs text-slate-500">ضبط نسبة العمولة، متابعة الطلبات والنزاعات، والنسخ الاحتياطي وسجل الأخطاء</p>
+            <h2 class="font-extrabold text-lg text-slate-900">لوحة الإدارة</h2>
+            <p class="text-xs text-slate-500">إدارة العمولة والنسخ الاحتياطي</p>
           </div>
           <div class="flex items-center gap-2">
-            <label for="commissionRateInput" class="text-xs font-bold">نسبة العمولة (%):</label>
+            <label for="commissionRateInput" class="text-xs font-bold">العمولة (%):</label>
             <input id="commissionRateInput" type="number" min="0" max="50" value="10"
               onchange="updateCommissionRate(this.value)"
               class="w-20 px-2.5 py-1.5 text-sm font-bold border border-slate-300 rounded-lg text-center" />
@@ -288,27 +291,24 @@
 
         <div id="adminSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>
 
-        <div class="pt-3 border-t border-slate-100 space-y-2">
-          <h3 class="font-bold text-sm text-slate-900">النسخ الاحتياطي والاستعادة</h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="exportBackupJSON()"
-              class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold cursor-pointer">
-              تصدير نسخة احتياطية (JSON)
-            </button>
-            <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-              استيراد نسخة احتياطية
-              <input id="importBackupInput" type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden" />
-            </label>
-            <button type="button" onclick="resetDemoData()"
-              class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-              إعادة ضبط البيانات التجريبية
-            </button>
-          </div>
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportBackupJSON()"
+            class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold cursor-pointer">
+            تصدير نسخة احتياطية
+          </button>
+          <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+            استيراد نسخة احتياطية
+            <input id="importBackupInput" type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="resetDemoData()"
+            class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+            إعادة الضبط الافتراضية
+          </button>
         </div>
 
         <div class="pt-3 border-t border-slate-100 space-y-2">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-sm text-slate-900">سجل الأخطاء المحلي</h3>
+            <h3 class="font-bold text-sm text-slate-900">سجل الملاحظات والأخطاء</h3>
             <button type="button" onclick="clearErrorLogs()"
               class="text-xs text-slate-500 hover:text-rose-700 font-bold cursor-pointer">
               مسح السجل
@@ -321,35 +321,35 @@
 
   </main>
 
-  <!-- نافذة نشر طلب جديد -->
+  <!-- نافذة إنشاء طلب جديد -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
       <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="orderModalTitle" class="font-extrabold text-base">نشر طلب عمل جديد</h3>
-        <button type="button" onclick="closeOrderModal()" aria-label="إغلاق النافذة"
+        <h3 id="orderModalTitle" class="font-extrabold text-base">إنشاء طلب عمل</h3>
+        <button type="button" onclick="closeOrderModal()" aria-label="إغلاق"
           class="text-teal-100 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <form onsubmit="submitOrder(event)" class="p-5 space-y-3.5 overflow-y-auto text-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="oCustomer" class="block text-xs font-bold mb-1">اسم الزبون</label>
-            <input id="oCustomer" required minlength="3" maxlength="60" type="text" placeholder="اسمك الكامل"
+            <label for="oCustomer" class="block text-xs font-bold mb-1">اسمك</label>
+            <input id="oCustomer" required minlength="3" maxlength="60" type="text" placeholder="الاسم الكامل"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
-            <label for="oPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
+            <label for="oPhone" class="block text-xs font-bold mb-1">رقم الهاتف</label>
             <input id="oPhone" required type="tel" inputmode="numeric" pattern="^07[3-9][0-9]{8}$" maxlength="11"
-              placeholder="07800000000" title="أدخل رقم هاتف عراقي صحيح مكون من 11 رقماً يبدأ بـ 07"
+              placeholder="07800000000" title="رقم عراقي من 11 رقماً يبدأ بـ 07"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="oSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label>
+            <label for="oSpecialty" class="block text-xs font-bold mb-1">الاختصاص</label>
             <select id="oSpecialty" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
           </div>
           <div>
@@ -360,12 +360,12 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="oArea" class="block text-xs font-bold mb-1">المنطقة أو الحي</label>
-            <input id="oArea" required minlength="2" maxlength="60" type="text" placeholder="مثال: الحسين / المنصور"
+            <label for="oArea" class="block text-xs font-bold mb-1">المنطقة</label>
+            <input id="oArea" required minlength="2" maxlength="60" type="text" placeholder="مثال: المنصور"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
-            <label for="oTime" class="block text-xs font-bold mb-1">موعد حضور العامل</label>
+            <label for="oTime" class="block text-xs font-bold mb-1">الموعد</label>
             <input id="oTime" required type="datetime-local"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
@@ -373,30 +373,30 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="oPrice" class="block text-xs font-bold mb-1">الأجر المعروض (دينار عراقي)</label>
+            <label for="oPrice" class="block text-xs font-bold mb-1">الأجر (د.ع)</label>
             <input id="oPrice" required type="number" min="5000" max="10000000" step="1000" value="35000"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
-            <label for="oPaymentMethod" class="block text-xs font-bold mb-1">التحقق من وسيلة الدفع (بعد الإنجاز)</label>
+            <label for="oPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع بعد الإنجاز</label>
             <select id="oPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
-              <option value="زين كاش (تحقق صالح)">زين كاش (تحقق صالح)</option>
-              <option value="آسيا حوالة (تحقق صالح)">آسيا حوالة (تحقق صالح)</option>
-              <option value="ماستركارد مصرفي (تحقق صالح)">ماستركارد مصرفي (تحقق صالح)</option>
+              <option value="زين كاش (تحقق صالح)">زين كاش</option>
+              <option value="آسيا حوالة (تحقق صالح)">آسيا حوالة</option>
+              <option value="ماستركارد مصرفي (تحقق صالح)">ماستركارد مصرفي</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label for="oAttachment" class="block text-xs font-bold mb-1">صورة أو ملف توضيحي للعمل (اختياري — حتى 5MB)</label>
+          <label for="oAttachment" class="block text-xs font-bold mb-1">مرفق أو صورة (اختياري — حتى 5MB)</label>
           <input id="oAttachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
             class="w-full text-xs text-slate-600 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold cursor-pointer" />
         </div>
 
         <div>
-          <label for="oDetails" class="block text-xs font-bold mb-1">تفاصيل العمل المطلوب</label>
+          <label for="oDetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label>
           <textarea id="oDetails" rows="2" required minlength="5" maxlength="400"
-            placeholder="اشرح طبيعة العمل أو المساعدة المطلوبة..."
+            placeholder="اكتب باختصار ماذا تحتاج..."
             class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
         </div>
 
@@ -407,7 +407,7 @@
           </button>
           <button type="submit"
             class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">
-            تأكيد ونشر الطلب
+            نشر الطلب
           </button>
         </div>
       </form>
@@ -553,7 +553,7 @@
     }
 
     function sanitizeErrorMessage(msg) {
-      return String(msg || "خطأ غير متوقع")
+      return String(msg || "حدث خطأ")
         .replace(/07[0-9]{9}/g, "***")
         .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "***")
         .slice(0, 140);
@@ -623,14 +623,14 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         updatePendingQueueUI();
       } catch (e) {
-        showToast("تعذر حفظ البيانات في ذاكرة المتصفح");
+        showToast("تعذر حفظ البيانات محلياً");
       }
     }
 
     function updatePendingQueueUI() {
       const badge = document.getElementById("pendingQueueBadge");
       if (badge) {
-        badge.textContent = `العمليات المعلقة: ${state.pendingQueue.length}`;
+        badge.textContent = `بانتظار المزامنة: ${state.pendingQueue.length}`;
       }
     }
 
@@ -688,21 +688,21 @@
       const loggedInBox = document.getElementById("authLoggedInBox");
 
       if (!isCloudConfigured()) {
-        if (sub) sub.textContent = "وضع محلي (أضف بيانات Supabase للمزامنة السحابية)";
-        if (info) info.textContent = "لم يتم ضبط مفاتيح Supabase بعد — البيانات محفوظة محلياً.";
+        if (sub) sub.textContent = "وضع محلي";
+        if (info) info.textContent = "البيانات محفوظة محلياً على جهازك.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
         return;
       }
 
       if (cloudUser) {
-        if (sub) sub.textContent = "متصل بـ Supabase • مزامنة سحابية نشطة";
-        if (info) info.textContent = `الحساب السحابي: ${cloudUser.email || cloudUser.id}`;
+        if (sub) sub.textContent = "متصل بـ Supabase • المزامنة مفعّلة";
+        if (info) info.textContent = `الحساب: ${cloudUser.email || cloudUser.id}`;
         if (loggedOutBox) loggedOutBox.classList.add("hidden");
         if (loggedInBox) loggedInBox.classList.remove("hidden");
       } else {
         if (sub) sub.textContent = "متصل بـ Supabase • سجّل دخولك للمزامنة";
-        if (info) info.textContent = "غير مسجّل دخول سحابياً — سجّل دخولك أو أنشئ حساباً لمزامنة بياناتك.";
+        if (info) info.textContent = "سجّل دخولك أو أنشئ حساباً لحفظ بياناتك ومزامنتها.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
       }
@@ -775,12 +775,12 @@
 
     async function signInCloud() {
       if (!isCloudConfigured() || !supabaseClient) {
-        return showToast("أضف بيانات Supabase أولاً");
+        return showToast("الربط السحابي غير متوفر حالياً");
       }
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) {
-        return showToast("أدخل بريداً إلكترونياً وكلمة مرور (6 أحرف فأكثر)");
+        return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       }
       try {
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
@@ -790,21 +790,21 @@
         await syncCloudData(false);
         updateCloudStatusUI();
         renderAll();
-        showToast("تم تسجيل الدخول السحابي بنجاح");
+        showToast("تم تسجيل الدخول بنجاح");
       } catch (err) {
         recordErrorLog("signInCloud", err);
-        showToast("تعذر تسجيل الدخول: " + sanitizeErrorMessage(err.message));
+        showToast("تعذر الدخول: " + sanitizeErrorMessage(err.message));
       }
     }
 
     async function signUpCloud() {
       if (!isCloudConfigured() || !supabaseClient) {
-        return showToast("أضف بيانات Supabase أولاً");
+        return showToast("الربط السحابي غير متوفر حالياً");
       }
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) {
-        return showToast("أدخل بريداً إلكترونياً وكلمة مرور (6 أحرف فأكثر)");
+        return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       }
       try {
         const chosenRole = state.role === "worker" ? "worker" : "customer";
@@ -814,9 +814,9 @@
         if (data.session && cloudUser) {
           await ensureUserProfile(cloudUser, chosenRole);
           await syncCloudData(false);
-          showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
+          showToast("تم إنشاء الحساب وتسجيل الدخول");
         } else {
-          showToast("تم إرسال رابط تأكيد البريد الإلكتروني، فعّله ثم سجّل دخولك");
+          showToast("تم إرسال رابط التفعيل إلى بريدك الإلكتروني");
         }
         updateCloudStatusUI();
         renderAll();
@@ -833,7 +833,7 @@
         cloudUser = null;
         updateCloudStatusUI();
         renderAll();
-        showToast("تم تسجيل الخروج من الحساب السحابي");
+        showToast("تم تسجيل الخروج");
       } catch (err) {
         recordErrorLog("signOutCloud", err);
       }
@@ -955,11 +955,11 @@
     async function syncCloudData(showFeedback = false) {
       if (!isCloudConfigured() || !supabaseClient || isSyncing) return;
       if (!cloudUser) {
-        if (showFeedback) showToast("سجّل دخولك أولاً لمزامنة البيانات السحابية");
+        if (showFeedback) showToast("سجّل دخولك أولاً لمزامنة بياناتك");
         return;
       }
       if (!navigator.onLine) {
-        if (showFeedback) showToast("أنت غير متصل بالإنترنت — ستتم المزامنة تلقائياً عند الاتصال");
+        if (showFeedback) showToast("لا يوجد اتصال بالإنترنت — ستتم المزامنة تلقائياً");
         return;
       }
 
@@ -988,10 +988,10 @@
 
         saveState();
         renderAll();
-        if (showFeedback) showToast("تمت مزامنة البيانات مع Supabase");
+        if (showFeedback) showToast("تمت المزامنة بنجاح");
       } catch (err) {
         recordErrorLog("syncCloudData", err);
-        if (showFeedback) showToast("تعذرت المزامنة حالياً، البيانات محفوظة محلياً");
+        if (showFeedback) showToast("تعذرت المزامنة حالياً، بياناتك محفوظة محلياً");
       } finally {
         isSyncing = false;
       }
@@ -1000,10 +1000,10 @@
     async function uploadAttachmentFile(file, folderName) {
       if (!file) return "";
       if (!SUPABASE_CONFIG.allowedMimeTypes.includes(file.type)) {
-        throw new Error("نوع الملف غير مسموح (المسموح: JPG, PNG, WEBP, PDF)");
+        throw new Error("نوع الملف غير مدعوم (JPG, PNG, WEBP, PDF فقط)");
       }
       if (file.size > SUPABASE_CONFIG.maxFileBytes) {
-        throw new Error("حجم الملف يتجاوز الحد الأقصى المسموح (5MB)");
+        throw new Error("حجم الملف أكبر من 5MB");
       }
       if (!isCloudConfigured() || !supabaseClient || !cloudUser) {
         return `local-only/${file.name}`;
@@ -1024,10 +1024,10 @@
     async function openAttachment(path) {
       if (!path) return;
       if (path.startsWith("local-only/")) {
-        return showToast("الملف مختار محلياً (سجّل دخولاً سحابياً لرفع الملفات إلى Storage)");
+        return showToast("الملف محفوظ محلياً على جهازك");
       }
       if (!isCloudConfigured() || !supabaseClient || !cloudUser) {
-        return showToast("سجّل دخولك سحابياً لعرض المرفق");
+        return showToast("سجّل دخولك لفتح المرفق");
       }
       try {
         const { data, error } = await supabaseClient.storage
@@ -1046,6 +1046,10 @@
       const oGov = document.getElementById("oGov");
       const wGov = document.getElementById("wGov");
 
+      filterGov.length = 1;
+      oGov.length = 0;
+      wGov.length = 0;
+
       GOVERNORATES.forEach(gov => {
         filterGov.add(new Option(gov, gov));
         oGov.add(new Option(gov, gov));
@@ -1054,6 +1058,7 @@
 
       const oSpec = document.getElementById("oSpecialty");
       const wBox = document.getElementById("wSpecialtiesCheckboxes");
+      oSpec.length = 0;
       wBox.innerHTML = "";
 
       SPECIALTIES.forEach(sp => {
@@ -1073,7 +1078,7 @@
     function switchTab(tabName) {
       if (!VALID_TABS.includes(tabName)) return;
       if (tabName === "admin" && state.role !== "admin") {
-        showToast("تبويب الإدارة متاح فقط عند التبديل إلى دور: إدارة");
+        showToast("بدّل الدور إلى (إدارة) من الأعلى لفتح هذا القسم");
         tabName = "home";
       }
 
@@ -1105,12 +1110,12 @@
       renderRoleBadge();
       renderAll();
       const labels = { customer: "زبون", worker: "عامل", admin: "إدارة" };
-      showToast("تم التبديل إلى حساب: " + labels[state.role]);
+      showToast("الدور الحالي: " + labels[state.role]);
     }
 
     function renderRoleBadge() {
       const labels = { customer: "زبون", worker: "عامل", admin: "إدارة" };
-      document.getElementById("roleBadge").textContent = "حساب: " + labels[state.role];
+      document.getElementById("roleBadge").textContent = "الدور: " + labels[state.role];
     }
 
     function renderCategories() {
@@ -1125,7 +1130,7 @@
 
       if (gov) {
         hint.classList.remove("hidden");
-        hint.textContent = `المحافظة المختارة: ${gov} — العمال النشطون المسجلون: ${matchingWorkers.length}`;
+        hint.textContent = `المحافظة: ${gov} — العمال المتاحون: ${matchingWorkers.length}`;
       } else {
         hint.classList.add("hidden");
       }
@@ -1134,7 +1139,7 @@
         sp.name.toLowerCase().includes(q) || sp.desc.toLowerCase().includes(q)
       );
 
-      document.getElementById("catCount").textContent = `${filtered.length} تخصص`;
+      document.getElementById("catCount").textContent = `${filtered.length} اختصاص`;
       grid.innerHTML = "";
 
       filtered.forEach(sp => {
@@ -1181,11 +1186,11 @@
       const fileInput = document.getElementById("oAttachment");
       const file = fileInput && fileInput.files ? fileInput.files[0] : null;
 
-      if (!customer || customer.length < 3) return showToast("أدخل اسم الزبون بشكل صحيح");
-      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07)");
-      if (!area || area.length < 2) return showToast("أدخل المنطقة أو الحي");
-      if (!Number.isFinite(price) || price < 5000 || price > 10000000) return showToast("الأجر يجب أن يكون بين 5,000 و 10,000,000 د.ع");
-      if (!details || details.length < 5) return showToast("أدخل تفاصيل واضحة للعمل المطلوب");
+      if (!customer || customer.length < 3) return showToast("أدخل اسمك بشكل صحيح");
+      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح يبدأ بـ 07");
+      if (!area || area.length < 2) return showToast("أدخل المنطقة");
+      if (!Number.isFinite(price) || price < 5000 || price > 10000000) return showToast("الأجر بين 5,000 و 10,000,000 د.ع");
+      if (!details || details.length < 5) return showToast("اكتب وصفاً مختصراً للعمل");
 
       let attachmentPath = "";
       try {
@@ -1224,7 +1229,7 @@
       e.target.reset();
       initSelectors();
       switchTab("orders");
-      showToast("تم نشر الطلب بنجاح وحفظه");
+      showToast("تم نشر الطلب بنجاح");
 
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
@@ -1267,7 +1272,7 @@
       const items = state.orders.filter(o => state.selectedStatus === "الكل" || o.status === state.selectedStatus);
 
       if (items.length === 0) {
-        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات ضمن هذا التصنيف حالياً.</div>`;
+        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات هنا حالياً.</div>`;
         return;
       }
 
@@ -1281,16 +1286,16 @@
           actions.push(`<button type="button" onclick="acceptOrder('${escapeHTML(order.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold cursor-pointer">قبول الطلب</button>`);
         }
         if (order.status === "قيد التنفيذ" && (state.role === "worker" || state.role === "admin")) {
-          actions.push(`<button type="button" onclick="markWorkCompleted('${escapeHTML(order.id)}')" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold cursor-pointer">إتمام العمل وطلب التأكيد</button>`);
+          actions.push(`<button type="button" onclick="markWorkCompleted('${escapeHTML(order.id)}')" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold cursor-pointer">إنهاء العمل</button>`);
         }
         if ((order.status === "قيد التنفيذ" || order.status === "بانتظار تأكيد الطرفين") && !order.workerConfirmed && (state.role === "worker" || state.role === "admin")) {
-          actions.push(`<button type="button" onclick="confirmCompletion('${escapeHTML(order.id)}', 'worker')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold cursor-pointer">تأكيد إنجاز العامل</button>`);
+          actions.push(`<button type="button" onclick="confirmCompletion('${escapeHTML(order.id)}', 'worker')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold cursor-pointer">تأكيد العامل</button>`);
         }
         if ((order.status === "قيد التنفيذ" || order.status === "بانتظار تأكيد الطرفين") && !order.customerConfirmed && (state.role === "customer" || state.role === "admin")) {
-          actions.push(`<button type="button" onclick="confirmCompletion('${escapeHTML(order.id)}', 'customer')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">تأكيد الاستلام والدفع (الزبون)</button>`);
+          actions.push(`<button type="button" onclick="confirmCompletion('${escapeHTML(order.id)}', 'customer')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">تأكيد الزبون والدفع</button>`);
         }
         if (order.status === "بانتظار عامل" && (state.role === "customer" || state.role === "admin")) {
-          actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">إلغاء الطلب</button>`);
+          actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">إلغاء</button>`);
         }
 
         const attachmentBtn = order.attachmentPath
@@ -1305,7 +1310,7 @@
                 <span class="text-xs text-slate-400">#${escapeHTML(order.id)}</span>
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}">${escapeHTML(order.status)}</span>
               </div>
-              <p class="text-xs text-slate-500 mt-1">${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • الموعد: ${formatDateTime(order.time)}</p>
+              <p class="text-xs text-slate-500 mt-1">${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • ${formatDateTime(order.time)}</p>
             </div>
             <div class="text-left">
               <div class="font-extrabold text-sm text-teal-800">${formatIQD(order.price)}</div>
@@ -1318,8 +1323,8 @@
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 border-t border-slate-100 pt-2.5">
             <div class="space-y-0.5">
               <div>الزبون: <b>${escapeHTML(order.customer)}</b> (${escapeHTML(order.phone)})</div>
-              <div>العامل: <b>${order.workerName ? escapeHTML(order.workerName) : "لم يُعيّن بعد"}</b></div>
-              <div>تأكيد الطرفين: زبون (${order.customerConfirmed ? "✔" : "⏳"}) • عامل (${order.workerConfirmed ? "✔" : "⏳"}) ${attachmentBtn ? "• " + attachmentBtn : ""}</div>
+              <div>العامل: <b>${order.workerName ? escapeHTML(order.workerName) : "لم يُحدّد بعد"}</b></div>
+              <div>التأكيد: زبون (${order.customerConfirmed ? "✔" : "⏳"}) • عامل (${order.workerConfirmed ? "✔" : "⏳"}) ${attachmentBtn ? "• " + attachmentBtn : ""}</div>
             </div>
             <div class="flex flex-wrap gap-2">${actions.join("")}</div>
           </div>
@@ -1344,7 +1349,7 @@
       order.status = "قيد التنفيذ";
       order.workerId = worker ? worker.id : "w-demo";
       order.workerName = worker ? worker.name : "عامل معتمد";
-      showToast("تم قبول الطلب وبدء التنفيذ");
+      showToast("تم قبول الطلب");
       await persistOrderChange(order);
     }
 
@@ -1354,7 +1359,7 @@
       order.workerConfirmed = true;
       order.status = order.customerConfirmed ? "مدفوع" : "بانتظار تأكيد الطرفين";
       if (order.status === "مدفوع") order.settled = true;
-      showToast("تم تسجيل إتمام العمل وبانتظار تأكيد الزبون");
+      showToast("تم تسجيل إنهاء العمل");
       await persistOrderChange(order);
     }
 
@@ -1367,10 +1372,10 @@
       if (order.workerConfirmed && order.customerConfirmed) {
         order.status = "مدفوع";
         order.settled = true;
-        showToast("تم تأكيد الطرفين وتحويل الحالة إلى: مدفوع");
+        showToast("تم تأكيد الطرفين وتحويل الطلب إلى: مدفوع");
       } else {
         order.status = "بانتظار تأكيد الطرفين";
-        showToast("تم تسجيل تأكيدك، بانتظار تأكيد الطرف الآخر");
+        showToast("تم تسجيل تأكيدك");
       }
       await persistOrderChange(order);
     }
@@ -1393,10 +1398,10 @@
       const docInput = document.getElementById("wDocFile");
       const docFile = docInput && docInput.files ? docInput.files[0] : null;
 
-      if (!name || name.length < 3) return showToast("أدخل اسم العامل بشكل صحيح");
-      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07)");
-      if (!area || area.length < 2) return showToast("أدخل المنطقة أو الحي");
-      if (specs.length === 0) return showToast("اختر اختصاصاً واحداً على الأقل للعامل");
+      if (!name || name.length < 3) return showToast("أدخل الاسم الكامل");
+      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح يبدأ بـ 07");
+      if (!area || area.length < 2) return showToast("أدخل المنطقة");
+      if (specs.length === 0) return showToast("اختر اختصاصاً واحداً على الأقل");
 
       let docPath = "";
       try {
@@ -1405,7 +1410,7 @@
         }
       } catch (err) {
         recordErrorLog("uploadWorkerDoc", err);
-        return showToast(err.message || "تعذر رفع ملف التوثيق");
+        return showToast(err.message || "تعذر رفع الملف");
       }
 
       const newWorker = {
@@ -1426,7 +1431,7 @@
       saveState();
       e.target.reset();
       switchTab("workers");
-      showToast("تم تسجيل العامل وإضافته إلى السجل");
+      showToast("تم حفظ بيانات العامل");
 
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
@@ -1440,7 +1445,7 @@
       state.workers.forEach(w => {
         const isSelected = state.activeWorkerId === w.id;
         const docBtn = w.docPath
-          ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline cursor-pointer">ملف التوثيق</button>`
+          ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline cursor-pointer">المرفق</button>`
           : "";
         const card = document.createElement("div");
         card.className = `bg-white p-4 rounded-2xl border shadow-2xs space-y-2.5 ${
@@ -1459,7 +1464,7 @@
               class="text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ${
                 isSelected ? "bg-teal-800 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }">
-              ${isSelected ? "العامل النشط" : "اختيار كعامل نشط"}
+              ${isSelected ? "مختار" : "اختيار"}
             </button>
           </div>
           <div class="flex flex-wrap gap-1.5 items-center">
@@ -1475,7 +1480,7 @@
       state.activeWorkerId = id;
       saveState();
       renderWorkers();
-      showToast("تم تحديد العامل النشط لاستقبال الطلبات");
+      showToast("تم اختيار العامل");
     }
 
     function renderWallet() {
@@ -1491,13 +1496,13 @@
 
     async function updateCommissionRate(val) {
       if (state.role !== "admin") {
-        showToast("تعديل نسبة العمولة متاح فقط لدور الإدارة");
+        showToast("هذا الإجراء متاح لدور الإدارة فقط");
         renderAdmin();
         return;
       }
       const num = Number(val);
       if (!Number.isFinite(num) || num < 0 || num > 50) {
-        showToast("أدخل نسبة صحيحة بين 0 و 50");
+        showToast("النسبة يجب أن تكون بين 0 و 50");
         renderAdmin();
         return;
       }
@@ -1506,7 +1511,7 @@
       saveState();
       renderWallet();
       renderAdmin();
-      showToast(`تم تحديث نسبة العمولة إلى ${num}%`);
+      showToast(`تم تحديث العمولة إلى ${num}%`);
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
       }
@@ -1517,7 +1522,7 @@
       if (!el) return;
       const logs = Array.isArray(state.errorLogs) ? state.errorLogs : [];
       if (logs.length === 0) {
-        el.innerHTML = `<div class="text-slate-400 bg-slate-50 p-2.5 rounded-xl">لا توجد أخطاء مسجلة.</div>`;
+        el.innerHTML = `<div class="text-slate-400 bg-slate-50 p-2.5 rounded-xl">لا توجد ملاحظات مسجلة.</div>`;
         return;
       }
       el.innerHTML = logs.map(item => `
@@ -1532,7 +1537,7 @@
       state.errorLogs = [];
       saveState();
       renderErrorLogs();
-      showToast("تم مسح سجل الأخطاء");
+      showToast("تم مسح السجل");
     }
 
     function exportBackupJSON() {
@@ -1565,7 +1570,7 @@
           const parsed = JSON.parse(String(reader.result || "{}"));
           const incoming = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
           if (!Array.isArray(incoming.workers) || !Array.isArray(incoming.orders)) {
-            throw new Error("صيغة ملف النسخة الاحتياطية غير صالحة");
+            throw new Error("ملف غير صالح");
           }
           state = normalizeState({
             ...state,
@@ -1575,10 +1580,10 @@
           });
           saveState();
           renderAll();
-          showToast("تم استيراد النسخة الاحتياطية بنجاح");
+          showToast("تم استيراد النسخة الاحتياطية");
         } catch (err) {
           recordErrorLog("importBackupJSON", err);
-          showToast("تعذر استيراد الملف: تأكد من صحة ملف JSON");
+          showToast("تعذر استيراد الملف");
         } finally {
           event.target.value = "";
         }
@@ -1598,7 +1603,7 @@
         <div class="bg-slate-50 p-3 rounded-xl"><div class="text-xs text-slate-500">إجمالي الطلبات</div><div class="text-lg font-extrabold">${totalOrders}</div></div>
         <div class="bg-amber-50 p-3 rounded-xl"><div class="text-xs text-amber-800">طلبات جارية</div><div class="text-lg font-extrabold text-amber-900">${activeOrders}</div></div>
         <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات مدفوعة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
-        <div class="bg-teal-50 p-3 rounded-xl"><div class="text-xs text-teal-800">العمال المسجلون</div><div class="text-lg font-extrabold text-teal-900">${totalWorkers}</div></div>
+        <div class="bg-teal-50 p-3 rounded-xl"><div class="text-xs text-teal-800">العمال</div><div class="text-lg font-extrabold text-teal-900">${totalWorkers}</div></div>
       `;
       renderErrorLogs();
     }
@@ -1607,7 +1612,7 @@
       state = getDefaultState();
       saveState();
       renderAll();
-      showToast("تمت إعادة ضبط البيانات التجريبية");
+      showToast("تمت إعادة الضبط الافتراضية");
     }
 
     function renderAll() {
@@ -1622,7 +1627,7 @@
 
     window.addEventListener("online", async () => {
       updateNetworkBanner();
-      showToast("عاد الاتصال بالإنترنت — جاري المزامنة...");
+      showToast("عاد الاتصال — جاري المزامنة...");
       if (isCloudConfigured() && cloudUser) {
         await syncCloudData(false);
       }
@@ -1630,7 +1635,7 @@
 
     window.addEventListener("offline", () => {
       updateNetworkBanner();
-      showToast("أنت تعمل حالياً دون اتصال بالإنترنت");
+      showToast("أنت تعمل دون اتصال بالإنترنت");
     });
 
     document.addEventListener("keydown", e => {
