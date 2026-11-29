@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="عمّال العراق — منصة لطلب العمال والمهنيين في العراق بمسارين منفصلين للزبون والعامل مع نظام الدفع بعد الإنجاز." />
+  <meta name="description" content="عمّال العراق — منصة لطلب العمال والمهنيين في العراق بمسارين منفصلين للزبون والعامل ومزامنة سحابية مرتبة." />
   <title>عمّال العراق 🇮🇶</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -39,7 +39,7 @@
 
   <!-- تنبيه انقطاع الإنترنت -->
   <div id="networkBanner" class="hidden bg-amber-950 text-amber-100 text-xs px-4 py-2 text-center border-b border-amber-800">
-    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات محلياً ومزامنتها تلقائياً عند عودة الاتصال.
+    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات محلياً ومزامنتها عند عودة الاتصال.
   </div>
 
   <!-- الشريط العلوي -->
@@ -51,7 +51,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate">عمّال العراق 🇮🇶</h1>
-          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate">جاري التحقق من الاتصال السحابي...</p>
+          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate">جاري التحقق من الاتصال...</p>
         </div>
       </div>
 
@@ -72,18 +72,17 @@
   <!-- المحتوى الرئيسي -->
   <main class="max-w-4xl mx-auto px-4 pt-5">
 
-    <!-- بوابة اختيار المسار: زبون أو عامل -->
+    <!-- بوابة اختيار المسار -->
     <section id="view-portal" class="space-y-5 animate-fade">
-      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md text-center sm:text-right">
+      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md">
         <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full mb-2">الدفع بعد الإنجاز + تأكيد الطرفين</span>
         <h2 class="text-2xl sm:text-3xl font-extrabold">أهلاً بك في عمّال العراق</h2>
         <p class="text-xs sm:text-sm text-teal-100 mt-1.5 max-w-2xl">
-          اختر المسار المناسب لك للدخول إلى صفحتك المخصصة مباشرة: صفحة الزبون لطلب الخدمات، أو صفحة العامل لاستقبال وتنفيذ الأعمال.
+          اختر مسارك للدخول إلى صفحتك الخاصة. يُنصح بتسجيل الدخول في «حسابي» لضمان مزامنة طلباتك وبياناتك عبر السحابة.
         </p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- بطاقة صفحة الزبون -->
         <button type="button" onclick="enterPortal('customer')"
           class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
           <div class="space-y-2">
@@ -92,16 +91,15 @@
             </div>
             <h3 class="text-xl font-extrabold text-slate-900">صفحة الزبون</h3>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              تصفّح التخصصات في 18 محافظة، انشر طلب عمل جديد، تابع حالة طلباتك، وأكّد إنجاز العمل والدفع.
+              تصفّح التخصصات في 18 محافظة، انشر طلب عمل، تابع طلباتك فقط، وأكّد الإنجاز والدفع.
             </p>
           </div>
           <div class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
-            <span>الدخول إلى صفحة الزبون</span>
+            <span>الدخول كزبون</span>
             <span>←</span>
           </div>
         </button>
 
-        <!-- بطاقة صفحة العامل -->
         <button type="button" onclick="enterPortal('worker')"
           class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
           <div class="space-y-2">
@@ -110,20 +108,19 @@
             </div>
             <h3 class="text-xl font-extrabold text-slate-900">صفحة العامل</h3>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              استعرض الطلبات المتاحة، اقبل المهام المناسبة لاختصاصك ومحافظتك، أكّد إتمام العمل، وأدر ملفك كعامل.
+              استعرض الطلبات المتاحة وأعمالك، اقبل المهام، أكّد إنهاء العمل، وأدر ملفك المهني.
             </p>
           </div>
           <div class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
-            <span>الدخول إلى صفحة العامل</span>
+            <span>الدخول كعامل</span>
             <span>←</span>
           </div>
         </button>
       </div>
 
-      <!-- وصول محمي للإدارة -->
       <div class="bg-white rounded-2xl border border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="text-xs text-slate-500">
-          إدارة النظام، ضبط العمولة، والتحكم بالطلبات والعمال متاحة للمدير فقط.
+          لوحة التحكم والإدارة محمية برمز سري للمدير.
         </div>
         <button type="button" onclick="openAdminPinModal()"
           class="text-xs font-bold text-slate-700 hover:text-teal-800 bg-slate-100 hover:bg-teal-50 px-3.5 py-2 rounded-xl transition cursor-pointer">
@@ -139,9 +136,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
             <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">مسار الزبون • الدفع بعد الإنجاز</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold">تحتاج عامل أو مهني؟</h2>
+            <h2 class="text-xl sm:text-2xl font-extrabold">اطلب عاملاً أو مهنياً بسهولة</h2>
             <p class="text-xs sm:text-sm text-teal-100">
-              اختر الاختصاص والمحافظة وحدد الأجر، وسيتولى العامل المختص قبول طلبك وتنفيذه.
+              اختر الاختصاص والمحافظة وحدد الأجر، وسيظهر طلبك ضمن «طلباتي» لتتابعه حتى الإنجاز.
             </p>
           </div>
           <button type="button" onclick="openOrderModal()"
@@ -178,12 +175,12 @@
       <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
         <div>
           <h2 class="font-extrabold text-lg text-slate-900">طلباتي</h2>
-          <p class="text-xs text-slate-500">تابع طلباتك وأكّد إتمام العمل والدفع بعد الإنجاز</p>
+          <p id="customerOrdersSubtitle" class="text-xs text-slate-500">طلباتك الخاصة ومتابعة حالتها</p>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="syncCloudData(true)"
             class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl transition cursor-pointer">
-            مزامنة
+            مزامنة الآن
           </button>
           <button type="button" onclick="openOrderModal()"
             class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
@@ -201,7 +198,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h2 class="font-extrabold text-base text-slate-900">حساب المزامنة السحابية</h2>
-            <p id="authUserInfo" class="text-xs text-slate-500">سجّل دخولك لحفظ ومزامنة بياناتك سحابياً</p>
+            <p id="authUserInfo" class="text-xs text-slate-500">سجّل دخولك لحفظ ومزامنة طلباتك عبر السحابة</p>
           </div>
           <span id="pendingQueueBadge" class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-bold">
             بانتظار المزامنة: 0
@@ -226,7 +223,7 @@
         </div>
 
         <div id="authLoggedInBox" class="hidden flex items-center justify-between gap-2">
-          <span class="text-xs text-emerald-700 font-bold">متصل بحساب سحابي — المزامنة مفعّلة.</span>
+          <span class="text-xs text-emerald-700 font-bold">متصل بحساب سحابي — طلباتك محفوظة ومرتبطة بحسابك.</span>
           <button type="button" onclick="signOutCloud()"
             class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
             خروج
@@ -235,9 +232,9 @@
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
-        <h3 class="font-extrabold text-sm text-slate-900">آلية الدفع وحماية الزبون</h3>
+        <h3 class="font-extrabold text-sm text-slate-900">تنبيه مهم حول الخصوصية والمزامنة</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
-          يتم الاتفاق على الأجر بالدينار العراقي مسبقاً ولا يُحتسب كمدفوع إلا بعد إنجاز العمل وتأكيد الطرفين (الزبون والعامل).
+          عند تسجيل الدخول بحسابك، تُربط طلباتك بمعرّف حسابك السحابي لتظهر لك عند العودة أو من جهاز آخر، بينما يرى العمال الطلبات المفتوحة للقبول فقط.
         </p>
       </div>
     </section>
@@ -247,13 +244,13 @@
     <section id="view-worker-jobs" class="hidden space-y-4 animate-fade">
       <div class="bg-gradient-to-l from-amber-500 to-amber-400 text-teal-950 rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">صفحة العامل المخصصة</span>
-          <h2 class="text-xl font-extrabold mt-1">الطلبات المتاحة وأعمالك الجارية</h2>
+          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">صفحة العامل</span>
+          <h2 class="text-xl font-extrabold mt-1">الطلبات المتاحة وأعمالك</h2>
           <p id="activeWorkerBanner" class="text-xs text-teal-950/85 mt-0.5">اختر أو سجّل ملفك كعامل لتنفيذ الطلبات.</p>
         </div>
         <button type="button" onclick="syncCloudData(true)"
           class="bg-teal-900 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shrink-0 transition cursor-pointer">
-          تحديث الطلبات
+          مزامنة الآن
         </button>
       </div>
 
@@ -265,7 +262,7 @@
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div>
           <h2 class="font-extrabold text-base text-slate-900">العمال النشطون المسجلون</h2>
-          <p class="text-xs text-slate-500">اختر الحساب النشط الذي ستقبل الطلبات باسمه</p>
+          <p class="text-xs text-slate-500">اختر الحساب النشط الذي ستستقبل وتنفذ الطلبات باسمه</p>
         </div>
         <div id="workersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
@@ -368,19 +365,16 @@
 
         <div id="adminSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>
 
-        <!-- إدارة الطلبات للمدير -->
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
           <h3 class="font-extrabold text-sm text-slate-900">إدارة الطلبات والتحكم بالحالات</h3>
           <div id="adminOrdersList" class="space-y-2.5"></div>
         </div>
 
-        <!-- إدارة العمال للمدير -->
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
           <h3 class="font-extrabold text-sm text-slate-900">إدارة العمال المسجلين</h3>
           <div id="adminWorkersList" class="space-y-2"></div>
         </div>
 
-        <!-- النسخ الاحتياطي والضبط -->
         <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <button type="button" onclick="exportBackupJSON()"
             class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold cursor-pointer">
@@ -396,7 +390,6 @@
           </button>
         </div>
 
-        <!-- سجل الأخطاء -->
         <div class="pt-3 border-t border-slate-100 space-y-2">
           <div class="flex items-center justify-between">
             <h3 class="font-bold text-sm text-slate-900">سجل الملاحظات والأخطاء</h3>
@@ -440,7 +433,7 @@
     </div>
   </div>
 
-  <!-- نافذة إنشاء طلب جديد (للزبون) -->
+  <!-- نافذة إنشاء طلب جديد -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -591,7 +584,7 @@
     };
 
     const ADMIN_ACCESS_CODE = "alimoon2004";
-    const STORAGE_KEY = "iraq_workers_app_v6";
+    const STORAGE_KEY = "iraq_workers_app_v7";
     const IRAQI_PHONE_REGEX = /^07[3-9][0-9]{8}$/;
     const VALID_PORTALS = ["portal", "customer", "worker", "admin"];
     const VALID_TABS = [
@@ -658,7 +651,8 @@
             specialties: ["كهربائي", "سباك ومجاري", "تبريد وسبالت"],
             docPath: "",
             verified: true,
-            active: true
+            active: true,
+            synced: false
           },
           {
             id: "w2",
@@ -669,12 +663,14 @@
             specialties: ["منوّم ومرافق مريض", "تنظيف منازل"],
             docPath: "",
             verified: true,
-            active: true
+            active: true,
+            synced: false
           }
         ],
         orders: [
           {
             id: "ORD-101",
+            customerId: null,
             customer: "مصطفى الجبوري",
             phone: "07720001122",
             specialty: "كهربائي",
@@ -690,7 +686,8 @@
             workerName: null,
             customerConfirmed: false,
             workerConfirmed: false,
-            settled: false
+            settled: false,
+            synced: false
           }
         ]
       };
@@ -783,7 +780,6 @@
     }
 
     function enqueueOperation(opType, payload) {
-      if (!isCloudConfigured() || !cloudUser) return;
       const opId = `${opType}:${payload.id || "global"}`;
       state.pendingQueue = state.pendingQueue.filter(item => item.opId !== opId);
       state.pendingQueue.push({
@@ -845,13 +841,18 @@
       }
 
       if (cloudUser) {
-        if (sub) sub.textContent = "متصل بـ Supabase • المزامنة مفعّلة";
-        if (info) info.textContent = `الحساب: ${cloudUser.email || cloudUser.id}`;
+        const pendingCount = state.pendingQueue.length;
+        if (sub) {
+          sub.textContent = pendingCount > 0
+            ? `متصل بـ Supabase • ${pendingCount} بانتظار المزامنة`
+            : "متصل بـ Supabase • مزامن بالكامل";
+        }
+        if (info) info.textContent = `الحساب السحابي: ${cloudUser.email || cloudUser.id}`;
         if (loggedOutBox) loggedOutBox.classList.add("hidden");
         if (loggedInBox) loggedInBox.classList.remove("hidden");
       } else {
-        if (sub) sub.textContent = "متصل بـ Supabase • سجّل دخولك للمزامنة";
-        if (info) info.textContent = "سجّل دخولك أو أنشئ حساباً لحفظ ومزامنة بياناتك.";
+        if (sub) sub.textContent = "متصل بـ Supabase • سجّل دخولك لحفظ طلباتك سحابياً";
+        if (info) info.textContent = "أنت غير مسجّل دخول سحابياً — سجّل دخولك لربط طلباتك بحسابك.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
       }
@@ -935,7 +936,7 @@
         await syncCloudData(false);
         updateCloudStatusUI();
         renderAll();
-        showToast("تم تسجيل الدخول بنجاح");
+        showToast("تم تسجيل الدخول ومزامنة بياناتك");
       } catch (err) {
         recordErrorLog("signInCloud", err);
         showToast("تعذر الدخول: " + sanitizeErrorMessage(err.message));
@@ -987,6 +988,7 @@
     function mapOrderRowToState(row) {
       return {
         id: row.id,
+        customerId: row.customer_id || null,
         customer: row.customer,
         phone: row.phone,
         specialty: row.specialty,
@@ -1002,7 +1004,8 @@
         workerName: row.worker_name || null,
         customerConfirmed: Boolean(row.customer_confirmed),
         workerConfirmed: Boolean(row.worker_confirmed),
-        settled: Boolean(row.settled)
+        settled: Boolean(row.settled),
+        synced: true
       };
     }
 
@@ -1016,8 +1019,58 @@
         specialties: Array.isArray(row.specialties) ? row.specialties : [],
         docPath: row.doc_path || "",
         verified: Boolean(row.verified),
-        active: Boolean(row.active)
+        active: Boolean(row.active),
+        synced: true
       };
+    }
+
+    function mergeCloudOrders(cloudOrders) {
+      const pendingOrderIds = new Set(
+        state.pendingQueue
+          .filter(op => op.type === "insert_order" || op.type === "update_order")
+          .map(op => op.payload && op.payload.id)
+          .filter(Boolean)
+      );
+
+      const mergedMap = new Map();
+      cloudOrders.forEach(co => {
+        if (!pendingOrderIds.has(co.id)) {
+          mergedMap.set(co.id, co);
+        }
+      });
+
+      state.orders.forEach(lo => {
+        if (pendingOrderIds.has(lo.id) || !lo.synced) {
+          mergedMap.set(lo.id, lo);
+        }
+      });
+
+      return Array.from(mergedMap.values());
+    }
+
+    function mergeCloudWorkers(cloudWorkers) {
+      if (!Array.isArray(cloudWorkers) || cloudWorkers.length === 0) return state.workers;
+      const pendingWorkerIds = new Set(
+        state.pendingQueue
+          .filter(op => op.type === "upsert_worker")
+          .map(op => op.payload && op.payload.id)
+          .filter(Boolean)
+      );
+
+      const mergedMap = new Map();
+      cloudWorkers.forEach(cw => {
+        if (!pendingWorkerIds.has(cw.id)) {
+          mergedMap.set(cw.id, cw);
+        }
+      });
+
+      state.workers.forEach(lw => {
+        if (pendingWorkerIds.has(lw.id) || !lw.synced) {
+          mergedMap.set(lw.id, lw);
+        }
+      });
+
+      return Array.from(mergedMap.values());
     }
 
     async function pushQueuedOperations() {
@@ -1042,6 +1095,8 @@
               active: w.active !== false
             });
             if (error) throw error;
+            const targetW = state.workers.find(item => item.id === w.id);
+            if (targetW) targetW.synced = true;
           } else if (op.type === "insert_order") {
             const o = op.payload;
             const { error } = await supabaseClient.from("orders").insert({
@@ -1066,6 +1121,11 @@
               settled: false
             });
             if (error) throw error;
+            const targetO = state.orders.find(item => item.id === o.id);
+            if (targetO) {
+              targetO.customerId = cloudUser.id;
+              targetO.synced = true;
+            }
           } else if (op.type === "update_order") {
             const o = op.payload;
             const patch = {
@@ -1081,6 +1141,8 @@
             }
             const { error } = await supabaseClient.from("orders").update(patch).eq("id", o.id);
             if (error) throw error;
+            const targetO = state.orders.find(item => item.id === o.id);
+            if (targetO) targetO.synced = true;
           } else if (op.type === "update_commission") {
             const { error } = await supabaseClient
               .from("app_settings")
@@ -1100,7 +1162,7 @@
     async function syncCloudData(showFeedback = false) {
       if (!isCloudConfigured() || !supabaseClient || isSyncing) return;
       if (!cloudUser) {
-        if (showFeedback) showToast("سجّل دخولك أولاً لمزامنة بياناتك");
+        if (showFeedback) showToast("سجّل دخولك أولاً لمزامنة بياناتك مع السحابة");
         return;
       }
       if (!navigator.onLine) {
@@ -1125,15 +1187,15 @@
           state.commissionRate = Number(settingsData.commission_rate);
         }
         if (Array.isArray(workersData) && workersData.length > 0) {
-          state.workers = workersData.map(mapWorkerRowToState);
+          state.workers = mergeCloudWorkers(workersData.map(mapWorkerRowToState));
         }
         if (Array.isArray(ordersData)) {
-          state.orders = ordersData.map(mapOrderRowToState);
+          state.orders = mergeCloudOrders(ordersData.map(mapOrderRowToState));
         }
 
         saveState();
         renderAll();
-        if (showFeedback) showToast("تمت المزامنة بنجاح");
+        if (showFeedback) showToast("تمت مزامنة البيانات مع السحابة");
       } catch (err) {
         recordErrorLog("syncCloudData", err);
         if (showFeedback) showToast("تعذرت المزامنة حالياً، بياناتك محفوظة محلياً");
@@ -1439,6 +1501,7 @@
 
       const newOrder = {
         id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
+        customerId: cloudUser ? cloudUser.id : null,
         customer,
         phone,
         specialty,
@@ -1454,7 +1517,8 @@
         workerName: null,
         customerConfirmed: false,
         workerConfirmed: false,
-        settled: false
+        settled: false,
+        synced: false
       };
 
       state.orders.unshift(newOrder);
@@ -1464,10 +1528,12 @@
       e.target.reset();
       initSelectors();
       switchTab("customer-orders");
-      showToast("تم نشر طلبك بنجاح");
 
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
+        showToast("تم نشر طلبك وحفظه سحابياً");
+      } else {
+        showToast("تم حفظ الطلب محلياً — سجّل دخولك في (حسابي) لرفعه للسحابة");
       }
     }
 
@@ -1480,6 +1546,13 @@
         "ملغي": "bg-rose-100 text-rose-900 border-rose-200"
       };
       return map[status] || "bg-slate-100 text-slate-800 border-slate-200";
+    }
+
+    function getSyncBadge(order) {
+      if (order.synced) {
+        return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">مزامن سحابياً</span>`;
+      }
+      return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">محلي / بانتظار المزامنة</span>`;
     }
 
     function buildOrderCard(order, mode) {
@@ -1517,6 +1590,7 @@
               <span class="font-extrabold text-sm text-slate-900">${escapeHTML(order.specialty)}</span>
               <span class="text-xs text-slate-400">#${escapeHTML(order.id)}</span>
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}">${escapeHTML(order.status)}</span>
+              ${getSyncBadge(order)}
             </div>
             <p class="text-xs text-slate-500 mt-1">${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • ${formatDateTime(order.time)}</p>
           </div>
@@ -1540,7 +1614,21 @@
       return card;
     }
 
+    function getCustomerVisibleOrders() {
+      if (cloudUser) {
+        return state.orders.filter(o => o.customerId === cloudUser.id || !o.customerId);
+      }
+      return state.orders.filter(o => !o.customerId);
+    }
+
     function renderCustomerOrders() {
+      const subEl = document.getElementById("customerOrdersSubtitle");
+      if (subEl) {
+        subEl.textContent = cloudUser
+          ? `طلباتك المرتبطة بحسابك (${cloudUser.email || ""})`
+          : "طلباتك على هذا الجهاز (سجّل دخولك في حسابي لمزامنتها سحابياً)";
+      }
+
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "بانتظار تأكيد الطرفين", "مدفوع", "ملغي"];
       const filtersEl = document.getElementById("customerStatusFilters");
       if (!filtersEl) return;
@@ -1564,10 +1652,11 @@
 
       const listEl = document.getElementById("customerOrdersList");
       if (!listEl) return;
-      const items = state.orders.filter(o => state.customerStatus === "الكل" || o.status === state.customerStatus);
+      const baseOrders = getCustomerVisibleOrders();
+      const items = baseOrders.filter(o => state.customerStatus === "الكل" || o.status === state.customerStatus);
 
       if (items.length === 0) {
-        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات هنا حالياً.</div>`;
+        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات خاصة بك هنا حالياً.</div>`;
         return;
       }
 
@@ -1620,6 +1709,7 @@
     }
 
     async function persistOrderChange(order) {
+      order.synced = false;
       enqueueOperation("update_order", order);
       saveState();
       renderAll();
@@ -1712,7 +1802,8 @@
         specialties: specs,
         docPath,
         verified: true,
-        active: true
+        active: true,
+        synced: false
       };
 
       state.workers.unshift(newWorker);
@@ -1721,10 +1812,12 @@
       saveState();
       e.target.reset();
       switchTab("worker-jobs");
-      showToast("تم حفظ ملف العامل وتفعيله");
 
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
+        showToast("تم حفظ ملف العامل ومزامنته سحابياً");
+      } else {
+        showToast("تم حفظ ملف العامل محلياً");
       }
     }
 
@@ -1857,6 +1950,7 @@
       const worker = state.workers.find(w => w.id === workerId);
       if (!worker) return;
       worker.active = worker.active === false ? true : false;
+      worker.synced = false;
       if (!worker.active && state.activeWorkerId === worker.id) {
         const nextActive = state.workers.find(w => w.active !== false);
         state.activeWorkerId = nextActive ? nextActive.id : null;
@@ -1963,7 +2057,7 @@
       if (!adminUnlocked) return openAdminPinModal();
       const payload = {
         app: "iraq-workers",
-        version: 6,
+        version: 7,
         exportedAt: new Date().toISOString(),
         data: {
           commissionRate: state.commissionRate,
