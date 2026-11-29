@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="عمّال العراق — منصة لطلب العمال والمهنيين في العراق بمسارين منفصلين للزبون والعامل ومزامنة سحابية مرتبة." />
+  <meta name="description" content="عمّال العراق — منصة لطلب العمال والمهنيين في العراق مع تحديث لحظي، مساعد ذكي، وخريطة تفاعلية." />
   <title>عمّال العراق 🇮🇶</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -26,6 +28,12 @@
     .tab-icon {
       transition: transform 0.2s ease, background-color 0.2s ease;
     }
+    #iraqMap {
+      height: 290px;
+      width: 100%;
+      border-radius: 1rem;
+      z-index: 10;
+    }
     @keyframes gentleFade {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -39,7 +47,7 @@
 
   <!-- تنبيه انقطاع الإنترنت -->
   <div id="networkBanner" class="hidden bg-amber-950 text-amber-100 text-xs px-4 py-2 text-center border-b border-amber-800">
-    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات محلياً ومزامنتها عند عودة الاتصال.
+    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات محلياً ومزامنتها تلقائياً عند عودة الاتصال.
   </div>
 
   <!-- الشريط العلوي -->
@@ -75,10 +83,10 @@
     <!-- بوابة اختيار المسار -->
     <section id="view-portal" class="space-y-5 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md">
-        <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full mb-2">الدفع بعد الإنجاز + تأكيد الطرفين</span>
+        <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full mb-2">مزامنة لحظية • مساعد ذكي • خريطة العراق</span>
         <h2 class="text-2xl sm:text-3xl font-extrabold">أهلاً بك في عمّال العراق</h2>
         <p class="text-xs sm:text-sm text-teal-100 mt-1.5 max-w-2xl">
-          اختر مسارك للدخول إلى صفحتك الخاصة. يُنصح بتسجيل الدخول في «حسابي» لضمان مزامنة طلباتك وبياناتك عبر السحابة.
+          اختر مسارك للدخول إلى صفحتك الخاصة. التحديثات تصل لحظياً عبر السحابة مع إمكانية تحديد الموقع على الخريطة والاستعانة بالمساعد الذكي.
         </p>
       </div>
 
@@ -91,7 +99,7 @@
             </div>
             <h3 class="text-xl font-extrabold text-slate-900">صفحة الزبون</h3>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              تصفّح التخصصات في 18 محافظة، انشر طلب عمل، تابع طلباتك فقط، وأكّد الإنجاز والدفع.
+              تصفّح التخصصات في 18 محافظة، انشر طلب عمل بمساعدة الذكاء الاصطناعي والخريطة، وتابع طلباتك لحظياً.
             </p>
           </div>
           <div class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
@@ -108,7 +116,7 @@
             </div>
             <h3 class="text-xl font-extrabold text-slate-900">صفحة العامل</h3>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              استعرض الطلبات المتاحة وأعمالك، اقبل المهام، أكّد إنهاء العمل، وأدر ملفك المهني.
+              استقبل الطلبات الجديدة فور نشرها على الخريطة، اقبل المهام، أكّد إنهاء العمل، وأدر ملفك المهني.
             </p>
           </div>
           <div class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
@@ -135,10 +143,10 @@
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-2xl p-5 shadow-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
-            <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">مسار الزبون • الدفع بعد الإنجاز</span>
+            <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">مسار الزبون • تحديث لحظي + خريطة</span>
             <h2 class="text-xl sm:text-2xl font-extrabold">اطلب عاملاً أو مهنياً بسهولة</h2>
             <p class="text-xs sm:text-sm text-teal-100">
-              اختر الاختصاص والمحافظة وحدد الأجر، وسيظهر طلبك ضمن «طلباتي» لتتابعه حتى الإنجاز.
+              اختر الاختصاص والمحافظة أو حدّد موقعك على الخريطة، ودع المساعد الذكي يرتّب تفاصيل طلبك.
             </p>
           </div>
           <button type="button" onclick="openOrderModal()"
@@ -148,13 +156,14 @@
         </div>
       </div>
 
+      <!-- الفلترة والبحث -->
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="searchSpecialty" oninput="renderCategories()" type="text"
             aria-label="ابحث عن اختصاص"
             placeholder="ابحث عن اختصاص (كهربائي، سباك، تنظيف...)"
             class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-          <select id="filterGov" onchange="renderCategories()" aria-label="اختر المحافظة"
+          <select id="filterGov" onchange="onFilterGovChange()" aria-label="اختر المحافظة"
             class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600 bg-white">
             <option value="">كل محافظات العراق (18 محافظة)</option>
           </select>
@@ -162,6 +171,21 @@
         <div id="govAvailabilityHint" class="text-xs text-teal-800 bg-teal-50 px-3 py-2 rounded-xl hidden"></div>
       </div>
 
+      <!-- خريطة العراق التفاعلية -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base text-slate-900">خريطة محافظات العراق والطلبات</h3>
+            <p class="text-[11px] text-slate-500">اضغط على أي علامة محافظة لتصفيتها أو اضغط على الخريطة لتحديد نقطة العمل</p>
+          </div>
+          <span id="pickedCoordsBadge" class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+            لم يتم تحديد نقطة دقيقة بعد
+          </span>
+        </div>
+        <div id="iraqMap"></div>
+      </div>
+
+      <!-- التخصصات -->
       <div>
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات المتوفرة</h3>
@@ -175,7 +199,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
         <div>
           <h2 class="font-extrabold text-lg text-slate-900">طلباتي</h2>
-          <p id="customerOrdersSubtitle" class="text-xs text-slate-500">طلباتك الخاصة ومتابعة حالتها</p>
+          <p id="customerOrdersSubtitle" class="text-xs text-slate-500">طلباتك الخاصة ومتابعة حالتها لحظياً</p>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="syncCloudData(true)"
@@ -198,7 +222,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h2 class="font-extrabold text-base text-slate-900">حساب المزامنة السحابية</h2>
-            <p id="authUserInfo" class="text-xs text-slate-500">سجّل دخولك لحفظ ومزامنة طلباتك عبر السحابة</p>
+            <p id="authUserInfo" class="text-xs text-slate-500">سجّل دخولك لحفظ ومزامنة طلباتك لحظياً عبر السحابة</p>
           </div>
           <span id="pendingQueueBadge" class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-bold">
             بانتظار المزامنة: 0
@@ -223,7 +247,7 @@
         </div>
 
         <div id="authLoggedInBox" class="hidden flex items-center justify-between gap-2">
-          <span class="text-xs text-emerald-700 font-bold">متصل بحساب سحابي — طلباتك محفوظة ومرتبطة بحسابك.</span>
+          <span class="text-xs text-emerald-700 font-bold">متصل بحساب سحابي — المزامنة اللحظية مفعّلة.</span>
           <button type="button" onclick="signOutCloud()"
             class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
             خروج
@@ -234,7 +258,7 @@
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
         <h3 class="font-extrabold text-sm text-slate-900">تنبيه مهم حول الخصوصية والمزامنة</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
-          عند تسجيل الدخول بحسابك، تُربط طلباتك بمعرّف حسابك السحابي لتظهر لك عند العودة أو من جهاز آخر، بينما يرى العمال الطلبات المفتوحة للقبول فقط.
+          عند تسجيل الدخول بحسابك، تُربط طلباتك بمعرّف حسابك السحابي وتُحدّث لحظياً عند أي تغيير في حالة الطلب أو الدفع.
         </p>
       </div>
     </section>
@@ -244,7 +268,7 @@
     <section id="view-worker-jobs" class="hidden space-y-4 animate-fade">
       <div class="bg-gradient-to-l from-amber-500 to-amber-400 text-teal-950 rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">صفحة العامل</span>
+          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">صفحة العامل • تحديث لحظي</span>
           <h2 class="text-xl font-extrabold mt-1">الطلبات المتاحة وأعمالك</h2>
           <p id="activeWorkerBanner" class="text-xs text-teal-950/85 mt-0.5">اختر أو سجّل ملفك كعامل لتنفيذ الطلبات.</p>
         </div>
@@ -433,7 +457,7 @@
     </div>
   </div>
 
-  <!-- نافذة إنشاء طلب جديد -->
+  <!-- نافذة إنشاء طلب جديد + مساعد ذكي -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -445,6 +469,20 @@
       </div>
 
       <form onsubmit="submitOrder(event)" class="p-5 space-y-3.5 overflow-y-auto text-sm">
+        <!-- المساعد الذكي للطلب -->
+        <div class="bg-teal-50/80 border border-teal-200/80 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-teal-900">✨ المساعد الذكي للطلب</span>
+            <button type="button" onclick="runSmartOrderAssistant()"
+              class="text-[11px] font-bold bg-teal-700 hover:bg-teal-600 text-white px-3 py-1 rounded-lg transition cursor-pointer">
+              تحليل واقتراح تلقائي
+            </button>
+          </div>
+          <p id="smartAssistantOutput" class="text-[11px] text-teal-900/90 leading-relaxed">
+            اكتب وصفاً مختصراً للمشكلة أو العمل المطلوب ثم اضغط «تحليل واقتراح تلقائي» لاقتراح الاختصاص والأجر التقريبي وصياغة مرتبة.
+          </p>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="oCustomer" class="block text-xs font-bold mb-1">اسمك</label>
@@ -466,7 +504,7 @@
           </div>
           <div>
             <label for="oGov" class="block text-xs font-bold mb-1">المحافظة</label>
-            <select id="oGov" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+            <select id="oGov" onchange="syncMapToGovernorate(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
           </div>
         </div>
 
@@ -584,7 +622,7 @@
     };
 
     const ADMIN_ACCESS_CODE = "alimoon2004";
-    const STORAGE_KEY = "iraq_workers_app_v7";
+    const STORAGE_KEY = "iraq_workers_app_v8";
     const IRAQI_PHONE_REGEX = /^07[3-9][0-9]{8}$/;
     const VALID_PORTALS = ["portal", "customer", "worker", "admin"];
     const VALID_TABS = [
@@ -598,29 +636,50 @@
       "admin"
     ];
 
-    const GOVERNORATES = [
-      "بغداد", "البصرة", "نينوى", "أربيل", "النجف", "كربلاء",
-      "الأنبار", "ديالى", "ذي قار", "بابل", "صلاح الدين", "واسط",
-      "ميسان", "المثنى", "الديوانية", "كركوك", "دهوك", "حلبجة"
-    ];
+    const GOV_COORDS = {
+      "بغداد": [33.3152, 44.3661],
+      "البصرة": [30.5085, 47.7804],
+      "نينوى": [36.3489, 43.1189],
+      "أربيل": [36.1911, 44.0092],
+      "النجف": [32.0000, 44.3358],
+      "كربلاء": [32.6160, 44.0249],
+      "الأنبار": [33.4262, 43.2957],
+      "ديالى": [33.7500, 44.6000],
+      "ذي قار": [31.0579, 46.2573],
+      "بابل": [32.4637, 44.4200],
+      "صلاح الدين": [34.2000, 43.6700],
+      "واسط": [32.5128, 45.8182],
+      "ميسان": [31.8350, 47.1449],
+      "المثنى": [31.3315, 45.2944],
+      "الديوانية": [31.9922, 44.9255],
+      "كركوك": [35.4681, 44.3922],
+      "دهوك": [36.8669, 42.9503],
+      "حلبجة": [35.1778, 45.9861]
+    };
+
+    const GOVERNORATES = Object.keys(GOV_COORDS);
 
     const SPECIALTIES = [
-      { id: "caregiver", name: "منوّم ومرافق مريض", icon: "🩺", desc: "مرافقة وعناية منزلية أو بالمستشفى" },
-      { id: "cleaning", name: "تنظيف منازل", icon: "🧹", desc: "تنظيف شامل للبيوت والمكاتب" },
-      { id: "electrician", name: "كهربائي", icon: "⚡", desc: "تأسيس وصيانة كهرباء وأعطال" },
-      { id: "plumber", name: "سباك ومجاري", icon: "🔧", desc: "تسليك، أنابيب، وصحيات" },
-      { id: "ac", name: "تبريد وسبالت", icon: "❄️", desc: "غسل وصيانة ونصب سبالت" },
-      { id: "construction", name: "عمالة بناء", icon: "🧱", desc: "مساعدة بناء، تحميل، وترميم" },
-      { id: "moving", name: "نقل أثاث ومساعدة", icon: "📦", desc: "تحميل وتنزيل وترتيب أغراض" },
-      { id: "painting", name: "صباغ وديكور", icon: "🖌️", desc: "صبغ جدران، معجون، ولمسات" },
-      { id: "gardening", name: "حدائق وتشجير", icon: "🌿", desc: "تقليم، زراعة، وتنظيف حدائق" },
-      { id: "daily", name: "عامل يومي عام", icon: "🤝", desc: "مساعدة عامة حسب حاجة الزبون" }
+      { id: "caregiver", name: "منوّم ومرافق مريض", icon: "🩺", desc: "مرافقة وعناية منزلية أو بالمستشفى", basePrice: 45000 },
+      { id: "cleaning", name: "تنظيف منازل", icon: "🧹", desc: "تنظيف شامل للبيوت والمكاتب", basePrice: 35000 },
+      { id: "electrician", name: "كهربائي", icon: "⚡", desc: "تأسيس وصيانة كهرباء وأعطال", basePrice: 30000 },
+      { id: "plumber", name: "سباك ومجاري", icon: "🔧", desc: "تسليك، أنابيب، وصحيات", basePrice: 30000 },
+      { id: "ac", name: "تبريد وسبالت", icon: "❄️", desc: "غسل وصيانة ونصب سبالت", basePrice: 25000 },
+      { id: "construction", name: "عمالة بناء", icon: "🧱", desc: "مساعدة بناء، تحميل، وترميم", basePrice: 35000 },
+      { id: "moving", name: "نقل أثاث ومساعدة", icon: "📦", desc: "تحميل وتنزيل وترتيب أغراض", basePrice: 40000 },
+      { id: "painting", name: "صباغ وديكور", icon: "🖌️", desc: "صبغ جدران، معجون، ولمسات", basePrice: 45000 },
+      { id: "gardening", name: "حدائق وتشجير", icon: "🌿", desc: "تقليم، زراعة، وتنظيف حدائق", basePrice: 30000 },
+      { id: "daily", name: "عامل يومي عام", icon: "🤝", desc: "مساعدة عامة حسب حاجة الزبون", basePrice: 25000 }
     ];
 
     let supabaseClient = null;
     let cloudUser = null;
     let isSyncing = false;
     let adminUnlocked = false;
+    let realtimeChannel = null;
+    let iraqMap = null;
+    let mapMarkersLayer = null;
+    let pickedPinMarker = null;
 
     function isCloudConfigured() {
       return Boolean(
@@ -639,6 +698,7 @@
         customerStatus: "الكل",
         workerStatus: "الكل",
         activeWorkerId: "w1",
+        pickedCoords: null,
         pendingQueue: [],
         errorLogs: [],
         workers: [
@@ -676,7 +736,9 @@
             specialty: "كهربائي",
             gov: "بغداد",
             area: "المنصور",
-            time: "2026-11-27T10:00",
+            lat: 33.3128,
+            lng: 44.3419,
+            time: "2026-11-29T20:00",
             price: 40000,
             paymentMethod: "زين كاش (تحقق صالح)",
             details: "فحص قاطع كهرباء رئيسي وتبديل جوزات",
@@ -736,6 +798,9 @@
 
       const pendingQueue = Array.isArray(rawObj.pendingQueue) ? rawObj.pendingQueue.slice(0, 100) : [];
       const errorLogs = Array.isArray(rawObj.errorLogs) ? rawObj.errorLogs.slice(0, 20) : [];
+      const pickedCoords = rawObj.pickedCoords && Number.isFinite(Number(rawObj.pickedCoords.lat)) && Number.isFinite(Number(rawObj.pickedCoords.lng))
+        ? { lat: Number(rawObj.pickedCoords.lat), lng: Number(rawObj.pickedCoords.lng) }
+        : null;
 
       return {
         ...base,
@@ -746,6 +811,7 @@
         workers,
         orders,
         activeWorkerId,
+        pickedCoords,
         pendingQueue,
         errorLogs
       };
@@ -844,19 +910,40 @@
         const pendingCount = state.pendingQueue.length;
         if (sub) {
           sub.textContent = pendingCount > 0
-            ? `متصل بـ Supabase • ${pendingCount} بانتظار المزامنة`
-            : "متصل بـ Supabase • مزامن بالكامل";
+            ? `لحظي نشط • ${pendingCount} بانتظار المزامنة`
+            : "متصل بـ Supabase • تحديث لحظي نشط";
         }
         if (info) info.textContent = `الحساب السحابي: ${cloudUser.email || cloudUser.id}`;
         if (loggedOutBox) loggedOutBox.classList.add("hidden");
         if (loggedInBox) loggedInBox.classList.remove("hidden");
       } else {
-        if (sub) sub.textContent = "متصل بـ Supabase • سجّل دخولك لحفظ طلباتك سحابياً";
+        if (sub) sub.textContent = "متصل بـ Supabase • سجّل دخولك للمزامنة اللحظية";
         if (info) info.textContent = "أنت غير مسجّل دخول سحابياً — سجّل دخولك لربط طلباتك بحسابك.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
       }
       updatePendingQueueUI();
+    }
+
+    function setupRealtimeSubscription() {
+      if (!supabaseClient || !cloudUser) return;
+      try {
+        if (realtimeChannel) {
+          supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        realtimeChannel = supabaseClient
+          .channel("iraq-workers-live-" + cloudUser.id)
+          .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, async () => {
+            await syncCloudData(false);
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "workers" }, async () => {
+            await syncCloudData(false);
+          })
+          .subscribe();
+      } catch (err) {
+        recordErrorLog("setupRealtimeSubscription", err);
+      }
     }
 
     async function ensureUserProfile(user, preferredRole) {
@@ -895,6 +982,7 @@
         cloudUser = data.session ? data.session.user : null;
         if (cloudUser) {
           await ensureUserProfile(cloudUser);
+          setupRealtimeSubscription();
           await syncCloudData(false);
         }
         updateCloudStatusUI();
@@ -905,10 +993,14 @@
           if (cloudUser) {
             try {
               await ensureUserProfile(cloudUser);
+              setupRealtimeSubscription();
               await syncCloudData(false);
             } catch (err) {
               recordErrorLog("authStateChange", err);
             }
+          } else if (realtimeChannel && supabaseClient) {
+            supabaseClient.removeChannel(realtimeChannel);
+            realtimeChannel = null;
           }
           updateCloudStatusUI();
           renderAll();
@@ -933,10 +1025,11 @@
         if (error) throw error;
         cloudUser = data.user;
         await ensureUserProfile(cloudUser);
+        setupRealtimeSubscription();
         await syncCloudData(false);
         updateCloudStatusUI();
         renderAll();
-        showToast("تم تسجيل الدخول ومزامنة بياناتك");
+        showToast("تم تسجيل الدخول وتفعيل التحديث اللحظي");
       } catch (err) {
         recordErrorLog("signInCloud", err);
         showToast("تعذر الدخول: " + sanitizeErrorMessage(err.message));
@@ -959,8 +1052,9 @@
         cloudUser = data.user;
         if (data.session && cloudUser) {
           await ensureUserProfile(cloudUser, chosenRole);
+          setupRealtimeSubscription();
           await syncCloudData(false);
-          showToast("تم إنشاء الحساب وتسجيل الدخول");
+          showToast("تم إنشاء الحساب وتفعيل التحديث اللحظي");
         } else {
           showToast("تم إرسال رابط التفعيل إلى بريدك الإلكتروني");
         }
@@ -975,6 +1069,10 @@
     async function signOutCloud() {
       if (!supabaseClient) return;
       try {
+        if (realtimeChannel) {
+          supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
         await supabaseClient.auth.signOut();
         cloudUser = null;
         updateCloudStatusUI();
@@ -986,6 +1084,7 @@
     }
 
     function mapOrderRowToState(row) {
+      const coords = GOV_COORDS[row.gov] || [33.3152, 44.3661];
       return {
         id: row.id,
         customerId: row.customer_id || null,
@@ -994,6 +1093,8 @@
         specialty: row.specialty,
         gov: row.gov,
         area: row.area,
+        lat: Number.isFinite(Number(row.lat)) ? Number(row.lat) : coords[0],
+        lng: Number.isFinite(Number(row.lng)) ? Number(row.lng) : coords[1],
         time: row.scheduled_time,
         price: Number(row.price),
         paymentMethod: row.payment_method,
@@ -1195,7 +1296,7 @@
 
         saveState();
         renderAll();
-        if (showFeedback) showToast("تمت مزامنة البيانات مع السحابة");
+        if (showFeedback) showToast("تمت مزامنة البيانات لحظياً");
       } catch (err) {
         recordErrorLog("syncCloudData", err);
         if (showFeedback) showToast("تعذرت المزامنة حالياً، بياناتك محفوظة محلياً");
@@ -1247,6 +1348,169 @@
         showToast("تعذر فتح المرفق");
       }
     }
+
+    /* ================= الذكاء الاصطناعي للطلب ================= */
+
+    function runSmartOrderAssistant() {
+      const detailsEl = document.getElementById("oDetails");
+      const specEl = document.getElementById("oSpecialty");
+      const priceEl = document.getElementById("oPrice");
+      const outEl = document.getElementById("smartAssistantOutput");
+      if (!detailsEl || !specEl || !priceEl || !outEl) return;
+
+      const rawText = detailsEl.value.trim();
+      if (!rawText) {
+        outEl.textContent = "اكتب أولاً وصفاً مختصراً للمشكلة أو الخدمة المطلوبة في حقل «وصف العمل المطلوب».";
+        return;
+      }
+
+      const lower = rawText.toLowerCase();
+      const rules = [
+        { spec: "كهربائي", keys: ["كهرباء", "قاطع", "جوزة", "واير", "تماس", "مصباح", "انارة", "انطفاء", "فيش"] },
+        { spec: "سباك ومجاري", keys: ["ماء", "حنفية", "مجاري", "تسليك", "انبوب", "بوري", "نضح", "مغسلة", "سيفون"] },
+        { spec: "تبريد وسبالت", keys: ["سبلت", "تبريد", "غاز", "غسل سبلت", "مكيف", "كمبريسر", "تقطير"] },
+        { spec: "تنظيف منازل", keys: ["تنظيف", "غسل", "بيت", "شقة", "مكتب", "سجاد", "تعقيم", "ترتيب"] },
+        { spec: "منوّم ومرافق مريض", keys: ["مريض", "مستشفى", "مرافق", "عناية", "كبير سن", "منوم", "تمريض"] },
+        { spec: "نقل أثاث ومساعدة", keys: ["نقل", "اثاث", "تحميل", "تنزيل", "كراتين", "عفش", "شاحنة"] },
+        { spec: "صباغ وديكور", keys: ["صبغ", "دهان", "حائط", "جدار", "معجون", "ديكور", "جبس"] },
+        { spec: "حدائق وتشجير", keys: ["حديقة", "شجر", "زرع", "تقليم", "ثيل", "عشب"] },
+        { spec: "عمالة بناء", keys: ["بناء", "طابوق", "سمنت", "ترميم", "تكسير", "عمالة"] }
+      ];
+
+      let matchedSpecName = specEl.value || "عامل يومي عام";
+      for (const rule of rules) {
+        if (rule.keys.some(k => lower.includes(k))) {
+          matchedSpecName = rule.spec;
+          break;
+        }
+      }
+
+      const specObj = SPECIALTIES.find(s => s.name === matchedSpecName) || SPECIALTIES[SPECIALTIES.length - 1];
+      let suggestedPrice = specObj.basePrice;
+      if (lower.includes("كبير") || lower.includes("كامل") || lower.includes("شامل") || lower.includes("طابق")) {
+        suggestedPrice = Math.round((suggestedPrice * 1.35) / 1000) * 1000;
+      } else if (lower.includes("بسيط") || lower.includes("فحص") || lower.includes("سريع")) {
+        suggestedPrice = Math.max(15000, Math.round((suggestedPrice * 0.8) / 1000) * 1000);
+      }
+
+      specEl.value = specObj.name;
+      priceEl.value = suggestedPrice;
+
+      const formattedDesc = `العمل المطلوب (${specObj.name}): ${rawText}. يُرجى الالتزام بالموعد والاتفاق على التفاصيل النهائية قبل البدء.`;
+      detailsEl.value = formattedDesc;
+
+      outEl.textContent = `تم اختيار «${specObj.name}» وتقدير أجر مقترح ${formatIQD(suggestedPrice)} وترتيب نص الوصف تلقائياً.`;
+      showToast("تم تطبيق اقتراحات المساعد الذكي");
+    }
+
+    /* ================= الخريطة التفاعلية للعراق ================= */
+
+    function initIraqMap() {
+      const mapEl = document.getElementById("iraqMap");
+      if (!mapEl || typeof L === "undefined" || iraqMap) return;
+
+      iraqMap = L.map("iraqMap", {
+        center: [33.2232, 43.6793],
+        zoom: 6,
+        minZoom: 5,
+        maxZoom: 14
+      });
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(iraqMap);
+
+      mapMarkersLayer = L.layerGroup().addTo(iraqMap);
+
+      iraqMap.on("click", e => {
+        const lat = Number(e.latlng.lat.toFixed(4));
+        const lng = Number(e.latlng.lng.toFixed(4));
+        state.pickedCoords = { lat, lng };
+        saveState();
+        updatePickedCoordsUI();
+        renderPickedMarker();
+        showToast(`تم تحديد النقطة (${lat}, ${lng})`);
+      });
+
+      updatePickedCoordsUI();
+      renderMapMarkers();
+    }
+
+    function updatePickedCoordsUI() {
+      const badge = document.getElementById("pickedCoordsBadge");
+      if (!badge) return;
+      if (state.pickedCoords) {
+        badge.textContent = `نقطة محددة: ${state.pickedCoords.lat}, ${state.pickedCoords.lng}`;
+      } else {
+        badge.textContent = "لم يتم تحديد نقطة دقيقة بعد";
+      }
+    }
+
+    function renderPickedMarker() {
+      if (!iraqMap) return;
+      if (pickedPinMarker) {
+        iraqMap.removeLayer(pickedPinMarker);
+        pickedPinMarker = null;
+      }
+      if (state.pickedCoords) {
+        pickedPinMarker = L.circleMarker([state.pickedCoords.lat, state.pickedCoords.lng], {
+          radius: 8,
+          color: "#b45309",
+          fillColor: "#fbbf24",
+          fillOpacity: 0.95,
+          weight: 2
+        }).addTo(iraqMap).bindPopup("نقطة العمل المحددة");
+      }
+    }
+
+    function renderMapMarkers() {
+      if (!iraqMap || !mapMarkersLayer) return;
+      mapMarkersLayer.clearLayers();
+
+      const selectedGov = document.getElementById("filterGov") ? document.getElementById("filterGov").value : "";
+
+      GOVERNORATES.forEach(gov => {
+        const coords = GOV_COORDS[gov];
+        if (!coords) return;
+        const ordersCount = state.orders.filter(o => o.gov === gov && o.status !== "ملغي").length;
+        const workersCount = state.workers.filter(w => w.active !== false && w.gov === gov).length;
+        const isSelected = selectedGov === gov;
+
+        const marker = L.circleMarker(coords, {
+          radius: isSelected ? 10 : 7,
+          color: isSelected ? "#0f766e" : "#1e293b",
+          fillColor: isSelected ? "#14b8a6" : "#0d9488",
+          fillOpacity: 0.85,
+          weight: isSelected ? 3 : 1.5
+        });
+
+        marker.bindTooltip(`${gov}: ${ordersCount} طلب • ${workersCount} عامل`, { direction: "top" });
+        marker.on("click", () => {
+          const govSelect = document.getElementById("filterGov");
+          if (govSelect) {
+            govSelect.value = gov;
+            onFilterGovChange();
+          }
+        });
+        marker.addTo(mapMarkersLayer);
+      });
+
+      renderPickedMarker();
+    }
+
+    function syncMapToGovernorate(gov) {
+      if (!iraqMap || !gov || !GOV_COORDS[gov]) return;
+      iraqMap.setView(GOV_COORDS[gov], 8, { animate: true });
+    }
+
+    function onFilterGovChange() {
+      const gov = document.getElementById("filterGov") ? document.getElementById("filterGov").value : "";
+      syncMapToGovernorate(gov);
+      renderCategories();
+      renderMapMarkers();
+    }
+
+    /* ================= الإدارة والتنقل ================= */
 
     function openAdminPinModal() {
       const input = document.getElementById("adminPinInput");
@@ -1362,6 +1626,14 @@
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === safeTab);
       });
+
+      if (safeTab === "customer-home") {
+        setTimeout(() => {
+          initIraqMap();
+          if (iraqMap) iraqMap.invalidateSize();
+          renderMapMarkers();
+        }, 60);
+      }
     }
 
     function initSelectors() {
@@ -1462,6 +1734,10 @@
         const govEl = document.getElementById("oGov");
         if (govEl) govEl.value = defaultGov;
       }
+      const assistantOut = document.getElementById("smartAssistantOutput");
+      if (assistantOut) {
+        assistantOut.textContent = "اكتب وصفاً مختصراً للمشكلة أو العمل المطلوب ثم اضغط «تحليل واقتراح تلقائي» لاقتراح الاختصاص والأجر التقريبي وصياغة مرتبة.";
+      }
       document.getElementById("orderModal").classList.remove("hidden");
     }
 
@@ -1499,6 +1775,10 @@
         return showToast(err.message || "تعذر رفع المرفق");
       }
 
+      const fallbackCoords = GOV_COORDS[gov] || [33.3152, 44.3661];
+      const lat = state.pickedCoords ? state.pickedCoords.lat : fallbackCoords[0];
+      const lng = state.pickedCoords ? state.pickedCoords.lng : fallbackCoords[1];
+
       const newOrder = {
         id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
         customerId: cloudUser ? cloudUser.id : null,
@@ -1507,6 +1787,8 @@
         specialty,
         gov,
         area,
+        lat,
+        lng,
         time,
         price,
         paymentMethod,
@@ -1531,7 +1813,7 @@
 
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
-        showToast("تم نشر طلبك وحفظه سحابياً");
+        showToast("تم نشر طلبك ومزامنته لحظياً");
       } else {
         showToast("تم حفظ الطلب محلياً — سجّل دخولك في (حسابي) لرفعه للسحابة");
       }
@@ -1583,6 +1865,10 @@
         ? `<button type="button" onclick="openAttachment('${escapeHTML(order.attachmentPath)}')" class="text-xs font-bold text-teal-700 underline cursor-pointer">عرض المرفق</button>`
         : "";
 
+      const coordText = Number.isFinite(Number(order.lat)) && Number.isFinite(Number(order.lng))
+        ? ` • إحداثيات (${Number(order.lat).toFixed(2)}, ${Number(order.lng).toFixed(2)})`
+        : "";
+
       card.innerHTML = `
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -1592,7 +1878,7 @@
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}">${escapeHTML(order.status)}</span>
               ${getSyncBadge(order)}
             </div>
-            <p class="text-xs text-slate-500 mt-1">${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • ${formatDateTime(order.time)}</p>
+            <p class="text-xs text-slate-500 mt-1">${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • ${formatDateTime(order.time)}${escapeHTML(coordText)}</p>
           </div>
           <div class="text-left">
             <div class="font-extrabold text-sm text-teal-800">${formatIQD(order.price)}</div>
@@ -1815,7 +2101,7 @@
 
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
-        showToast("تم حفظ ملف العامل ومزامنته سحابياً");
+        showToast("تم حفظ ملف العامل ومزامنته لحظياً");
       } else {
         showToast("تم حفظ ملف العامل محلياً");
       }
@@ -2057,7 +2343,7 @@
       if (!adminUnlocked) return openAdminPinModal();
       const payload = {
         app: "iraq-workers",
-        version: 7,
+        version: 8,
         exportedAt: new Date().toISOString(),
         data: {
           commissionRate: state.commissionRate,
@@ -2147,12 +2433,14 @@
       renderWorkers();
       renderEarnings();
       renderAdmin();
+      renderMapMarkers();
     }
 
     window.addEventListener("online", async () => {
       updateNetworkBanner();
       showToast("عاد الاتصال — جاري المزامنة...");
       if (isCloudConfigured() && cloudUser) {
+        setupRealtimeSubscription();
         await syncCloudData(false);
       }
     });
