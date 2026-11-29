@@ -85,7 +85,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- بطاقة صفحة الزبون -->
         <button type="button" onclick="enterPortal('customer')"
-          class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
+          class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               🙋‍♂️
@@ -103,7 +103,7 @@
 
         <!-- بطاقة صفحة العامل -->
         <button type="button" onclick="enterPortal('worker')"
-          class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
+          class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               👷
@@ -120,21 +120,20 @@
         </button>
       </div>
 
-      <!-- وصول هادئ للإدارة -->
+      <!-- وصول محمي للإدارة -->
       <div class="bg-white rounded-2xl border border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="text-xs text-slate-500">
-          إدارة المنصة، نسبة العمولة، والنسخ الاحتياطي متاحة في قسم الإدارة.
+          إدارة النظام، ضبط العمولة، والتحكم بالطلبات والعمال متاحة للمدير فقط.
         </div>
-        <button type="button" onclick="enterPortal('admin')"
+        <button type="button" onclick="openAdminPinModal()"
           class="text-xs font-bold text-slate-700 hover:text-teal-800 bg-slate-100 hover:bg-teal-50 px-3.5 py-2 rounded-xl transition cursor-pointer">
-          دخول الإدارة
+          دخول الإدارة 🔒
         </button>
       </div>
     </section>
 
     <!-- ================= مسار الزبون ================= -->
 
-    <!-- زبون 1: الرئيسية والطلب -->
     <section id="view-customer-home" class="hidden space-y-5 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-2xl p-5 shadow-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -175,7 +174,6 @@
       </div>
     </section>
 
-    <!-- زبون 2: طلباتي -->
     <section id="view-customer-orders" class="hidden space-y-4 animate-fade">
       <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
         <div>
@@ -198,9 +196,8 @@
       <div id="customerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- زبون 3: حسابي السحابي -->
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
-      <div id="cloudAccountCard" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h2 class="font-extrabold text-base text-slate-900">حساب المزامنة السحابية</h2>
@@ -247,7 +244,6 @@
 
     <!-- ================= مسار العامل ================= -->
 
-    <!-- عامل 1: فرص العمل والطلبات -->
     <section id="view-worker-jobs" class="hidden space-y-4 animate-fade">
       <div class="bg-gradient-to-l from-amber-500 to-amber-400 text-teal-950 rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -265,14 +261,11 @@
       <div id="workerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- عامل 2: ملفي كعامل وتسجيل عامل -->
     <section id="view-worker-profile" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="font-extrabold text-base text-slate-900">العمال المسجلون</h2>
-            <p class="text-xs text-slate-500">اختر الحساب النشط الذي ستقبل الطلبات باسمه</p>
-          </div>
+        <div>
+          <h2 class="font-extrabold text-base text-slate-900">العمال النشطون المسجلون</h2>
+          <p class="text-xs text-slate-500">اختر الحساب النشط الذي ستقبل الطلبات باسمه</p>
         </div>
         <div id="workersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
@@ -329,7 +322,6 @@
       </div>
     </section>
 
-    <!-- عامل 3: أرباحي -->
     <section id="view-worker-earnings" class="hidden space-y-4 animate-fade">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
@@ -354,24 +346,41 @@
       </div>
     </section>
 
-    <!-- ================= الإدارة ================= -->
+    <!-- ================= لوحة تحكم المدير ================= -->
     <section id="view-admin" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 class="font-extrabold text-lg text-slate-900">لوحة الإدارة</h2>
-            <p class="text-xs text-slate-500">نسبة العمولة والنسخ الاحتياطي وسجل الأخطاء</p>
+            <h2 class="font-extrabold text-lg text-slate-900">لوحة تحكم المدير</h2>
+            <p class="text-xs text-slate-500">تحكم كامل بالعمولة، الطلبات، العمال، والنسخ الاحتياطي</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <label for="commissionRateInput" class="text-xs font-bold">العمولة (%):</label>
             <input id="commissionRateInput" type="number" min="0" max="50" value="10"
               onchange="updateCommissionRate(this.value)"
               class="w-20 px-2.5 py-1.5 text-sm font-bold border border-slate-300 rounded-lg text-center" />
+            <button type="button" onclick="lockAdminSession()"
+              class="text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 px-3 py-1.5 rounded-lg transition cursor-pointer">
+              قفل الإدارة
+            </button>
           </div>
         </div>
 
         <div id="adminSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>
 
+        <!-- إدارة الطلبات للمدير -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <h3 class="font-extrabold text-sm text-slate-900">إدارة الطلبات والتحكم بالحالات</h3>
+          <div id="adminOrdersList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- إدارة العمال للمدير -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <h3 class="font-extrabold text-sm text-slate-900">إدارة العمال المسجلين</h3>
+          <div id="adminWorkersList" class="space-y-2"></div>
+        </div>
+
+        <!-- النسخ الاحتياطي والضبط -->
         <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <button type="button" onclick="exportBackupJSON()"
             class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold cursor-pointer">
@@ -387,6 +396,7 @@
           </button>
         </div>
 
+        <!-- سجل الأخطاء -->
         <div class="pt-3 border-t border-slate-100 space-y-2">
           <div class="flex items-center justify-between">
             <h3 class="font-bold text-sm text-slate-900">سجل الملاحظات والأخطاء</h3>
@@ -402,7 +412,35 @@
 
   </main>
 
-  <!-- نافذة نشر طلب جديد (للزبون) -->
+  <!-- نافذة رمز دخول الإدارة -->
+  <div id="adminPinModal" role="dialog" aria-modal="true" aria-labelledby="adminPinTitle"
+    onclick="if(event.target === this) closeAdminPinModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="adminPinTitle" class="font-extrabold text-sm">دخول المدير</h3>
+        <button type="button" onclick="closeAdminPinModal()" aria-label="إغلاق"
+          class="text-slate-300 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="verifyAdminPin(event)" class="p-5 space-y-3">
+        <label for="adminPinInput" class="block text-xs font-bold text-slate-700">أدخل الرمز السري للوصول إلى لوحة الإدارة</label>
+        <input id="adminPinInput" type="password" required autocomplete="off" placeholder="الرمز السري"
+          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAdminPinModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
+            إلغاء
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">
+            تأكيد الدخول
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة إنشاء طلب جديد (للزبون) -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -552,7 +590,8 @@
       allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"]
     };
 
-    const STORAGE_KEY = "iraq_workers_app_v5";
+    const ADMIN_ACCESS_CODE = "alimoon2004";
+    const STORAGE_KEY = "iraq_workers_app_v6";
     const IRAQI_PHONE_REGEX = /^07[3-9][0-9]{8}$/;
     const VALID_PORTALS = ["portal", "customer", "worker", "admin"];
     const VALID_TABS = [
@@ -588,6 +627,7 @@
     let supabaseClient = null;
     let cloudUser = null;
     let isSyncing = false;
+    let adminUnlocked = false;
 
     function isCloudConfigured() {
       return Boolean(
@@ -671,7 +711,7 @@
       };
       state.errorLogs = [entry, ...(Array.isArray(state.errorLogs) ? state.errorLogs : [])].slice(0, 20);
       saveState();
-      if (state.activeTab === "admin") {
+      if (state.activeTab === "admin" && adminUnlocked) {
         renderErrorLogs();
       }
     }
@@ -680,8 +720,13 @@
       const base = getDefaultState();
       if (!rawObj || typeof rawObj !== "object") return base;
 
-      const portal = VALID_PORTALS.includes(rawObj.portal) ? rawObj.portal : base.portal;
-      const activeTab = VALID_TABS.includes(rawObj.activeTab) ? rawObj.activeTab : base.activeTab;
+      let portal = VALID_PORTALS.includes(rawObj.portal) ? rawObj.portal : base.portal;
+      let activeTab = VALID_TABS.includes(rawObj.activeTab) ? rawObj.activeTab : base.activeTab;
+
+      if ((portal === "admin" || activeTab === "admin") && !adminUnlocked) {
+        portal = "portal";
+        activeTab = "portal";
+      }
 
       const rate = Number(rawObj.commissionRate);
       const commissionRate = Number.isFinite(rate) ? Math.max(0, Math.min(50, rate)) : base.commissionRate;
@@ -761,6 +806,7 @@
 
     function showToast(msg) {
       const el = document.getElementById("toast");
+      if (!el) return;
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.toastTimer);
@@ -1140,6 +1186,41 @@
       }
     }
 
+    function openAdminPinModal() {
+      const input = document.getElementById("adminPinInput");
+      if (input) input.value = "";
+      document.getElementById("adminPinModal").classList.remove("hidden");
+      setTimeout(() => { if (input) input.focus(); }, 50);
+    }
+
+    function closeAdminPinModal() {
+      document.getElementById("adminPinModal").classList.add("hidden");
+    }
+
+    function verifyAdminPin(e) {
+      e.preventDefault();
+      const input = document.getElementById("adminPinInput");
+      const entered = input ? input.value.trim() : "";
+      if (entered !== ADMIN_ACCESS_CODE) {
+        showToast("الرمز السري غير صحيح");
+        if (input) {
+          input.value = "";
+          input.focus();
+        }
+        return;
+      }
+      adminUnlocked = true;
+      closeAdminPinModal();
+      enterPortal("admin");
+      showToast("تم فتح لوحة تحكم المدير");
+    }
+
+    function lockAdminSession() {
+      adminUnlocked = false;
+      openPortalSelector();
+      showToast("تم قفل لوحة الإدارة");
+    }
+
     function openPortalSelector() {
       state.portal = "portal";
       state.activeTab = "portal";
@@ -1150,6 +1231,9 @@
 
     function enterPortal(mode) {
       if (!["customer", "worker", "admin"].includes(mode)) return;
+      if (mode === "admin" && !adminUnlocked) {
+        return openAdminPinModal();
+      }
       state.portal = mode;
       if (mode === "customer") {
         state.activeTab = "customer-home";
@@ -1168,6 +1252,9 @@
       if (tabName === "portal") {
         return openPortalSelector();
       }
+      if (tabName === "admin" && !adminUnlocked) {
+        return openAdminPinModal();
+      }
       if (tabName.startsWith("customer-")) state.portal = "customer";
       else if (tabName.startsWith("worker-")) state.portal = "worker";
       else if (tabName === "admin") state.portal = "admin";
@@ -1180,7 +1267,8 @@
 
     function applyPortalLayout() {
       document.querySelectorAll("main > section").forEach(sec => sec.classList.add("hidden"));
-      const targetSec = document.getElementById("view-" + state.activeTab) || document.getElementById("view-portal");
+      const safeTab = (state.activeTab === "admin" && !adminUnlocked) ? "portal" : state.activeTab;
+      const targetSec = document.getElementById("view-" + safeTab) || document.getElementById("view-portal");
       targetSec.classList.remove("hidden");
 
       const navCustomer = document.getElementById("nav-customer");
@@ -1204,13 +1292,13 @@
         const labels = {
           customer: "صفحة الزبون",
           worker: "صفحة العامل",
-          admin: "الإدارة"
+          admin: "المدير"
         };
         modeBadge.textContent = labels[state.portal] || "";
       }
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+        btn.classList.toggle("active", btn.dataset.tab === safeTab);
       });
     }
 
@@ -1219,61 +1307,72 @@
       const oGov = document.getElementById("oGov");
       const wGov = document.getElementById("wGov");
 
-      filterGov.length = 1;
-      oGov.length = 0;
-      wGov.length = 0;
+      if (filterGov) filterGov.length = 1;
+      if (oGov) oGov.length = 0;
+      if (wGov) wGov.length = 0;
 
       GOVERNORATES.forEach(gov => {
-        filterGov.add(new Option(gov, gov));
-        oGov.add(new Option(gov, gov));
-        wGov.add(new Option(gov, gov));
+        if (filterGov) filterGov.add(new Option(gov, gov));
+        if (oGov) oGov.add(new Option(gov, gov));
+        if (wGov) wGov.add(new Option(gov, gov));
       });
 
       const oSpec = document.getElementById("oSpecialty");
       const wBox = document.getElementById("wSpecialtiesCheckboxes");
-      oSpec.length = 0;
-      wBox.innerHTML = "";
+      if (oSpec) oSpec.length = 0;
+      if (wBox) wBox.innerHTML = "";
 
       SPECIALTIES.forEach(sp => {
-        oSpec.add(new Option(sp.name, sp.name));
-        const label = document.createElement("label");
-        label.className = "flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-teal-50/60 cursor-pointer text-xs";
-        label.innerHTML = `<input type="checkbox" name="wSpec" value="${escapeHTML(sp.name)}" class="rounded text-teal-700" /><span>${escapeHTML(sp.icon)} ${escapeHTML(sp.name)}</span>`;
-        wBox.appendChild(label);
+        if (oSpec) oSpec.add(new Option(sp.name, sp.name));
+        if (wBox) {
+          const label = document.createElement("label");
+          label.className = "flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-teal-50/60 cursor-pointer text-xs";
+          label.innerHTML = `<input type="checkbox" name="wSpec" value="${escapeHTML(sp.name)}" class="rounded text-teal-700" /><span>${escapeHTML(sp.icon)} ${escapeHTML(sp.name)}</span>`;
+          wBox.appendChild(label);
+        }
       });
 
       const dtInput = document.getElementById("oTime");
-      const now = new Date(Date.now() + 60 * 60 * 1000);
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      dtInput.value = now.toISOString().slice(0, 16);
+      if (dtInput) {
+        const now = new Date(Date.now() + 60 * 60 * 1000);
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        dtInput.value = now.toISOString().slice(0, 16);
+      }
     }
 
     function renderCategories() {
-      const q = document.getElementById("searchSpecialty").value.trim().toLowerCase();
-      const gov = document.getElementById("filterGov").value;
+      const searchEl = document.getElementById("searchSpecialty");
+      const govEl = document.getElementById("filterGov");
       const hint = document.getElementById("govAvailabilityHint");
       const grid = document.getElementById("categoriesGrid");
+      if (!grid) return;
+
+      const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
+      const gov = govEl ? govEl.value : "";
 
       const matchingWorkers = gov
-        ? state.workers.filter(w => w.active && w.gov === gov)
-        : state.workers.filter(w => w.active);
+        ? state.workers.filter(w => w.active !== false && w.gov === gov)
+        : state.workers.filter(w => w.active !== false);
 
-      if (gov) {
-        hint.classList.remove("hidden");
-        hint.textContent = `المحافظة: ${gov} — العمال المتاحون: ${matchingWorkers.length}`;
-      } else {
-        hint.classList.add("hidden");
+      if (hint) {
+        if (gov) {
+          hint.classList.remove("hidden");
+          hint.textContent = `المحافظة: ${gov} — العمال المتاحون: ${matchingWorkers.length}`;
+        } else {
+          hint.classList.add("hidden");
+        }
       }
 
       const filtered = SPECIALTIES.filter(sp =>
         sp.name.toLowerCase().includes(q) || sp.desc.toLowerCase().includes(q)
       );
 
-      document.getElementById("catCount").textContent = `${filtered.length} اختصاص`;
+      const countEl = document.getElementById("catCount");
+      if (countEl) countEl.textContent = `${filtered.length} اختصاص`;
       grid.innerHTML = "";
 
       filtered.forEach(sp => {
-        const countInScope = matchingWorkers.filter(w => w.specialties.includes(sp.name)).length;
+        const countInScope = matchingWorkers.filter(w => Array.isArray(w.specialties) && w.specialties.includes(sp.name)).length;
         const card = document.createElement("button");
         card.type = "button";
         card.onclick = () => openOrderModal(sp.name, gov);
@@ -1293,8 +1392,14 @@
     }
 
     function openOrderModal(defaultSpecialty = "", defaultGov = "") {
-      if (defaultSpecialty) document.getElementById("oSpecialty").value = defaultSpecialty;
-      if (defaultGov) document.getElementById("oGov").value = defaultGov;
+      if (defaultSpecialty) {
+        const specEl = document.getElementById("oSpecialty");
+        if (specEl) specEl.value = defaultSpecialty;
+      }
+      if (defaultGov) {
+        const govEl = document.getElementById("oGov");
+        if (govEl) govEl.value = defaultGov;
+      }
       document.getElementById("orderModal").classList.remove("hidden");
     }
 
@@ -1438,6 +1543,7 @@
     function renderCustomerOrders() {
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "بانتظار تأكيد الطرفين", "مدفوع", "ملغي"];
       const filtersEl = document.getElementById("customerStatusFilters");
+      if (!filtersEl) return;
       filtersEl.innerHTML = "";
 
       statuses.forEach(st => {
@@ -1457,6 +1563,7 @@
       });
 
       const listEl = document.getElementById("customerOrdersList");
+      if (!listEl) return;
       const items = state.orders.filter(o => state.customerStatus === "الكل" || o.status === state.customerStatus);
 
       if (items.length === 0) {
@@ -1469,16 +1576,18 @@
     }
 
     function renderWorkerOrders() {
-      const activeWorker = state.workers.find(w => w.id === state.activeWorkerId) || state.workers[0];
+      const activeWorkers = state.workers.filter(w => w.active !== false);
+      const activeWorker = activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0];
       const banner = document.getElementById("activeWorkerBanner");
       if (banner) {
         banner.textContent = activeWorker
-          ? `العامل النشط: ${activeWorker.name} (${activeWorker.gov}) — الاختصاصات: ${activeWorker.specialties.join("، ")}`
-          : "سجّل حساب عامل من تبويب (ملف العامل) لبدء قبول الطلبات.";
+          ? `العامل النشط: ${activeWorker.name} (${activeWorker.gov}) — الاختصاصات: ${(activeWorker.specialties || []).join("، ")}`
+          : "سجّل أو فعّل حساب عامل من تبويب (ملف العامل) لبدء قبول الطلبات.";
       }
 
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "بانتظار تأكيد الطرفين", "مدفوع"];
       const filtersEl = document.getElementById("workerStatusFilters");
+      if (!filtersEl) return;
       filtersEl.innerHTML = "";
 
       statuses.forEach(st => {
@@ -1498,6 +1607,7 @@
       });
 
       const listEl = document.getElementById("workerOrdersList");
+      if (!listEl) return;
       const items = state.orders.filter(o => o.status !== "ملغي" && (state.workerStatus === "الكل" || o.status === state.workerStatus));
 
       if (items.length === 0) {
@@ -1521,10 +1631,14 @@
     async function acceptOrder(orderId) {
       const order = state.orders.find(o => o.id === orderId);
       if (!order || order.status !== "بانتظار عامل") return;
-      const worker = state.workers.find(w => w.id === state.activeWorkerId) || state.workers[0];
+      const activeWorkers = state.workers.filter(w => w.active !== false);
+      const worker = activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0];
+      if (!worker) {
+        return showToast("لا يوجد حساب عامل نشط حالياً — فعّل أو سجّل عاملاً أولاً");
+      }
       order.status = "قيد التنفيذ";
-      order.workerId = worker ? worker.id : "w-demo";
-      order.workerName = worker ? worker.name : "عامل معتمد";
+      order.workerId = worker.id;
+      order.workerName = worker.name;
       showToast("تم قبول الطلب وبدء التنفيذ");
       await persistOrderChange(order);
     }
@@ -1616,9 +1730,16 @@
 
     function renderWorkers() {
       const list = document.getElementById("workersList");
+      if (!list) return;
       list.innerHTML = "";
 
-      state.workers.forEach(w => {
+      const activeWorkers = state.workers.filter(w => w.active !== false);
+      if (activeWorkers.length === 0) {
+        list.innerHTML = `<div class="col-span-full bg-white p-5 rounded-2xl border border-slate-100 text-center text-xs text-slate-500">لا يوجد عمال نشطون حالياً. سجّل حساب عامل من النموذج أدناه.</div>`;
+        return;
+      }
+
+      activeWorkers.forEach(w => {
         const isSelected = state.activeWorkerId === w.id;
         const docBtn = w.docPath
           ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline cursor-pointer">المرفق</button>`
@@ -1644,7 +1765,7 @@
             </button>
           </div>
           <div class="flex flex-wrap gap-1.5 items-center">
-            ${w.specialties.map(s => `<span class="text-[11px] bg-teal-50 text-teal-800 px-2.5 py-0.5 rounded-full font-semibold">${escapeHTML(s)}</span>`).join("")}
+            ${(w.specialties || []).map(s => `<span class="text-[11px] bg-teal-50 text-teal-800 px-2.5 py-0.5 rounded-full font-semibold">${escapeHTML(s)}</span>`).join("")}
             ${docBtn}
           </div>
         `;
@@ -1675,7 +1796,10 @@
       if (countEl) countEl.textContent = `${paidOrders.length} طلب`;
     }
 
+    /* ================= إجراءات المدير ================= */
+
     async function updateCommissionRate(val) {
+      if (!adminUnlocked) return openAdminPinModal();
       const num = Number(val);
       if (!Number.isFinite(num) || num < 0 || num > 50) {
         showToast("النسبة يجب أن تكون بين 0 و 50");
@@ -1691,6 +1815,124 @@
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
       }
+    }
+
+    async function adminSetOrderPaid(orderId) {
+      if (!adminUnlocked) return openAdminPinModal();
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = "مدفوع";
+      order.customerConfirmed = true;
+      order.workerConfirmed = true;
+      order.settled = true;
+      if (!order.workerName) {
+        const w = state.workers.find(item => item.active !== false) || state.workers[0];
+        order.workerId = w ? w.id : "admin-assigned";
+        order.workerName = w ? w.name : "عامل معتمد";
+      }
+      showToast("تم اعتماد الطلب كـ مدفوع");
+      await persistOrderChange(order);
+    }
+
+    async function adminCancelOrder(orderId) {
+      if (!adminUnlocked) return openAdminPinModal();
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = "ملغي";
+      order.settled = false;
+      showToast("تم إلغاء الطلب من قبل المدير");
+      await persistOrderChange(order);
+    }
+
+    function adminDeleteOrder(orderId) {
+      if (!adminUnlocked) return openAdminPinModal();
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      saveState();
+      renderAll();
+      showToast("تم حذف الطلب");
+    }
+
+    async function adminToggleWorkerActive(workerId) {
+      if (!adminUnlocked) return openAdminPinModal();
+      const worker = state.workers.find(w => w.id === workerId);
+      if (!worker) return;
+      worker.active = worker.active === false ? true : false;
+      if (!worker.active && state.activeWorkerId === worker.id) {
+        const nextActive = state.workers.find(w => w.active !== false);
+        state.activeWorkerId = nextActive ? nextActive.id : null;
+      }
+      enqueueOperation("upsert_worker", worker);
+      saveState();
+      renderAll();
+      showToast(worker.active ? "تم تفعيل حساب العامل" : "تم إيقاف حساب العامل");
+      if (isCloudConfigured() && cloudUser && navigator.onLine) {
+        await syncCloudData(false);
+      }
+    }
+
+    function adminDeleteWorker(workerId) {
+      if (!adminUnlocked) return openAdminPinModal();
+      state.workers = state.workers.filter(w => w.id !== workerId);
+      if (state.activeWorkerId === workerId) {
+        const nextActive = state.workers.find(w => w.active !== false);
+        state.activeWorkerId = nextActive ? nextActive.id : null;
+      }
+      saveState();
+      renderAll();
+      showToast("تم حذف العامل من السجل");
+    }
+
+    function renderAdminOrders() {
+      const box = document.getElementById("adminOrdersList");
+      if (!box) return;
+      if (state.orders.length === 0) {
+        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد طلبات حالياً.</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      state.orders.forEach(o => {
+        const row = document.createElement("div");
+        row.className = "bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs";
+        row.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="font-extrabold text-slate-900">#${escapeHTML(o.id)} — ${escapeHTML(o.specialty)} (${formatIQD(o.price)})</div>
+            <div class="text-slate-600">الزبون: ${escapeHTML(o.customer)} • ${escapeHTML(o.gov)} / ${escapeHTML(o.area)} • الحالة: <b>${escapeHTML(o.status)}</b></div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${o.status !== "مدفوع" ? `<button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">اعتماد مدفوع</button>` : ""}
+            ${o.status !== "ملغي" ? `<button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">إلغاء</button>` : ""}
+            <button type="button" onclick="adminDeleteOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function renderAdminWorkers() {
+      const box = document.getElementById("adminWorkersList");
+      if (!box) return;
+      if (state.workers.length === 0) {
+        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا يوجد عمال مسجلون.</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      state.workers.forEach(w => {
+        const isActive = w.active !== false;
+        const row = document.createElement("div");
+        row.className = "bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs";
+        row.innerHTML = `
+          <div>
+            <span class="font-extrabold text-slate-900">${escapeHTML(w.name)}</span>
+            <span class="text-slate-500"> • ${escapeHTML(w.gov)} / ${escapeHTML(w.area)} • ${escapeHTML(w.phone)}</span>
+            <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${isActive ? "نشط" : "متوقف"}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="adminToggleWorkerActive('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-bold cursor-pointer">${isActive ? "إيقاف" : "تفعيل"}</button>
+            <button type="button" onclick="adminDeleteWorker('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
     }
 
     function renderErrorLogs() {
@@ -1710,6 +1952,7 @@
     }
 
     function clearErrorLogs() {
+      if (!adminUnlocked) return openAdminPinModal();
       state.errorLogs = [];
       saveState();
       renderErrorLogs();
@@ -1717,9 +1960,10 @@
     }
 
     function exportBackupJSON() {
+      if (!adminUnlocked) return openAdminPinModal();
       const payload = {
         app: "iraq-workers",
-        version: 5,
+        version: 6,
         exportedAt: new Date().toISOString(),
         data: {
           commissionRate: state.commissionRate,
@@ -1738,6 +1982,7 @@
     }
 
     function importBackupJSON(event) {
+      if (!adminUnlocked) return openAdminPinModal();
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1768,23 +2013,31 @@
     }
 
     function renderAdmin() {
-      if (state.activeTab !== "admin") return;
-      document.getElementById("commissionRateInput").value = state.commissionRate;
+      if (!adminUnlocked || state.activeTab !== "admin") return;
+      const rateInput = document.getElementById("commissionRateInput");
+      if (rateInput) rateInput.value = state.commissionRate;
+
       const totalOrders = state.orders.length;
       const activeOrders = state.orders.filter(o => o.status === "بانتظار عامل" || o.status === "قيد التنفيذ" || o.status === "بانتظار تأكيد الطرفين").length;
       const paidOrders = state.orders.filter(o => o.status === "مدفوع" || o.settled).length;
-      const totalWorkers = state.workers.length;
+      const activeWorkersCount = state.workers.filter(w => w.active !== false).length;
 
-      document.getElementById("adminSummary").innerHTML = `
-        <div class="bg-slate-50 p-3 rounded-xl"><div class="text-xs text-slate-500">إجمالي الطلبات</div><div class="text-lg font-extrabold">${totalOrders}</div></div>
-        <div class="bg-amber-50 p-3 rounded-xl"><div class="text-xs text-amber-800">طلبات جارية</div><div class="text-lg font-extrabold text-amber-900">${activeOrders}</div></div>
-        <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات مدفوعة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
-        <div class="bg-teal-50 p-3 rounded-xl"><div class="text-xs text-teal-800">العمال</div><div class="text-lg font-extrabold text-teal-900">${totalWorkers}</div></div>
-      `;
+      const summaryEl = document.getElementById("adminSummary");
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="bg-slate-50 p-3 rounded-xl"><div class="text-xs text-slate-500">إجمالي الطلبات</div><div class="text-lg font-extrabold">${totalOrders}</div></div>
+          <div class="bg-amber-50 p-3 rounded-xl"><div class="text-xs text-amber-800">طلبات جارية</div><div class="text-lg font-extrabold text-amber-900">${activeOrders}</div></div>
+          <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات مدفوعة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
+          <div class="bg-teal-50 p-3 rounded-xl"><div class="text-xs text-teal-800">العمال النشطون</div><div class="text-lg font-extrabold text-teal-900">${activeWorkersCount}</div></div>
+        `;
+      }
+      renderAdminOrders();
+      renderAdminWorkers();
       renderErrorLogs();
     }
 
     function resetDemoData() {
+      if (!adminUnlocked) return openAdminPinModal();
       state = getDefaultState();
       saveState();
       applyPortalLayout();
@@ -1816,7 +2069,10 @@
     });
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") closeOrderModal();
+      if (e.key === "Escape") {
+        closeOrderModal();
+        closeAdminPinModal();
+      }
     });
 
     initSelectors();
