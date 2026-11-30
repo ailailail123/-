@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="عمّال العراق — منصة ذكية لطلب العمال والمهنيين في العراق مع تحديد الموقع الدقيق، قفل حصري للطلبات، ومزامنة تلقائية." />
+  <meta name="description" content="عمّال العراق — منصة فورية لطلب العمال والمهنيين مع قفل حصري، تتبع مباشر، ومزامنة متكاملة مع الحساب." />
   <title>عمّال العراق 🇮🇶</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -29,13 +29,13 @@
       transition: transform 0.2s ease, background-color 0.2s ease;
     }
     #orderPickerMap {
-      height: 230px;
+      height: 220px;
       width: 100%;
       border-radius: 0.9rem;
       z-index: 10;
     }
-    #customerLocationMap {
-      height: 290px;
+    #liveTrackingMap {
+      height: 300px;
       width: 100%;
       border-radius: 1rem;
       z-index: 10;
@@ -53,7 +53,7 @@
 
   <!-- تنبيه انقطاع الإنترنت -->
   <div id="networkBanner" class="hidden bg-amber-950 text-amber-100 text-xs px-4 py-2 text-center border-b border-amber-800">
-    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات محلياً ومزامنتها تلقائياً فور عودة الاتصال.
+    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات ومزامنتها تلقائياً فور عودة الاتصال.
   </div>
 
   <!-- الشريط العلوي -->
@@ -65,7 +65,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate">عمّال العراق 🇮🇶</h1>
-          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate">جاري التهيئة والمزامنة التلقائية...</p>
+          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate">جاري تهيئة الحساب والمزامنة...</p>
         </div>
       </div>
 
@@ -73,7 +73,7 @@
         <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold"></span>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
           class="hidden text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
-          تغيير المسار
+          تبديل الدور
         </button>
       </div>
     </div>
@@ -86,13 +86,13 @@
   <!-- المحتوى الرئيسي -->
   <main class="max-w-4xl mx-auto px-4 pt-5">
 
-    <!-- بوابة اختيار المسار -->
+    <!-- بوابة اختيار الدور -->
     <section id="view-portal" class="space-y-5 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md">
-        <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full mb-2">مزامنة تلقائية • قفل حصري للطلبات • خرائط دقيقة GPS</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold">أهلاً بك في عمّال العراق</h2>
+        <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full mb-2">مزامنة فورية بالحساب • تتبع مباشر للوصول • قفل حصري للطلبات</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold">منصة عمّال العراق</h2>
         <p class="text-xs sm:text-sm text-teal-100 mt-1.5 max-w-2xl">
-          منصة متكاملة لربط الزبائن بالعمال والمهنيين في جميع محافظات العراق مع حماية خصوصية الموقع وكشفه حصرياً للعامل الذي يقبل الطلب.
+          اطلب عاملاً أو اقبل طلبات حصرية. يظهر موقع الزبون للعامل المقبول فقط، ويمكن للعامل مشاركة موقعه المباشر ليراه الزبون على الخريطة.
         </p>
       </div>
 
@@ -103,13 +103,13 @@
             <div class="w-14 h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               🙋‍♂️
             </div>
-            <h3 class="text-xl font-extrabold text-slate-900">صفحة الزبون</h3>
+            <h3 class="text-xl font-extrabold text-slate-900">دخول الزبون</h3>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              حدّد موقعك بدقة على الخريطة أو عبر GPS، استعن بالمساعد الذكي لتقدير الأجر والاختصاص، وتابع وصول العامل.
+              أنشئ طلباً بموقعك الدقيق، تابع قبول الطلب لحظياً، وشاهد موقع العامل واقترابه منك على الخريطة.
             </p>
           </div>
           <div class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
-            <span>الدخول كزبون</span>
+            <span>الانتقال لواجهة الزبون</span>
             <span>←</span>
           </div>
         </button>
@@ -120,13 +120,13 @@
             <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               👷
             </div>
-            <h3 class="text-xl font-extrabold text-slate-900">صفحة العامل</h3>
+            <h3 class="text-xl font-extrabold text-slate-900">دخول العامل</h3>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              اقبل الطلبات المناسبة حصرياً لك، احصل فوراً على موقع الزبون الدقيق على الخريطة للتوجه إليه، وأدر مستحقاتك.
+              اقبل الطلبات المتاحة بحجز حصري، افتح موقع الزبون للتوجه إليه، وبث موقعك المباشر أثناء الطريق.
             </p>
           </div>
           <div class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
-            <span>الدخول كعامل</span>
+            <span>الانتقال لواجهة العامل</span>
             <span>←</span>
           </div>
         </button>
@@ -134,62 +134,61 @@
 
       <div class="bg-white rounded-2xl border border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="text-xs text-slate-500">
-          لوحة التحكم والإدارة محمية برمز سري للمدير.
+          إدارة النظام والعمولات والإعدادات الخاصة بالمدير.
         </div>
         <button type="button" onclick="openAdminPinModal()"
           class="text-xs font-bold text-slate-700 hover:text-teal-800 bg-slate-100 hover:bg-teal-50 px-3.5 py-2 rounded-xl transition cursor-pointer">
-          دخول الإدارة 🔒
+          لوحة الإدارة 🔒
         </button>
       </div>
     </section>
 
-    <!-- ================= مسار الزبون ================= -->
+    <!-- ================= قوائم الزبون ================= -->
 
     <section id="view-customer-home" class="hidden space-y-5 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-2xl p-5 shadow-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
-            <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">مسار الزبون • تحديد موقع دقيق + خصوصية محمية</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold">اطلب عاملاً أو مهنياً بسهولة</h2>
+            <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">طلب فوري • موقع محمي • تتبع وصول العامل</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold">ماذا تحتاج اليوم؟</h2>
             <p class="text-xs sm:text-sm text-teal-100">
-              موقعك الدقيق ورقمك الكامل لا يظهران إلا للعامل الذي يقبل طلبك حصرياً.
+              اختر التخصص أو انشر طلباً مباشرة، وموقعك يظهر حصرياً للعامل الذي يقبل الطلب.
             </p>
           </div>
           <button type="button" onclick="openOrderModal()"
             class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-xl shadow shrink-0 transition cursor-pointer">
-            + نشر طلب عمل
+            + طلب جديد
           </button>
         </div>
       </div>
 
-      <!-- لوحة إدارة ذكية داخلية للزبون -->
-      <div id="aiSmartAdvisorCustomer" class="bg-white p-4 rounded-2xl border border-teal-100 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-teal-900">🤖 الإدارة الذكية الداخلية للطلبات والتغطية</span>
-          <span class="text-[10px] font-bold bg-teal-50 text-teal-800 px-2.5 py-0.5 rounded-full">مزامنة تلقائية</span>
+      <!-- عناوين الزبون المحفوظة للوصول السريع -->
+      <div id="savedAddressesBar" class="hidden bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800">📌 عناويني المحفوظة</span>
+          <span class="text-[10px] text-slate-400">اضغط لاختيار العنوان في طلب جديد</span>
         </div>
-        <div id="aiCustomerInsights" class="text-xs text-slate-600 space-y-1"></div>
+        <div id="savedAddressesList" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- الفلترة والبحث -->
+      <!-- البحث والتصفية -->
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="searchSpecialty" oninput="renderCategories()" type="text"
             aria-label="ابحث عن اختصاص"
             placeholder="ابحث عن اختصاص (كهربائي، سباك، تنظيف...)"
             class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-          <select id="filterGov" onchange="onFilterGovChange()" aria-label="اختر المحافظة"
+          <select id="filterGov" onchange="renderCategories()" aria-label="اختر المحافظة"
             class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600 bg-white">
             <option value="">كل محافظات العراق (18 محافظة)</option>
           </select>
         </div>
-        <div id="govAvailabilityHint" class="text-xs text-teal-800 bg-teal-50 px-3 py-2 rounded-xl hidden"></div>
       </div>
 
       <!-- التخصصات -->
       <div>
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات المتوفرة</h3>
+          <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات</h3>
           <span id="catCount" class="text-xs text-slate-500"></span>
         </div>
         <div id="categoriesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
@@ -200,7 +199,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
         <div>
           <h2 class="font-extrabold text-lg text-slate-900">طلباتي</h2>
-          <p id="customerOrdersSubtitle" class="text-xs text-slate-500">طلباتك الخاصة ومتابعة حالتها تلقائياً</p>
+          <p id="customerOrdersSubtitle" class="text-xs text-slate-500">متابعة طلباتك وموقع العامل لحظياً</p>
         </div>
         <button type="button" onclick="openOrderModal()"
           class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
@@ -213,36 +212,49 @@
     </section>
 
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
-      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+      <!-- ربط ومزامنة الحساب بطرق متعددة -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
-            <h2 class="font-extrabold text-base text-slate-900">حساب المزامنة التلقائية</h2>
-            <p id="authUserInfo" class="text-xs text-slate-500">سجّل دخولك لتفعيل المزامنة التلقائية عبر السحابة</p>
+            <h2 class="font-extrabold text-base text-slate-900">ربط ومزامنة الحساب</h2>
+            <p id="authUserInfo" class="text-xs text-slate-500">اربط حسابك لمزامنة الطلبات والملف الشخصي عبر الأجهزة</p>
           </div>
           <span id="pendingQueueBadge" class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-bold">
             بانتظار المزامنة: 0
           </span>
         </div>
 
-        <div id="authLoggedOutBox" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="authEmail" type="email" placeholder="البريد الإلكتروني"
-            class="px-3.5 py-2 text-sm rounded-xl border border-slate-200" />
-          <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)"
-            class="px-3.5 py-2 text-sm rounded-xl border border-slate-200" />
-          <div class="flex gap-2">
-            <button type="button" onclick="signInCloud()"
-              class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
-              دخول
-            </button>
-            <button type="button" onclick="signUpCloud()"
-              class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
-              حساب جديد
+        <div id="authLoggedOutBox" class="space-y-3">
+          <!-- طريقة 1: البريد وكلمة المرور -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="authEmail" type="email" placeholder="البريد الإلكتروني"
+              class="px-3.5 py-2 text-sm rounded-xl border border-slate-200" />
+            <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف+)"
+              class="px-3.5 py-2 text-sm rounded-xl border border-slate-200" />
+            <div class="flex gap-2">
+              <button type="button" onclick="signInCloud()"
+                class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
+                دخول
+              </button>
+              <button type="button" onclick="signUpCloud()"
+                class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
+                إنشاء حساب
+              </button>
+            </div>
+          </div>
+
+          <!-- طريقة 2: رابط دخول سريع عبر البريد (Magic Link) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <span class="text-xs text-slate-600">أو تسجيل دخول سريع بدون كلمة مرور عبر رابط يُرسل لبريدك:</span>
+            <button type="button" onclick="sendMagicLinkCloud()"
+              class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition cursor-pointer">
+              ✉️ إرسال رابط دخول سريع
             </button>
           </div>
         </div>
 
         <div id="authLoggedInBox" class="hidden flex items-center justify-between gap-2">
-          <span class="text-xs text-emerald-700 font-bold">متصل بحساب سحابي — المزامنة التلقائية تعمل بلا توقف.</span>
+          <span class="text-xs text-emerald-700 font-bold">الحساب مرتبط والمزامنة الفورية مفعّلة.</span>
           <button type="button" onclick="signOutCloud()"
             class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
             خروج
@@ -250,36 +262,47 @@
         </div>
       </div>
 
-      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
-        <h3 class="font-extrabold text-sm text-slate-900">الخصوصية وحماية الموقع</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          عند نشر أي طلب، يتم إخفاء موقعك الدقيق ورقمك الكامل عن العامة؛ وفور قبول الطلب من قبل عامل واحد يُقفل الطلب له ويظهر له موقعك على الخريطة للوصول إليك.
-        </p>
-      </div>
+      <!-- طريقة 3: ربط بيانات الهوية والهاتف العراقي بالحساب -->
+      <form onsubmit="saveAccountProfile(event)" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+        <h3 class="font-extrabold text-sm text-slate-900">بيانات الحساب والربط السريع</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="profName" class="block text-xs font-bold mb-1">الاسم</label>
+            <input id="profName" type="text" placeholder="اسمك الكامل"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
+            <input id="profPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="07700000000"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label for="profGov" class="block text-xs font-bold mb-1">المحافظة الافتراضية</label>
+            <select id="profGov" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"></select>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit"
+            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+            حفظ وربط البيانات
+          </button>
+        </div>
+      </form>
     </section>
 
-    <!-- ================= مسار العامل ================= -->
+    <!-- ================= قوائم العامل ================= -->
 
     <section id="view-worker-jobs" class="hidden space-y-4 animate-fade">
       <div class="bg-gradient-to-l from-amber-500 to-amber-400 text-teal-950 rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">صفحة العامل • قبول حصري + ملاحة لموقع الزبون</span>
-          <h2 class="text-xl font-extrabold mt-1">الطلبات المتاحة وأعمالك</h2>
-          <p id="activeWorkerBanner" class="text-xs text-teal-950/85 mt-0.5">اختر أو سجّل ملفك كعامل لتنفيذ الطلبات.</p>
+          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">حجز حصري • ملاحة للزبون • بث موقع مباشر</span>
+          <h2 class="text-xl font-extrabold mt-1">الطلبات وأعمالك</h2>
+          <p id="activeWorkerBanner" class="text-xs text-teal-950/85 mt-0.5">أنشئ أو فعّل ملفك المهني لقبول الطلبات.</p>
         </div>
-        <button type="button" onclick="detectWorkerLocation()"
-          class="bg-teal-900 hover:bg-teal-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shrink-0 transition cursor-pointer">
-          📍 تحديث موقعي لحساب المسافة
+        <button type="button" id="liveShareToggleBtn" onclick="toggleLiveLocationSharing()"
+          class="bg-teal-900 hover:bg-teal-800 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shrink-0 transition cursor-pointer">
+          📡 بدء بث موقعي المباشر
         </button>
-      </div>
-
-      <!-- إدارة ذكية داخلية للعامل -->
-      <div class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-slate-900">🎯 ترشيح الذكاء الاصطناعي للطلبات المناسبة لك</span>
-          <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">تلقائي</span>
-        </div>
-        <div id="aiWorkerRecommendations" class="text-xs text-slate-600 space-y-1"></div>
       </div>
 
       <div class="flex gap-2 overflow-x-auto pb-1" id="workerStatusFilters"></div>
@@ -289,29 +312,29 @@
     <section id="view-worker-profile" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div>
-          <h2 class="font-extrabold text-base text-slate-900">العمال النشطون المسجلون</h2>
-          <p class="text-xs text-slate-500">اختر الحساب النشط الذي ستستقبل وتنفذ الطلبات باسمه</p>
+          <h2 class="font-extrabold text-base text-slate-900">ملفاتك المهنية المسجلة</h2>
+          <p class="text-xs text-slate-500">اختر الملف النشط لاستقبال وتنفيذ الطلبات</p>
         </div>
         <div id="workersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="border-b border-slate-100 pb-3">
-          <h2 class="font-extrabold text-lg text-slate-900">تسجيل حساب عامل جديد</h2>
-          <p class="text-xs text-slate-500">أدخل بياناتك واختر اختصاصاً واحداً أو أكثر</p>
+          <h2 class="font-extrabold text-lg text-slate-900">إضافة ملف مهني جديد</h2>
+          <p class="text-xs text-slate-500">أدخل بياناتك واختر اختصاصاتك</p>
         </div>
 
         <form onsubmit="registerWorker(event)" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="wName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
-              <input id="wName" required minlength="3" maxlength="60" type="text" placeholder="مثال: علي حسين"
+              <input id="wName" required minlength="3" maxlength="60" type="text" placeholder="الاسم الكامل"
                 class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
             </div>
             <div>
               <label for="wPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
               <input id="wPhone" required type="tel" inputmode="numeric" maxlength="11"
-                placeholder="07700000000" title="رقم عراقي من 11 رقماً يبدأ بـ 07"
+                placeholder="07700000000"
                 class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
             </div>
           </div>
@@ -323,13 +346,13 @@
             </div>
             <div>
               <label for="wArea" class="block text-xs font-bold mb-1">المنطقة أو الحي</label>
-              <input id="wArea" required minlength="2" maxlength="60" type="text" placeholder="مثال: الكرادة"
+              <input id="wArea" required minlength="2" maxlength="60" type="text" placeholder="المنطقة أو الحي"
                 class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
             </div>
           </div>
 
           <div>
-            <label for="wDocFile" class="block text-xs font-bold mb-1">ملف توثيق أو شهادة (اختياري — حتى 5MB)</label>
+            <label for="wDocFile" class="block text-xs font-bold mb-1">مرفق أو هوية مهنية (اختياري — حتى 5MB)</label>
             <input id="wDocFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
               class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold cursor-pointer" />
           </div>
@@ -341,7 +364,7 @@
 
           <button type="submit" id="wSubmitBtn"
             class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition cursor-pointer">
-            حفظ حساب العامل
+            حفظ الملف المهني
           </button>
         </form>
       </div>
@@ -350,7 +373,7 @@
     <section id="view-worker-earnings" class="hidden space-y-4 animate-fade">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-500">صافي مستحقات العمال</p>
+          <p class="text-xs text-slate-500">صافي مستحقاتك</p>
           <p id="workerNetTotal" class="text-xl font-extrabold text-teal-800 mt-1">0 د.ع</p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
@@ -362,13 +385,6 @@
           <p id="workerPaidCount" class="text-xl font-extrabold text-slate-800 mt-1">0 طلب</p>
         </div>
       </div>
-
-      <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-1.5">
-        <h3 class="font-bold text-sm text-slate-900">آلية احتساب الأرباح</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          بعد قبول الطلب، التوجه لموقع الزبون وإتمام العمل، اضغط «إنهاء العمل» ثم بانتظار تأكيد الزبون ليُحتسب الطلب ضمن الأعمال المدفوعة تلقائياً.
-        </p>
-      </div>
     </section>
 
     <!-- ================= لوحة تحكم المدير ================= -->
@@ -376,8 +392,8 @@
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 class="font-extrabold text-lg text-slate-900">لوحة تحكم المدير</h2>
-            <p class="text-xs text-slate-500">تحكم كامل بالعمولة، الطلبات، العمال، والنسخ الاحتياطي</p>
+            <h2 class="font-extrabold text-lg text-slate-900">لوحة الإدارة</h2>
+            <p class="text-xs text-slate-500">إدارة العمولة والطلبات والملفات المهنية والنسخ الاحتياطي</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <label for="commissionRateInput" class="text-xs font-bold">العمولة (%):</label>
@@ -394,12 +410,12 @@
         <div id="adminSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>
 
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-slate-900">إدارة الطلبات والتحكم بالحالات</h3>
+          <h3 class="font-extrabold text-sm text-slate-900">الطلبات</h3>
           <div id="adminOrdersList" class="space-y-2.5"></div>
         </div>
 
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-slate-900">إدارة العمال المسجلين</h3>
+          <h3 class="font-extrabold text-sm text-slate-900">الملفات المهنية</h3>
           <div id="adminWorkersList" class="space-y-2"></div>
         </div>
 
@@ -412,15 +428,15 @@
             استيراد نسخة احتياطية
             <input id="importBackupInput" type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden" />
           </label>
-          <button type="button" onclick="resetDemoData()"
+          <button type="button" onclick="clearAllAppData()"
             class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-            إعادة الضبط الافتراضية
+            مسح كافة البيانات
           </button>
         </div>
 
         <div class="pt-3 border-t border-slate-100 space-y-2">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-sm text-slate-900">سجل الملاحظات والأخطاء</h3>
+            <h3 class="font-bold text-sm text-slate-900">سجل الأخطاء</h3>
             <button type="button" onclick="clearErrorLogs()"
               class="text-xs text-slate-500 hover:text-rose-700 font-bold cursor-pointer">
               مسح السجل
@@ -444,7 +460,7 @@
           class="text-slate-300 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
       <form onsubmit="verifyAdminPin(event)" class="p-5 space-y-3">
-        <label for="adminPinInput" class="block text-xs font-bold text-slate-700">أدخل الرمز السري للوصول إلى لوحة الإدارة</label>
+        <label for="adminPinInput" class="block text-xs font-bold text-slate-700">أدخل الرمز السري</label>
         <input id="adminPinInput" type="password" required autocomplete="off" placeholder="الرمز السري"
           class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
         <div class="flex items-center justify-end gap-2 pt-1">
@@ -454,49 +470,35 @@
           </button>
           <button type="submit"
             class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">
-            تأكيد الدخول
+            تأكيد
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة إنشاء طلب جديد + تحديد الموقع الدقيق + مساعد ذكي -->
+  <!-- نافذة إنشاء طلب جديد + تحديد الموقع الدقيق -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
       <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="orderModalTitle" class="font-extrabold text-base">إنشاء طلب عمل وتحديد موقعك</h3>
+        <h3 id="orderModalTitle" class="font-extrabold text-base">إنشاء طلب جديد</h3>
         <button type="button" onclick="closeOrderModal()" aria-label="إغلاق"
           class="text-teal-100 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <form onsubmit="submitOrder(event)" class="p-5 space-y-3.5 overflow-y-auto text-sm">
-        <!-- المساعد الذكي للطلب -->
-        <div class="bg-teal-50/80 border border-teal-200/80 rounded-2xl p-3 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-teal-900">✨ المساعد الذكي للطلب</span>
-            <button type="button" onclick="runSmartOrderAssistant(true)"
-              class="text-[11px] font-bold bg-teal-700 hover:bg-teal-600 text-white px-3 py-1 rounded-lg transition cursor-pointer">
-              تحليل واقتراح تلقائي
-            </button>
-          </div>
-          <p id="smartAssistantOutput" class="text-[11px] text-teal-900/90 leading-relaxed">
-            اكتب وصفاً مختصراً للمشكلة أو العمل المطلوب؛ يقوم المساعد الذكي بتقدير الاختصاص والأجر وترتيب الوصف تلقائياً.
-          </p>
-        </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="oCustomer" class="block text-xs font-bold mb-1">اسمك</label>
-            <input id="oCustomer" required minlength="3" maxlength="60" type="text" placeholder="الاسم الكامل"
+            <input id="oCustomer" required minlength="2" maxlength="60" type="text" placeholder="الاسم الكامل"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
             <label for="oPhone" class="block text-xs font-bold mb-1">رقم الهاتف</label>
             <input id="oPhone" required type="tel" inputmode="numeric" maxlength="11"
-              placeholder="07800000000" title="رقم عراقي من 11 رقماً يبدأ بـ 07"
+              placeholder="07800000000"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
         </div>
@@ -515,7 +517,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="oArea" class="block text-xs font-bold mb-1">المنطقة أو أقرب نقطة دالة</label>
-            <input id="oArea" required minlength="2" maxlength="80" type="text" placeholder="مثال: المنصور - قرب تقاطع الرواد"
+            <input id="oArea" required minlength="2" maxlength="80" type="text" placeholder="المنطقة / الحي"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
@@ -525,12 +527,12 @@
           </div>
         </div>
 
-        <!-- تحديد الموقع الدقيق على الخريطة -->
+        <!-- خريطة تحديد الموقع الدقيق للزبون -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-xs font-extrabold text-slate-900">📍 تحديد موقعك الدقيق على الخريطة</span>
-              <p class="text-[11px] text-slate-500">يظهر هذا الموقع حصرياً للعامل الذي يقبل طلبك</p>
+              <p class="text-[11px] text-slate-500">يظهر حصرياً للعامل الذي يقبل الطلب</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="toggleOrderMapLayer()"
@@ -539,29 +541,30 @@
               </button>
               <button type="button" onclick="locateCustomerGPS()"
                 class="text-[11px] font-bold bg-teal-700 hover:bg-teal-600 text-white px-2.5 py-1.5 rounded-lg cursor-pointer">
-                موقعي الحالي (GPS)
+                موقعي (GPS)
               </button>
             </div>
           </div>
 
           <div id="orderPickerMap"></div>
           <div id="orderPinStatus" class="text-[11px] font-bold text-teal-800">
-            اضغط على الخريطة أو اسحب الدبوس لتحديد موقع منزلك بدقة.
+            انقر على الخريطة أو اسحب الدبوس لتحديد موقعك.
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="oPrice" class="block text-xs font-bold mb-1">الأجر (د.ع)</label>
-            <input id="oPrice" required type="number" min="5000" max="10000000" step="1000" value="35000"
+            <input id="oPrice" required type="number" min="5000" max="10000000" step="1000" value="30000"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
-            <label for="oPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع بعد الإنجاز</label>
+            <label for="oPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع</label>
             <select id="oPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
-              <option value="زين كاش (تحقق صالح)">زين كاش</option>
-              <option value="آسيا حوالة (تحقق صالح)">آسيا حوالة</option>
-              <option value="ماستركارد مصرفي (تحقق صالح)">ماستركارد مصرفي</option>
+              <option value="زين كاش">زين كاش</option>
+              <option value="آسيا حوالة">آسيا حوالة</option>
+              <option value="ماستركارد مصرفي">ماستركارد مصرفي</option>
+              <option value="نقداً بعد الإنجاز">نقداً بعد الإنجاز</option>
             </select>
           </div>
         </div>
@@ -573,9 +576,9 @@
         </div>
 
         <div>
-          <label for="oDetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label>
-          <textarea id="oDetails" rows="2" oninput="runSmartOrderAssistant(false)" required minlength="5" maxlength="400"
-            placeholder="اكتب باختصار ماذا تحتاج..."
+          <label for="oDetails" class="block text-xs font-bold mb-1">تفاصيل العمل</label>
+          <textarea id="oDetails" rows="2" required minlength="4" maxlength="400"
+            placeholder="اكتب تفاصيل العمل المطلوب..."
             class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
         </div>
 
@@ -593,44 +596,35 @@
     </div>
   </div>
 
-  <!-- نافذة عرض موقع الزبون للعامل بعد قبول الطلب -->
-  <div id="customerLocationModal" role="dialog" aria-modal="true" aria-labelledby="custLocTitle"
-    onclick="if(event.target === this) closeCustomerLocationModal()"
+  <!-- نافذة التتبع المباشر والملاحة بين العامل والزبون -->
+  <div id="liveTrackingModal" role="dialog" aria-modal="true" aria-labelledby="liveTrackTitle"
+    onclick="if(event.target === this) closeLiveTrackingModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
         <div>
-          <h3 id="custLocTitle" class="font-extrabold text-sm sm:text-base">موقع الزبون للتوجه إليه</h3>
-          <p id="custLocSubtitle" class="text-[11px] text-teal-200"></p>
+          <h3 id="liveTrackTitle" class="font-extrabold text-sm sm:text-base">الخريطة والتتبع المباشر</h3>
+          <p id="liveTrackSubtitle" class="text-[11px] text-teal-200"></p>
         </div>
-        <button type="button" onclick="closeCustomerLocationModal()" aria-label="إغلاق"
+        <button type="button" onclick="closeLiveTrackingModal()" aria-label="إغلاق"
           class="text-teal-200 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
       <div class="p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <span id="custLocDistanceInfo" class="text-xs font-bold text-slate-700"></span>
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+          <span id="liveTrackMetrics" class="text-xs font-extrabold text-slate-800"></span>
           <button type="button" onclick="toggleTrackingMapLayer()"
-            class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer">
+            class="text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg cursor-pointer">
             🛰️ ستلايت / شوارع
           </button>
         </div>
-        <div id="customerLocationMap"></div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <a id="googleMapsNavLink" href="#" target="_blank" rel="noopener noreferrer"
-            class="flex-1 text-center bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl transition">
-            🧭 فتح المسار في خرائط Google
-          </a>
-          <a id="customerCallLink" href="#"
-            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs px-4 py-3 rounded-xl transition">
-            📞 اتصال بالزبون
-          </a>
-        </div>
+        <div id="liveTrackingMap"></div>
+        <div id="liveTrackActions" class="flex flex-wrap items-center justify-between gap-2 pt-1"></div>
       </div>
     </div>
   </div>
 
-  <!-- شريط التنقل السفلي للزبون -->
-  <nav id="nav-customer" aria-label="تنقل الزبون"
+  <!-- شريط التنقل السفلي للزبون (3 قوائم واضحة) -->
+  <nav id="nav-customer" aria-label="قوائم الزبون"
     class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
     <div class="max-w-md mx-auto px-3 py-1.5 flex items-center justify-between text-center">
       <button type="button" onclick="switchTab('customer-home')" data-tab="customer-home"
@@ -653,8 +647,8 @@
     </div>
   </nav>
 
-  <!-- شريط التنقل السفلي للعامل -->
-  <nav id="nav-worker" aria-label="تنقل العامل"
+  <!-- شريط التنقل السفلي للعامل (3 قوائم واضحة) -->
+  <nav id="nav-worker" aria-label="قوائم العامل"
     class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
     <div class="max-w-md mx-auto px-3 py-1.5 flex items-center justify-between text-center">
       <button type="button" onclick="switchTab('worker-jobs')" data-tab="worker-jobs"
@@ -666,13 +660,13 @@
       <button type="button" onclick="switchTab('worker-profile')" data-tab="worker-profile"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👷</span>
-        <span>ملف العامل</span>
+        <span>ملفي المهني</span>
       </button>
 
       <button type="button" onclick="switchTab('worker-earnings')" data-tab="worker-earnings"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">💳</span>
-        <span>المستحقات</span>
+        <span>الأرباح</span>
       </button>
     </div>
   </nav>
@@ -687,7 +681,7 @@
     };
 
     const ADMIN_ACCESS_CODE = "alimoon2004";
-    const STORAGE_KEY = "iraq_workers_app_v10";
+    const STORAGE_KEY = "iraq_workers_app_v11_clean";
     const IRAQI_PHONE_REGEX = /^07[3-9][0-9]{8}$/;
     const VALID_PORTALS = ["portal", "customer", "worker", "admin"];
     const VALID_TABS = [
@@ -725,16 +719,16 @@
     const GOVERNORATES = Object.keys(GOV_COORDS);
 
     const SPECIALTIES = [
-      { id: "caregiver", name: "منوّم ومرافق مريض", icon: "🩺", desc: "مرافقة وعناية منزلية أو بالمستشفى", basePrice: 45000 },
-      { id: "cleaning", name: "تنظيف منازل", icon: "🧹", desc: "تنظيف شامل للبيوت والمكاتب", basePrice: 35000 },
-      { id: "electrician", name: "كهربائي", icon: "⚡", desc: "تأسيس وصيانة كهرباء وأعطال", basePrice: 30000 },
-      { id: "plumber", name: "سباك ومجاري", icon: "🔧", desc: "تسليك، أنابيب، وصحيات", basePrice: 30000 },
-      { id: "ac", name: "تبريد وسبالت", icon: "❄️", desc: "غسل وصيانة ونصب سبالت", basePrice: 25000 },
-      { id: "construction", name: "عمالة بناء", icon: "🧱", desc: "مساعدة بناء، تحميل، وترميم", basePrice: 35000 },
-      { id: "moving", name: "نقل أثاث ومساعدة", icon: "📦", desc: "تحميل وتنزيل وترتيب أغراض", basePrice: 40000 },
-      { id: "painting", name: "صباغ وديكور", icon: "🖌️", desc: "صبغ جدران، معجون، ولمسات", basePrice: 45000 },
-      { id: "gardening", name: "حدائق وتشجير", icon: "🌿", desc: "تقليم، زراعة، وتنظيف حدائق", basePrice: 30000 },
-      { id: "daily", name: "عامل يومي عام", icon: "🤝", desc: "مساعدة عامة حسب حاجة الزبون", basePrice: 25000 }
+      { id: "caregiver", name: "منوّم ومرافق مريض", icon: "🩺", desc: "مرافقة وعناية منزلية أو بالمستشفى" },
+      { id: "cleaning", name: "تنظيف منازل", icon: "🧹", desc: "تنظيف شامل للبيوت والمكاتب" },
+      { id: "electrician", name: "كهربائي", icon: "⚡", desc: "تأسيس وصيانة كهرباء وأعطال" },
+      { id: "plumber", name: "سباك ومجاري", icon: "🔧", desc: "تسليك، أنابيب، وصحيات" },
+      { id: "ac", name: "تبريد وسبالت", icon: "❄️", desc: "غسل وصيانة ونصب سبالت" },
+      { id: "construction", name: "عمالة بناء", icon: "🧱", desc: "مساعدة بناء، تحميل، وترميم" },
+      { id: "moving", name: "نقل أثاث ومساعدة", icon: "📦", desc: "تحميل وتنزيل وترتيب أغراض" },
+      { id: "painting", name: "صباغ وديكور", icon: "🖌️", desc: "صبغ جدران، معجون، ولمسات" },
+      { id: "gardening", name: "حدائق وتشجير", icon: "🌿", desc: "تقليم، زراعة، وتنظيف حدائق" },
+      { id: "daily", name: "عامل يومي عام", icon: "🤝", desc: "مساعدة عامة حسب حاجة الزبون" }
     ];
 
     let supabaseClient = null;
@@ -745,20 +739,26 @@
     let realtimeChannel = null;
     let autoSyncTimer = null;
 
-    // خريطة اختيار موقع الزبون عند الطلب
+    // خريطة اختيار موقع الزبون
     let orderPickerMap = null;
     let orderPickerMarker = null;
     let orderPickerSatellite = false;
     let orderPickerStreetLayer = null;
     let orderPickerSatLayer = null;
-    let draftOrderLocation = null; // { lat, lng, isExact }
+    let draftOrderLocation = null;
 
-    // خريطة عرض موقع الزبون للعامل بعد قبول الطلب
+    // خريطة التتبع المباشر والملاحة
     let trackingMap = null;
     let trackingSatellite = false;
     let trackingStreetLayer = null;
     let trackingSatLayer = null;
     let trackingLayerGroup = null;
+    let activeTrackingOrderId = null;
+
+    // بث موقع العامل المباشر
+    let liveWatchId = null;
+    let liveBroadcastChannel = null;
+    let liveWorkerCoords = null; // { lat, lng, updatedAt }
 
     function normalizeDigits(str) {
       return String(str ?? "")
@@ -775,75 +775,25 @@
       );
     }
 
-    function getDefaultState() {
+    // تطبيق نظيف بدون أي حسابات أو طلبات وهمية
+    function getEmptyState() {
       return {
         portal: "portal",
         activeTab: "portal",
         commissionRate: 10,
         customerStatus: "الكل",
         workerStatus: "الكل",
-        activeWorkerId: "w1",
-        workerLocation: null,
+        activeWorkerId: null,
+        profile: {
+          name: "",
+          phone: "",
+          gov: "بغداد"
+        },
+        savedAddresses: [],
         pendingQueue: [],
         errorLogs: [],
-        workers: [
-          {
-            id: "w1",
-            name: "حيدر الشمري",
-            phone: "07712345678",
-            gov: "بغداد",
-            area: "الكرادة",
-            specialties: ["كهربائي", "سباك ومجاري", "تبريد وسبالت"],
-            docPath: "",
-            rating: 4.9,
-            ratingCount: 14,
-            verified: true,
-            active: true,
-            synced: false
-          },
-          {
-            id: "w2",
-            name: "زينب الربيعي",
-            phone: "07809876543",
-            gov: "النجف",
-            area: "الحي العسكري",
-            specialties: ["منوّم ومرافق مريض", "تنظيف منازل"],
-            docPath: "",
-            rating: 4.8,
-            ratingCount: 9,
-            verified: true,
-            active: true,
-            synced: false
-          }
-        ],
-        orders: [
-          {
-            id: "ORD-101",
-            customerId: null,
-            customer: "مصطفى الجبوري",
-            phone: "07720001122",
-            specialty: "كهربائي",
-            gov: "بغداد",
-            area: "المنصور - قرب تقاطع الرواد",
-            lat: 33.3128,
-            lng: 44.3419,
-            hasExactPin: true,
-            time: "2026-11-30T20:00",
-            price: 40000,
-            paymentMethod: "زين كاش (تحقق صالح)",
-            details: "فحص قاطع كهرباء رئيسي وتبديل جوزات",
-            attachmentPath: "",
-            status: "بانتظار عامل",
-            workerId: null,
-            workerName: null,
-            workerUserId: null,
-            customerConfirmed: false,
-            workerConfirmed: false,
-            settled: false,
-            rating: null,
-            synced: false
-          }
-        ]
+        workers: [],
+        orders: []
       };
     }
 
@@ -868,7 +818,7 @@
     }
 
     function normalizeState(rawObj) {
-      const base = getDefaultState();
+      const base = getEmptyState();
       if (!rawObj || typeof rawObj !== "object") return base;
 
       let portal = VALID_PORTALS.includes(rawObj.portal) ? rawObj.portal : base.portal;
@@ -882,17 +832,23 @@
       const rate = Number(rawObj.commissionRate);
       const commissionRate = Number.isFinite(rate) ? Math.max(0, Math.min(50, rate)) : base.commissionRate;
 
-      const workers = Array.isArray(rawObj.workers) ? rawObj.workers.filter(w => w && w.id && w.name) : base.workers;
-      const orders = Array.isArray(rawObj.orders) ? rawObj.orders.filter(o => o && o.id && o.customer) : base.orders;
+      const workers = Array.isArray(rawObj.workers) ? rawObj.workers.filter(w => w && w.id && w.name) : [];
+      const orders = Array.isArray(rawObj.orders) ? rawObj.orders.filter(o => o && o.id && o.customer) : [];
       const activeWorkerId = workers.some(w => w.id === rawObj.activeWorkerId)
         ? rawObj.activeWorkerId
         : (workers[0] ? workers[0].id : null);
 
+      const profile = rawObj.profile && typeof rawObj.profile === "object"
+        ? {
+            name: String(rawObj.profile.name || "").slice(0, 60),
+            phone: String(rawObj.profile.phone || "").slice(0, 15),
+            gov: GOVERNORATES.includes(rawObj.profile.gov) ? rawObj.profile.gov : "بغداد"
+          }
+        : base.profile;
+
+      const savedAddresses = Array.isArray(rawObj.savedAddresses) ? rawObj.savedAddresses.slice(0, 8) : [];
       const pendingQueue = Array.isArray(rawObj.pendingQueue) ? rawObj.pendingQueue.slice(0, 100) : [];
       const errorLogs = Array.isArray(rawObj.errorLogs) ? rawObj.errorLogs.slice(0, 20) : [];
-      const workerLocation = rawObj.workerLocation && Number.isFinite(Number(rawObj.workerLocation.lat)) && Number.isFinite(Number(rawObj.workerLocation.lng))
-        ? { lat: Number(rawObj.workerLocation.lat), lng: Number(rawObj.workerLocation.lng) }
-        : null;
 
       return {
         ...base,
@@ -900,10 +856,11 @@
         portal,
         activeTab,
         commissionRate,
+        profile,
+        savedAddresses,
         workers,
         orders,
         activeWorkerId,
-        workerLocation,
         pendingQueue,
         errorLogs
       };
@@ -912,10 +869,10 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return getDefaultState();
+        if (!raw) return getEmptyState();
         return normalizeState(JSON.parse(raw));
       } catch (e) {
-        return getDefaultState();
+        return getEmptyState();
       }
     }
 
@@ -1004,7 +961,13 @@
           Math.sin(dLng / 2) *
           Math.sin(dLng / 2);
       const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return Number((R * c).toFixed(1));
+      return Number((R * c).toFixed(2));
+    }
+
+    function estimateMinutes(distKm) {
+      if (distKm === null || !Number.isFinite(distKm)) return null;
+      // تقدير عملي داخل المدن بسرعة متوسطة ~25 كم/ساعة مع حد أدنى دقيقتين
+      return Math.max(2, Math.round((distKm / 25) * 60));
     }
 
     function updateNetworkBanner() {
@@ -1013,6 +976,8 @@
       banner.classList.toggle("hidden", navigator.onLine);
     }
 
+    /* ================= المزامنة الفورية مع الحساب وقنوات البث ================= */
+
     function updateCloudStatusUI() {
       const sub = document.getElementById("cloudStatusSub");
       const info = document.getElementById("authUserInfo");
@@ -1020,8 +985,8 @@
       const loggedInBox = document.getElementById("authLoggedInBox");
 
       if (!isCloudConfigured()) {
-        if (sub) sub.textContent = "وضع محلي • الإدارة الذكية نشطة";
-        if (info) info.textContent = "البيانات محفوظة محلياً على جهازك.";
+        if (sub) sub.textContent = "وضع محلي • جاهز";
+        if (info) info.textContent = "البيانات محفوظة على جهازك.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
         return;
@@ -1031,15 +996,15 @@
         const pendingCount = state.pendingQueue.length;
         if (sub) {
           sub.textContent = pendingCount > 0
-            ? `مزامنة تلقائية نشطة (${pendingCount} بالانتظار)`
-            : "مزامنة تلقائية لحظية نشطة";
+            ? `متصل بالحساب (${pendingCount} بانتظار المزامنة)`
+            : `متصل بالحساب • مزامنة لحظية نشطة`;
         }
-        if (info) info.textContent = `الحساب السحابي: ${cloudUser.email || cloudUser.id}`;
+        if (info) info.textContent = `الحساب المرتبط: ${cloudUser.email || cloudUser.id}`;
         if (loggedOutBox) loggedOutBox.classList.add("hidden");
         if (loggedInBox) loggedInBox.classList.remove("hidden");
       } else {
-        if (sub) sub.textContent = "مزامنة تلقائية جاهزة • سجّل دخولك";
-        if (info) info.textContent = "أنت غير مسجّل دخول سحابياً — سجّل دخولك لتفعيل المزامنة التلقائية.";
+        if (sub) sub.textContent = "غير مرتبط بحساب • اربط حسابك للمزامنة";
+        if (info) info.textContent = "سجّل دخولك أو أرسل رابط دخول سريع لمزامنة بياناتك مع حسابك.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
       }
@@ -1060,6 +1025,19 @@
           })
           .on("postgres_changes", { event: "*", schema: "public", table: "workers" }, async () => {
             await syncCloudData(false);
+          })
+          .on("broadcast", { event: "worker-location" }, payload => {
+            const data = payload && payload.payload ? payload.payload : null;
+            if (!data || !data.orderId) return;
+            liveWorkerCoords = {
+              orderId: data.orderId,
+              lat: Number(data.lat),
+              lng: Number(data.lng),
+              updatedAt: Date.now()
+            };
+            if (activeTrackingOrderId === data.orderId && !document.getElementById("liveTrackingModal").classList.contains("hidden")) {
+              refreshLiveTrackingMap(data.orderId);
+            }
           })
           .subscribe();
       } catch (err) {
@@ -1098,11 +1076,15 @@
           .from("profiles")
           .insert({
             id: user.id,
-            full_name: (user.email || "مستخدم").split("@")[0],
-            phone: null,
+            full_name: state.profile.name || (user.email || "مستخدم").split("@")[0],
+            phone: state.profile.phone || null,
             role: safeRole
           });
         if (insErr) throw insErr;
+      } else {
+        if (existing.full_name && !state.profile.name) state.profile.name = existing.full_name;
+        if (existing.phone && !state.profile.phone) state.profile.phone = existing.phone;
+        saveState();
       }
     }
 
@@ -1166,7 +1148,7 @@
         await syncCloudData(false);
         updateCloudStatusUI();
         renderAll();
-        showToast("تم تسجيل الدخول وتفعيل المزامنة التلقائية");
+        showToast("تم ربط الحساب ومزامنة البيانات");
       } catch (err) {
         recordErrorLog("signInCloud", err);
         showToast("تعذر الدخول: " + sanitizeErrorMessage(err.message));
@@ -1191,7 +1173,7 @@
           await ensureUserProfile(cloudUser, chosenRole);
           setupRealtimeSubscription();
           await syncCloudData(false);
-          showToast("تم إنشاء الحساب وتفعيل المزامنة التلقائية");
+          showToast("تم إنشاء الحساب وربطه بنجاح");
         } else {
           showToast("تم إرسال رابط التفعيل إلى بريدك الإلكتروني");
         }
@@ -1203,9 +1185,31 @@
       }
     }
 
+    async function sendMagicLinkCloud() {
+      if (!isCloudConfigured() || !supabaseClient) {
+        return showToast("الربط السحابي غير متوفر حالياً");
+      }
+      const email = document.getElementById("authEmail").value.trim();
+      if (!email || !email.includes("@")) {
+        return showToast("أدخل بريدك الإلكتروني أولاً لإرسال رابط الدخول السريع");
+      }
+      try {
+        const { error } = await supabaseClient.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: window.location.href }
+        });
+        if (error) throw error;
+        showToast("تم إرسال رابط الدخول السريع إلى بريدك");
+      } catch (err) {
+        recordErrorLog("sendMagicLinkCloud", err);
+        showToast("تعذر إرسال الرابط: " + sanitizeErrorMessage(err.message));
+      }
+    }
+
     async function signOutCloud() {
       if (!supabaseClient) return;
       try {
+        stopLiveLocationSharing();
         if (realtimeChannel) {
           supabaseClient.removeChannel(realtimeChannel);
           realtimeChannel = null;
@@ -1214,11 +1218,49 @@
         cloudUser = null;
         updateCloudStatusUI();
         renderAll();
-        showToast("تم تسجيل الخروج");
+        showToast("تم تسجيل الخروج من الحساب");
       } catch (err) {
         recordErrorLog("signOutCloud", err);
       }
     }
+
+    async function saveAccountProfile(e) {
+      e.preventDefault();
+      const name = document.getElementById("profName").value.trim();
+      const phone = normalizeDigits(document.getElementById("profPhone").value).trim();
+      const gov = document.getElementById("profGov").value;
+
+      if (phone && !IRAQI_PHONE_REGEX.test(phone)) {
+        return showToast("أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07)");
+      }
+
+      state.profile = { name, phone, gov };
+      saveState();
+      fillOrderFormFromProfile();
+
+      if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
+        try {
+          await supabaseClient
+            .from("profiles")
+            .update({ full_name: name || null, phone: phone || null })
+            .eq("id", cloudUser.id);
+        } catch (err) {
+          recordErrorLog("saveAccountProfile", err);
+        }
+      }
+      showToast("تم حفظ وربط بياناتك");
+    }
+
+    function fillOrderFormFromProfile() {
+      const custInput = document.getElementById("oCustomer");
+      const phoneInput = document.getElementById("oPhone");
+      const govSelect = document.getElementById("oGov");
+      if (custInput && !custInput.value && state.profile.name) custInput.value = state.profile.name;
+      if (phoneInput && !phoneInput.value && state.profile.phone) phoneInput.value = state.profile.phone;
+      if (govSelect && state.profile.gov) govSelect.value = state.profile.gov;
+    }
+
+    /* ================= مزامنة الطلبات والملفات المهنية ================= */
 
     function parseOrderLocationAndDetails(row) {
       const rawDetails = String(row.details || "");
@@ -1285,6 +1327,7 @@
       const localExisting = state.workers.find(w => w.id === row.id);
       return {
         id: row.id,
+        userId: row.user_id || null,
         name: row.name,
         phone: row.phone,
         gov: row.gov,
@@ -1389,7 +1432,6 @@
       const { error } = await supabaseClient.from("orders").insert(withCoords);
       if (!error) return;
 
-      // في حال عدم وجود أعمدة lat/lng في الجدول السحابي، نحفظها ضمن النص بشكل نظيف دون فشل الإرسال
       const errMsg = String(error.message || "").toLowerCase();
       if (errMsg.includes("lat") || errMsg.includes("lng") || error.code === "PGRST204") {
         const fallbackRow = {
@@ -1501,9 +1543,14 @@
           state.orders = mergeCloudOrders(ordersData.map(mapOrderRowToState));
         }
 
+        if (!state.activeWorkerId && state.workers.length > 0) {
+          const firstActive = state.workers.find(w => w.active !== false);
+          state.activeWorkerId = firstActive ? firstActive.id : state.workers[0].id;
+        }
+
         saveState();
         renderAll();
-        if (showFeedback) showToast("تم التحديث تلقائياً");
+        if (showFeedback) showToast("تمت المزامنة");
       } catch (err) {
         recordErrorLog("syncCloudData", err);
       } finally {
@@ -1555,122 +1602,7 @@
       }
     }
 
-    /* ================= الذكاء الاصطناعي للطلب والإدارة الداخلية ================= */
-
-    function inferSpecialtyAndPrice(text, currentSpecName = "") {
-      const lower = String(text || "").toLowerCase();
-      const rules = [
-        { spec: "كهربائي", keys: ["كهرباء", "قاطع", "جوزة", "واير", "تماس", "مصباح", "انارة", "انطفاء", "فيش"] },
-        { spec: "سباك ومجاري", keys: ["ماء", "حنفية", "مجاري", "تسليك", "انبوب", "بوري", "نضح", "مغسلة", "سيفون"] },
-        { spec: "تبريد وسبالت", keys: ["سبلت", "تبريد", "غاز", "غسل سبلت", "مكيف", "كمبريسر", "تقطير"] },
-        { spec: "تنظيف منازل", keys: ["تنظيف", "غسل", "بيت", "شقة", "مكتب", "سجاد", "تعقيم", "ترتيب"] },
-        { spec: "منوّم ومرافق مريض", keys: ["مريض", "مستشفى", "مرافق", "عناية", "كبير سن", "منوم", "تمريض"] },
-        { spec: "نقل أثاث ومساعدة", keys: ["نقل", "اثاث", "تحميل", "تنزيل", "كراتين", "عفش", "شاحنة"] },
-        { spec: "صباغ وديكور", keys: ["صبغ", "دهان", "حائط", "جدار", "معجون", "ديكور", "جبس"] },
-        { spec: "حدائق وتشجير", keys: ["حديقة", "شجر", "زرع", "تقليم", "ثيل", "عشب"] },
-        { spec: "عمالة بناء", keys: ["بناء", "طابوق", "سمنت", "ترميم", "تكسير", "عمالة"] }
-      ];
-
-      let matched = false;
-      let specName = currentSpecName || "عامل يومي عام";
-      for (const rule of rules) {
-        if (rule.keys.some(k => lower.includes(k))) {
-          specName = rule.spec;
-          matched = true;
-          break;
-        }
-      }
-
-      const specObj = SPECIALTIES.find(s => s.name === specName) || SPECIALTIES[SPECIALTIES.length - 1];
-      let price = specObj.basePrice;
-      if (lower.includes("كبير") || lower.includes("كامل") || lower.includes("شامل") || lower.includes("طابق")) {
-        price = Math.round((price * 1.35) / 1000) * 1000;
-      } else if (lower.includes("بسيط") || lower.includes("فحص") || lower.includes("سريع")) {
-        price = Math.max(15000, Math.round((price * 0.8) / 1000) * 1000);
-      }
-
-      return { matched, specObj, price };
-    }
-
-    function runSmartOrderAssistant(formatText = false) {
-      const detailsEl = document.getElementById("oDetails");
-      const specEl = document.getElementById("oSpecialty");
-      const priceEl = document.getElementById("oPrice");
-      const outEl = document.getElementById("smartAssistantOutput");
-      if (!detailsEl || !specEl || !priceEl || !outEl) return;
-
-      const rawText = detailsEl.value.trim();
-      if (rawText.length < 4) {
-        outEl.textContent = "اكتب وصفاً مختصراً للمشكلة أو العمل المطلوب؛ يقوم المساعد الذكي بتقدير الاختصاص والأجر وترتيب الوصف تلقائياً.";
-        return;
-      }
-
-      const { matched, specObj, price } = inferSpecialtyAndPrice(rawText, specEl.value);
-      if (matched) {
-        specEl.value = specObj.name;
-      }
-      priceEl.value = price;
-
-      if (formatText && !rawText.startsWith("العمل المطلوب (")) {
-        detailsEl.value = `العمل المطلوب (${specObj.name}): ${rawText}. يُرجى الالتزام بالموعد والاتفاق على التفاصيل النهائية قبل البدء.`;
-      }
-
-      outEl.textContent = `الاختصاص المقترح: «${specObj.name}» • الأجر التقديري: ${formatIQD(price)}.`;
-      if (formatText) showToast("تم ترتيب الطلب وتقدير الأجر ذكياً");
-    }
-
-    function renderInternalAIInsights() {
-      const custBox = document.getElementById("aiCustomerInsights");
-      const workBox = document.getElementById("aiWorkerRecommendations");
-
-      const activeWorkers = state.workers.filter(w => w.active !== false);
-      const pendingOrders = state.orders.filter(o => o.status === "بانتظار عامل");
-      const awaitingConfirm = state.orders.filter(o => o.status === "بانتظار تأكيد الطرفين");
-
-      if (custBox) {
-        const lines = [];
-        const selectedGov = document.getElementById("filterGov") ? document.getElementById("filterGov").value : "";
-        const govScope = selectedGov ? activeWorkers.filter(w => w.gov === selectedGov) : activeWorkers;
-        lines.push(`• التغطية الذكية: يتوفر حالياً ${govScope.length} عامل نشط ${selectedGov ? "في " + selectedGov : "عبر المحافظات"}.`);
-
-        if (pendingOrders.length > 0) {
-          const sample = pendingOrders[0];
-          const matchedWorker = activeWorkers.find(w => w.gov === sample.gov && Array.isArray(w.specialties) && w.specialties.includes(sample.specialty));
-          lines.push(matchedWorker
-            ? `• ترشيح فوري: الطلب #${sample.id} (${sample.specialty}) يطابق العامل «${matchedWorker.name}» في ${sample.gov}.`
-            : `• تنبيه تغطية: الطلب #${sample.id} (${sample.specialty} في ${sample.gov}) بانتظار انضمام عامل مطابق.`
-          );
-        }
-
-        if (awaitingConfirm.length > 0) {
-          lines.push(`• متابعة تلقائية: يوجد ${awaitingConfirm.length} طلب بانتظار تأكيد الإنجاز لإغلاق المستحقات.`);
-        }
-        custBox.innerHTML = lines.map(l => `<div>${escapeHTML(l)}</div>`).join("");
-      }
-
-      if (workBox) {
-        const activeWorker = activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0];
-        if (!activeWorker) {
-          workBox.innerHTML = `<div>فعّل حساب عامل لتلقي ترشيحات الطلبات المناسبة لاختصاصك ومحافظتك.</div>`;
-        } else {
-          const specs = Array.isArray(activeWorker.specialties) ? activeWorker.specialties : [];
-          const matches = pendingOrders.filter(o => o.gov === activeWorker.gov || specs.includes(o.specialty));
-          if (matches.length === 0) {
-            workBox.innerHTML = `<div>لا توجد طلبات متاحة مطابقة لـ ${escapeHTML(activeWorker.gov)} أو اختصاصاتك حالياً.</div>`;
-          } else {
-            workBox.innerHTML = matches.slice(0, 3).map(m => {
-              const sameGov = m.gov === activeWorker.gov;
-              const sameSpec = specs.includes(m.specialty);
-              const tag = sameGov && sameSpec ? "تطابق كامل (محافظة + اختصاص)" : (sameGov ? "نفس المحافظة" : "نفس الاختصاص");
-              const netPay = Math.round(Number(m.price || 0) * (1 - state.commissionRate / 100));
-              return `<div>• طلب #${escapeHTML(m.id)} — ${escapeHTML(m.specialty)} (${escapeHTML(m.gov)} / صافي ربحك: ${formatIQD(netPay)}) [${escapeHTML(tag)}]</div>`;
-            }).join("");
-          }
-        }
-      }
-    }
-
-    /* ================= خريطة تحديد موقع الزبون الدقيق عند الطلب ================= */
+    /* ================= خريطة تحديد الموقع وتتبّع موقع العامل المباشر ================= */
 
     function initOrderPickerMap(lat, lng, isExact = false) {
       const mapEl = document.getElementById("orderPickerMap");
@@ -1693,7 +1625,6 @@
         });
 
         orderPickerStreetLayer.addTo(orderPickerMap);
-
         orderPickerMarker = L.marker([lat, lng], { draggable: true }).addTo(orderPickerMap);
 
         orderPickerMarker.on("dragend", () => {
@@ -1706,9 +1637,7 @@
         });
       } else {
         orderPickerMap.setView([lat, lng], isExact ? 15 : 11, { animate: true });
-        if (orderPickerMarker) {
-          orderPickerMarker.setLatLng([lat, lng]);
-        }
+        if (orderPickerMarker) orderPickerMarker.setLatLng([lat, lng]);
       }
 
       setDraftOrderLocation(lat, lng, isExact);
@@ -1722,15 +1651,13 @@
       const cleanLng = Number(Number(lng).toFixed(5));
       draftOrderLocation = { lat: cleanLat, lng: cleanLng, isExact: Boolean(isExact) };
 
-      if (orderPickerMarker) {
-        orderPickerMarker.setLatLng([cleanLat, cleanLng]);
-      }
+      if (orderPickerMarker) orderPickerMarker.setLatLng([cleanLat, cleanLng]);
 
       const statusEl = document.getElementById("orderPinStatus");
       if (statusEl) {
         statusEl.textContent = isExact
-          ? `✔ تم تحديد موقعك بدقة (${cleanLat}, ${cleanLng}) — يمكنك سحب الدبوس لتعديل النقطة.`
-          : `مركز المحافظة التقريبي (${cleanLat}, ${cleanLng}) — اضغط على موقع منزلك أو استخدم GPS لتحديده بدقة.`;
+          ? `✔ موقع محدد (${cleanLat}, ${cleanLng}) — يمكنك سحب الدبوس لتعديله.`
+          : `مركز المحافظة (${cleanLat}, ${cleanLng}) — اضغط على موقعك أو استخدم GPS.`;
       }
     }
 
@@ -1753,24 +1680,20 @@
 
     function locateCustomerGPS() {
       if (!navigator.geolocation) {
-        return showToast("متصفحك لا يدعم تحديد الموقع الجغرافي GPS");
+        return showToast("متصفحك لا يدعم GPS");
       }
-      showToast("جاري تحديد موقعك الحالي بدقة...");
+      showToast("جاري تحديد موقعك...");
       navigator.geolocation.getCurrentPosition(
         pos => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          initOrderPickerMap(lat, lng, true);
-          showToast("تم تحديد موقعك الحالي بنجاح");
+          initOrderPickerMap(pos.coords.latitude, pos.coords.longitude, true);
+          showToast("تم تحديد موقعك الحالي");
         },
         () => {
-          showToast("تعذر الوصول لـ GPS — يرجى تحديد موقعك يدوياً بالنقر على الخريطة");
+          showToast("تعذر الوصول لـ GPS — حدّد موقعك بالنقر على الخريطة");
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
-
-    /* ================= خريطة عرض موقع الزبون للعامل بعد قبول الطلب ================= */
 
     function isOrderAssignedToActiveWorker(order) {
       const activeWorkers = state.workers.filter(w => w.active !== false);
@@ -1779,47 +1702,135 @@
       return order.workerId === activeWorker.id || (cloudUser && order.workerUserId === cloudUser.id);
     }
 
-    function openCustomerLocationModal(orderId) {
+    // بدء أو إيقاف بث موقع العامل المباشر للزبون
+    function toggleLiveLocationSharing() {
+      if (liveWatchId !== null) {
+        stopLiveLocationSharing();
+        return showToast("تم إيقاف بث موقعك المباشر");
+      }
+
+      if (!navigator.geolocation) {
+        return showToast("متصفحك لا يدعم تحديد الموقع المباشر");
+      }
+
+      const myActiveOrder = state.orders.find(
+        o => o.status === "قيد التنفيذ" && isOrderAssignedToActiveWorker(o)
+      );
+
+      if (!myActiveOrder) {
+        return showToast("لا يوجد طلب قيد التنفيذ مخصص لك حالياً لبث موقعك");
+      }
+
+      const btn = document.getElementById("liveShareToggleBtn");
+      if (btn) btn.textContent = "🛑 إيقاف بث الموقع المباشر";
+
+      showToast("تم تفعيل بث موقعك المباشر للزبون");
+
+      liveWatchId = navigator.geolocation.watchPosition(
+        async pos => {
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lng = Number(pos.coords.longitude.toFixed(5));
+          liveWorkerCoords = {
+            orderId: myActiveOrder.id,
+            lat,
+            lng,
+            updatedAt: Date.now()
+          };
+
+          if (supabaseClient && cloudUser) {
+            try {
+              const ch = liveBroadcastChannel || supabaseClient.channel("order-track-" + myActiveOrder.id);
+              if (!liveBroadcastChannel) {
+                liveBroadcastChannel = ch;
+                await ch.subscribe();
+              }
+              await ch.send({
+                type: "broadcast",
+                event: "worker-location",
+                payload: { orderId: myActiveOrder.id, lat, lng, ts: Date.now() }
+              });
+            } catch (_) {}
+          }
+
+          if (activeTrackingOrderId === myActiveOrder.id && !document.getElementById("liveTrackingModal").classList.contains("hidden")) {
+            refreshLiveTrackingMap(myActiveOrder.id);
+          }
+        },
+        () => {
+          stopLiveLocationSharing();
+          showToast("تعذر متابعة موقعك — تأكد من صلاحية الموقع");
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 3000 }
+      );
+    }
+
+    function stopLiveLocationSharing() {
+      if (liveWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(liveWatchId);
+        liveWatchId = null;
+      }
+      if (liveBroadcastChannel && supabaseClient) {
+        supabaseClient.removeChannel(liveBroadcastChannel);
+        liveBroadcastChannel = null;
+      }
+      const btn = document.getElementById("liveShareToggleBtn");
+      if (btn) btn.textContent = "📡 بدء بث موقعي المباشر";
+    }
+
+    function openLiveTrackingModal(orderId, viewerRole) {
       const order = state.orders.find(o => o.id === orderId);
       if (!order) return;
 
-      // حماية الخصوصية: لا يفتح موقع الزبون إلا للعامل الذي قبل الطلب حصراً
-      if (order.status === "بانتظار عامل" || !isOrderAssignedToActiveWorker(order)) {
-        return showToast("موقع الزبون يظهر حصرياً للعامل الذي يقبل الطلب");
+      if (viewerRole === "worker") {
+        if (order.status === "بانتظار عامل" || !isOrderAssignedToActiveWorker(order)) {
+          return showToast("موقع الزبون يظهر حصرياً للعامل الذي يقبل الطلب");
+        }
+      } else if (order.status === "بانتظار عامل") {
+        return showToast("بانتظار قبول الطلب من قبل عامل");
       }
 
-      const lat = Number(order.lat);
-      const lng = Number(order.lng);
-      const titleEl = document.getElementById("custLocTitle");
-      const subEl = document.getElementById("custLocSubtitle");
-      const distEl = document.getElementById("custLocDistanceInfo");
-      const navLink = document.getElementById("googleMapsNavLink");
-      const callLink = document.getElementById("customerCallLink");
+      activeTrackingOrderId = order.id;
+      const titleEl = document.getElementById("liveTrackTitle");
+      const subEl = document.getElementById("liveTrackSubtitle");
+      const actionsEl = document.getElementById("liveTrackActions");
 
-      if (titleEl) titleEl.textContent = `موقع الزبون: ${order.customer}`;
-      if (subEl) subEl.textContent = `${order.gov} — ${order.area} (${order.specialty})`;
-      if (navLink) navLink.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-      if (callLink) callLink.href = `tel:${normalizeDigits(order.phone)}`;
-
-      const refCoords = state.workerLocation
-        ? [state.workerLocation.lat, state.workerLocation.lng]
-        : (GOV_COORDS[order.gov] || [lat, lng]);
-      const distKm = calculateDistanceKm(refCoords[0], refCoords[1], lat, lng);
-      if (distEl) {
-        distEl.textContent = distKm !== null
-          ? `المسافة التقريبية إليك: ${distKm} كم`
-          : `إحداثيات الزبون: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      if (viewerRole === "worker") {
+        if (titleEl) titleEl.textContent = `موقع الزبون: ${order.customer}`;
+        if (subEl) subEl.textContent = `${order.gov} — ${order.area} (${order.specialty})`;
+        if (actionsEl) {
+          actionsEl.innerHTML = `
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${Number(order.lat)},${Number(order.lng)}" target="_blank" rel="noopener noreferrer"
+              class="flex-1 text-center bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl transition">
+              🧭 فتح المسار في خرائط Google
+            </a>
+            <a href="tel:${escapeHTML(normalizeDigits(order.phone))}"
+              class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs px-4 py-3 rounded-xl transition">
+              📞 اتصال بالزبون
+            </a>
+          `;
+        }
+      } else {
+        if (titleEl) titleEl.textContent = `تتبع العامل: ${order.workerName || "العامل المقبول"}`;
+        if (subEl) subEl.textContent = `الطلب #${order.id} — ${order.specialty}`;
+        if (actionsEl) {
+          actionsEl.innerHTML = `
+            <button type="button" onclick="refreshLiveTrackingMap('${escapeHTML(order.id)}')"
+              class="flex-1 bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl transition cursor-pointer">
+              🔄 تحديث موقع العامل الآن
+            </button>
+          `;
+        }
       }
 
-      document.getElementById("customerLocationModal").classList.remove("hidden");
+      document.getElementById("liveTrackingModal").classList.remove("hidden");
 
       setTimeout(() => {
-        const mapEl = document.getElementById("customerLocationMap");
+        const mapEl = document.getElementById("liveTrackingMap");
         if (!mapEl || typeof L === "undefined") return;
 
         if (!trackingMap) {
-          trackingMap = L.map("customerLocationMap", {
-            center: [lat, lng],
+          trackingMap = L.map("liveTrackingMap", {
+            center: [Number(order.lat), Number(order.lng)],
             zoom: 15,
             minZoom: 5,
             maxZoom: 19
@@ -1838,37 +1849,64 @@
         }
 
         trackingMap.invalidateSize();
-        trackingLayerGroup.clearLayers();
-
-        const custMarker = L.marker([lat, lng]).addTo(trackingLayerGroup);
-        custMarker.bindPopup(`<b>موقع الزبون: ${escapeHTML(order.customer)}</b><br>${escapeHTML(order.area)}`).openPopup();
-
-        if (state.workerLocation) {
-          const wLat = state.workerLocation.lat;
-          const wLng = state.workerLocation.lng;
-          L.circleMarker([wLat, wLng], {
-            radius: 8,
-            color: "#0f766e",
-            fillColor: "#14b8a6",
-            fillOpacity: 0.95,
-            weight: 2
-          }).addTo(trackingLayerGroup).bindPopup("موقعك الحالي");
-
-          L.polyline([[wLat, wLng], [lat, lng]], {
-            color: "#0f766e",
-            weight: 3,
-            dashArray: "6, 6"
-          }).addTo(trackingLayerGroup);
-
-          trackingMap.fitBounds([[wLat, wLng], [lat, lng]], { padding: [40, 40], maxZoom: 15 });
-        } else {
-          trackingMap.setView([lat, lng], 15);
-        }
+        refreshLiveTrackingMap(order.id);
       }, 100);
     }
 
-    function closeCustomerLocationModal() {
-      document.getElementById("customerLocationModal").classList.add("hidden");
+    function refreshLiveTrackingMap(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order || !trackingMap || !trackingLayerGroup) return;
+
+      const cLat = Number(order.lat);
+      const cLng = Number(order.lng);
+      trackingLayerGroup.clearLayers();
+
+      L.marker([cLat, cLng])
+        .addTo(trackingLayerGroup)
+        .bindPopup(`<b>موقع الزبون: ${escapeHTML(order.customer)}</b><br>${escapeHTML(order.area)}`)
+        .openPopup();
+
+      const metricsEl = document.getElementById("liveTrackMetrics");
+      const hasLiveWorker = liveWorkerCoords &&
+        liveWorkerCoords.orderId === order.id &&
+        (Date.now() - liveWorkerCoords.updatedAt) < 120000;
+
+      if (hasLiveWorker) {
+        const wLat = liveWorkerCoords.lat;
+        const wLng = liveWorkerCoords.lng;
+        L.circleMarker([wLat, wLng], {
+          radius: 9,
+          color: "#0f766e",
+          fillColor: "#f59e0b",
+          fillOpacity: 1,
+          weight: 3
+        }).addTo(trackingLayerGroup).bindPopup(`موقع العامل المباشر: ${escapeHTML(order.workerName || "")}`);
+
+        L.polyline([[wLat, wLng], [cLat, cLng]], {
+          color: "#0f766e",
+          weight: 3,
+          dashArray: "6, 6"
+        }).addTo(trackingLayerGroup);
+
+        const distKm = calculateDistanceKm(wLat, wLng, cLat, cLng);
+        const etaMin = estimateMinutes(distKm);
+        if (metricsEl) {
+          metricsEl.textContent = distKm !== null
+            ? `📡 بث مباشر نشط • المسافة: ${distKm} كم • الوصول التقديري: ~${etaMin} دقيقة`
+            : "📡 بث مباشر نشط";
+        }
+        trackingMap.fitBounds([[wLat, wLng], [cLat, cLng]], { padding: [45, 45], maxZoom: 16 });
+      } else {
+        if (metricsEl) {
+          metricsEl.textContent = `موقع الزبون (${cLat.toFixed(4)}, ${cLng.toFixed(4)}) • بانتظار بث موقع العامل المباشر`;
+        }
+        trackingMap.setView([cLat, cLng], 15);
+      }
+    }
+
+    function closeLiveTrackingModal() {
+      activeTrackingOrderId = null;
+      document.getElementById("liveTrackingModal").classList.add("hidden");
     }
 
     function toggleTrackingMapLayer() {
@@ -1883,29 +1921,7 @@
       }
     }
 
-    function detectWorkerLocation() {
-      if (!navigator.geolocation) {
-        return showToast("متصفحك لا يدعم GPS");
-      }
-      showToast("جاري تحديث موقعك لحساب المسافات...");
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          state.workerLocation = {
-            lat: Number(pos.coords.latitude.toFixed(5)),
-            lng: Number(pos.coords.longitude.toFixed(5))
-          };
-          saveState();
-          renderWorkerOrders();
-          showToast("تم تحديث موقعك — تظهر الآن المسافة التقريبية للطلبات");
-        },
-        () => {
-          showToast("تعذر تحديد موقعك — تأكد من تفعيل صلاحية الموقع");
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    }
-
-    /* ================= الإدارة والتنقل ================= */
+    /* ================= التنقل والواجهات ================= */
 
     function openAdminPinModal() {
       const input = document.getElementById("adminPinInput");
@@ -1933,7 +1949,7 @@
       adminUnlocked = true;
       closeAdminPinModal();
       enterPortal("admin");
-      showToast("تم فتح لوحة تحكم المدير");
+      showToast("تم فتح لوحة الإدارة");
     }
 
     function lockAdminSession() {
@@ -1956,13 +1972,9 @@
         return openAdminPinModal();
       }
       state.portal = mode;
-      if (mode === "customer") {
-        state.activeTab = "customer-home";
-      } else if (mode === "worker") {
-        state.activeTab = "worker-jobs";
-      } else {
-        state.activeTab = "admin";
-      }
+      if (mode === "customer") state.activeTab = "customer-home";
+      else if (mode === "worker") state.activeTab = "worker-jobs";
+      else state.activeTab = "admin";
       saveState();
       applyPortalLayout();
       renderAll();
@@ -1970,12 +1982,9 @@
 
     function switchTab(tabName) {
       if (!VALID_TABS.includes(tabName)) return;
-      if (tabName === "portal") {
-        return openPortalSelector();
-      }
-      if (tabName === "admin" && !adminUnlocked) {
-        return openAdminPinModal();
-      }
+      if (tabName === "portal") return openPortalSelector();
+      if (tabName === "admin" && !adminUnlocked) return openAdminPinModal();
+
       if (tabName.startsWith("customer-")) state.portal = "customer";
       else if (tabName.startsWith("worker-")) state.portal = "worker";
       else if (tabName === "admin") state.portal = "admin";
@@ -2011,8 +2020,8 @@
         document.body.classList.remove("pb-8");
         document.body.classList.add("pb-24");
         const labels = {
-          customer: "صفحة الزبون",
-          worker: "صفحة العامل",
+          customer: "الزبون",
+          worker: "العامل",
           admin: "المدير"
         };
         modeBadge.textContent = labels[state.portal] || "";
@@ -2027,15 +2036,12 @@
       const filterGov = document.getElementById("filterGov");
       const oGov = document.getElementById("oGov");
       const wGov = document.getElementById("wGov");
+      const profGov = document.getElementById("profGov");
 
-      if (filterGov) filterGov.length = 1;
-      if (oGov) oGov.length = 0;
-      if (wGov) wGov.length = 0;
-
-      GOVERNORATES.forEach(gov => {
-        if (filterGov) filterGov.add(new Option(gov, gov));
-        if (oGov) oGov.add(new Option(gov, gov));
-        if (wGov) wGov.add(new Option(gov, gov));
+      [filterGov, oGov, wGov, profGov].forEach((sel, idx) => {
+        if (!sel) return;
+        sel.length = idx === 0 ? 1 : 0;
+        GOVERNORATES.forEach(gov => sel.add(new Option(gov, gov)));
       });
 
       const oSpec = document.getElementById("oSpecialty");
@@ -2059,35 +2065,60 @@
         now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
         dtInput.value = now.toISOString().slice(0, 16);
       }
+
+      const profName = document.getElementById("profName");
+      const profPhone = document.getElementById("profPhone");
+      if (profName) profName.value = state.profile.name || "";
+      if (profPhone) profPhone.value = state.profile.phone || "";
+      if (profGov) profGov.value = state.profile.gov || "بغداد";
     }
 
-    function onFilterGovChange() {
-      renderCategories();
-      renderInternalAIInsights();
+    function renderSavedAddresses() {
+      const bar = document.getElementById("savedAddressesBar");
+      const list = document.getElementById("savedAddressesList");
+      if (!bar || !list) return;
+
+      if (!Array.isArray(state.savedAddresses) || state.savedAddresses.length === 0) {
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      list.innerHTML = "";
+      state.savedAddresses.forEach((addr, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 px-3 py-1.5 rounded-xl cursor-pointer";
+        btn.textContent = `${addr.gov} — ${addr.area}`;
+        btn.onclick = () => {
+          openOrderModal("", addr.gov);
+          setTimeout(() => {
+            const areaEl = document.getElementById("oArea");
+            if (areaEl) areaEl.value = addr.area;
+            if (Number.isFinite(Number(addr.lat)) && Number.isFinite(Number(addr.lng))) {
+              initOrderPickerMap(addr.lat, addr.lng, true);
+            }
+          }, 120);
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function saveAddressIfNew(gov, area, lat, lng) {
+      if (!gov || !area) return;
+      const key = `${gov}|${area}`;
+      const existing = state.savedAddresses.filter(a => `${a.gov}|${a.area}` !== key);
+      state.savedAddresses = [{ gov, area, lat, lng }, ...existing].slice(0, 5);
+      saveState();
     }
 
     function renderCategories() {
       const searchEl = document.getElementById("searchSpecialty");
       const govEl = document.getElementById("filterGov");
-      const hint = document.getElementById("govAvailabilityHint");
       const grid = document.getElementById("categoriesGrid");
       if (!grid) return;
 
       const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
       const gov = govEl ? govEl.value : "";
-
-      const matchingWorkers = gov
-        ? state.workers.filter(w => w.active !== false && w.gov === gov)
-        : state.workers.filter(w => w.active !== false);
-
-      if (hint) {
-        if (gov) {
-          hint.classList.remove("hidden");
-          hint.textContent = `المحافظة: ${gov} — العمال المتاحون: ${matchingWorkers.length}`;
-        } else {
-          hint.classList.add("hidden");
-        }
-      }
 
       const filtered = SPECIALTIES.filter(sp =>
         sp.name.toLowerCase().includes(q) || sp.desc.toLowerCase().includes(q)
@@ -2098,7 +2129,6 @@
       grid.innerHTML = "";
 
       filtered.forEach(sp => {
-        const countInScope = matchingWorkers.filter(w => Array.isArray(w.specialties) && w.specialties.includes(sp.name)).length;
         const card = document.createElement("button");
         card.type = "button";
         card.onclick = () => openOrderModal(sp.name, gov);
@@ -2109,8 +2139,8 @@
             <div class="font-extrabold text-xs sm:text-sm text-slate-900">${escapeHTML(sp.name)}</div>
             <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${escapeHTML(sp.desc)}</div>
           </div>
-          <div class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-lg inline-block self-start">
-            ${countInScope} عامل متاح
+          <div class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg inline-block self-start">
+            اطلب الآن ←
           </div>
         `;
         grid.appendChild(card);
@@ -2122,17 +2152,12 @@
         const specEl = document.getElementById("oSpecialty");
         if (specEl) specEl.value = defaultSpecialty;
       }
+      fillOrderFormFromProfile();
       const govEl = document.getElementById("oGov");
-      if (defaultGov && govEl) {
-        govEl.value = defaultGov;
-      }
+      if (defaultGov && govEl) govEl.value = defaultGov;
+
       const chosenGov = govEl ? govEl.value : "بغداد";
       const baseCoords = GOV_COORDS[chosenGov] || [33.3152, 44.3661];
-
-      const assistantOut = document.getElementById("smartAssistantOutput");
-      if (assistantOut) {
-        assistantOut.textContent = "اكتب وصفاً مختصراً للمشكلة أو العمل المطلوب؛ يقوم المساعد الذكي بتقدير الاختصاص والأجر وترتيب الوصف تلقائياً.";
-      }
 
       document.getElementById("orderModal").classList.remove("hidden");
       setTimeout(() => {
@@ -2160,11 +2185,11 @@
       const fileInput = document.getElementById("oAttachment");
       const file = fileInput && fileInput.files ? fileInput.files[0] : null;
 
-      if (!customer || customer.length < 3) return showToast("أدخل اسمك بشكل صحيح");
-      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح يبدأ بـ 07");
+      if (!customer || customer.length < 2) return showToast("أدخل اسمك");
+      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07)");
       if (!area || area.length < 2) return showToast("أدخل المنطقة أو أقرب نقطة دالة");
       if (!Number.isFinite(price) || price < 5000 || price > 10000000) return showToast("الأجر بين 5,000 و 10,000,000 د.ع");
-      if (!details || details.length < 5) return showToast("اكتب وصفاً مختصراً للعمل");
+      if (!details || details.length < 4) return showToast("اكتب تفاصيل العمل");
 
       isSubmitting = true;
       const submitBtn = document.getElementById("oSubmitBtn");
@@ -2208,6 +2233,9 @@
           synced: false
         };
 
+        state.profile = { name: customer, phone, gov };
+        saveAddressIfNew(gov, area, lat, lng);
+
         state.orders.unshift(newOrder);
         enqueueOperation("insert_order", newOrder);
         saveState();
@@ -2218,13 +2246,13 @@
 
         if (isCloudConfigured() && cloudUser && navigator.onLine) {
           await syncCloudData(false);
-          showToast("تم نشر طلبك ومزامنته تلقائياً");
+          showToast("تم نشر الطلب ومزامنته مع حسابك");
         } else {
-          showToast("تم حفظ الطلب محلياً وسيُزامن تلقائياً عند توفر الاتصال");
+          showToast("تم حفظ الطلب وسيُزامن تلقائياً");
         }
       } catch (err) {
         recordErrorLog("submitOrder", err);
-        showToast(err.message || "تعذر إرسال الطلب");
+        showToast(err.message || "تعذر نشر الطلب");
       } finally {
         isSubmitting = false;
         if (submitBtn) submitBtn.disabled = false;
@@ -2242,29 +2270,6 @@
       return map[status] || "bg-slate-100 text-slate-800 border-slate-200";
     }
 
-    function buildProgressStepper(status) {
-      if (status === "ملغي") return "";
-      const step =
-        status === "بانتظار عامل" ? 1 :
-        status === "قيد التنفيذ" ? 2 :
-        status === "بانتظار تأكيد الطرفين" ? 3 : 4;
-
-      const steps = ["نُشر", "تم القبول", "تأكيد الإنجاز", "مدفوع"];
-      return `
-        <div class="grid grid-cols-4 gap-1.5 pt-1">
-          ${steps.map((label, idx) => {
-            const active = idx + 1 <= step;
-            return `
-              <div class="text-center">
-                <div class="h-1.5 rounded-full ${active ? "bg-teal-600" : "bg-slate-200"}"></div>
-                <span class="text-[10px] ${active ? "text-teal-800 font-bold" : "text-slate-400"}">${label}</span>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
-    }
-
     function buildOrderCard(order, mode) {
       const card = document.createElement("div");
       card.className = "bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3";
@@ -2275,9 +2280,9 @@
       const actions = [];
       if (mode === "worker") {
         if (order.status === "بانتظار عامل") {
-          actions.push(`<button type="button" onclick="acceptOrder('${escapeHTML(order.id)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold cursor-pointer">قبول الطلب حصرياً</button>`);
+          actions.push(`<button type="button" onclick="acceptOrder('${escapeHTML(order.id)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold cursor-pointer">قبول الطلب</button>`);
         } else if (isMyAssignedJob) {
-          actions.push(`<button type="button" onclick="openCustomerLocationModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold cursor-pointer">🗺️ موقع الزبون على الخريطة</button>`);
+          actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'worker')" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold cursor-pointer">🗺️ موقع الزبون</button>`);
           if (order.status === "قيد التنفيذ") {
             actions.push(`<button type="button" onclick="markWorkCompleted('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold cursor-pointer">إنهاء العمل</button>`);
           }
@@ -2285,9 +2290,12 @@
             actions.push(`<button type="button" onclick="confirmCompletion('${escapeHTML(order.id)}', 'worker')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold cursor-pointer">تأكيد إنجاز العامل</button>`);
           }
         } else {
-          actions.push(`<span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">🔒 محجوز لعامل آخر</span>`);
+          actions.push(`<span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">محجوز لعامل آخر</span>`);
         }
       } else {
+        if (order.status !== "بانتظار عامل" && order.status !== "ملغي") {
+          actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'customer')" class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-extrabold cursor-pointer">📡 تتبع العامل</button>`);
+        }
         if ((order.status === "قيد التنفيذ" || order.status === "بانتظار تأكيد الطرفين") && !order.customerConfirmed) {
           actions.push(`<button type="button" onclick="confirmCompletion('${escapeHTML(order.id)}', 'customer')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">تأكيد الإنجاز والدفع</button>`);
         }
@@ -2295,7 +2303,7 @@
           actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">إلغاء الطلب</button>`);
         }
         if (order.status === "مدفوع" && !order.rating && order.workerId) {
-          actions.push(`<button type="button" onclick="rateWorkerForOrder('${escapeHTML(order.id)}', 5)" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer">⭐ تقييم ممتاز (5/5)</button>`);
+          actions.push(`<button type="button" onclick="rateWorkerForOrder('${escapeHTML(order.id)}', 5)" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer">⭐ تقييم (5/5)</button>`);
         }
       }
 
@@ -2303,26 +2311,14 @@
         ? `<button type="button" onclick="openAttachment('${escapeHTML(order.attachmentPath)}')" class="text-xs font-bold text-teal-700 underline cursor-pointer">عرض المرفق</button>`
         : "";
 
-      // خصوصية الموقع والهاتف:
-      // 1) للزبون صاحب الطلب: يرى بياناته كاملة دائماً.
-      // 2) للعامل قبل القبول: يرى المحافظة والمنطقة العامة ورقماً مخفياً دون موقع GPS.
-      // 3) للعامل المقبول حصراً: يرى الموقع الدقيق + المسافة + الاتصال المباشر + واتساب.
       const showPrivateLocation = mode === "customer" || isMyAssignedJob;
       const phoneDisplay = showPrivateLocation
         ? `${escapeHTML(order.phone)} <a href="tel:${escapeHTML(normalizeDigits(order.phone))}" class="text-teal-700 font-bold underline mr-1">اتصال</a> • <a href="${escapeHTML(toWhatsAppLink(order.phone))}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-bold underline">واتساب</a>`
         : `${escapeHTML(maskPhone(order.phone))} <span class="text-[11px] text-amber-800">(يظهر بعد القبول)</span>`;
 
-      let distanceBadge = "";
-      if (mode === "worker" && state.workerLocation && Number.isFinite(Number(order.lat)) && Number.isFinite(Number(order.lng))) {
-        const dKm = calculateDistanceKm(state.workerLocation.lat, state.workerLocation.lng, order.lat, order.lng);
-        if (dKm !== null) {
-          distanceBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">يبعد ~${dKm} كم</span>`;
-        }
-      }
-
       const locationSummary = showPrivateLocation
-        ? `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 📍 موقع محدد (${Number(order.lat).toFixed(4)}, ${Number(order.lng).toFixed(4)})`
-        : `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 🔒 الموقع الدقيق محمي حتى قبول الطلب`;
+        ? `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 📍 (${Number(order.lat).toFixed(4)}, ${Number(order.lng).toFixed(4)})`
+        : `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 🔒 الموقع الدقيق يظهر بعد القبول`;
 
       const netPay = Math.round(Number(order.price || 0) * (1 - state.commissionRate / 100));
 
@@ -2333,24 +2329,21 @@
               <span class="font-extrabold text-sm text-slate-900">${escapeHTML(order.specialty)}</span>
               <span class="text-xs text-slate-400">#${escapeHTML(order.id)}</span>
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}">${escapeHTML(order.status)}</span>
-              ${distanceBadge}
             </div>
             <p class="text-xs text-slate-500 mt-1">${locationSummary} • ${formatDateTime(order.time)}</p>
           </div>
           <div class="text-left">
             <div class="font-extrabold text-sm text-teal-800">${formatIQD(order.price)}</div>
-            <div class="text-[11px] text-slate-500">${mode === "worker" ? `صافي ربحك: ${formatIQD(netPay)}` : escapeHTML(order.paymentMethod)}</div>
+            <div class="text-[11px] text-slate-500">${mode === "worker" ? `صافي لك: ${formatIQD(netPay)}` : escapeHTML(order.paymentMethod)}</div>
           </div>
         </div>
-
-        ${buildProgressStepper(order.status)}
 
         <p class="text-xs sm:text-sm text-slate-700 bg-slate-50 p-2.5 rounded-xl">${escapeHTML(order.details)}</p>
 
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 border-t border-slate-100 pt-2.5">
           <div class="space-y-0.5">
             <div>الزبون: <b>${escapeHTML(order.customer)}</b> (${phoneDisplay})</div>
-            <div>العامل المسؤول: <b>${order.workerName ? escapeHTML(order.workerName) : "بانتظار قبول عامل"}</b></div>
+            <div>العامل: <b>${order.workerName ? escapeHTML(order.workerName) : "بانتظار القبول"}</b></div>
             <div>التأكيد: زبون (${order.customerConfirmed ? "✔" : "⏳"}) • عامل (${order.workerConfirmed ? "✔" : "⏳"}) ${attachmentBtn ? "• " + attachmentBtn : ""}</div>
           </div>
           <div class="flex flex-wrap gap-2">${actions.join("")}</div>
@@ -2363,15 +2356,15 @@
       if (cloudUser) {
         return state.orders.filter(o => o.customerId === cloudUser.id || !o.customerId);
       }
-      return state.orders.filter(o => !o.customerId);
+      return state.orders;
     }
 
     function renderCustomerOrders() {
       const subEl = document.getElementById("customerOrdersSubtitle");
       if (subEl) {
         subEl.textContent = cloudUser
-          ? `طلباتك المرتبطة بحسابك (${cloudUser.email || ""}) — مزامنة تلقائية`
-          : "طلباتك على هذا الجهاز (سجّل دخولك في حسابي للمزامنة التلقائية)";
+          ? `طلبات حسابك (${cloudUser.email || ""})`
+          : "طلباتك الحالية";
       }
 
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "بانتظار تأكيد الطرفين", "مدفوع", "ملغي"];
@@ -2401,7 +2394,7 @@
       const items = baseOrders.filter(o => state.customerStatus === "الكل" || o.status === state.customerStatus);
 
       if (items.length === 0) {
-        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات خاصة بك هنا حالياً.</div>`;
+        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات حالياً. اضغط «+ طلب جديد» لإنشاء طلب.</div>`;
         return;
       }
 
@@ -2415,8 +2408,8 @@
       const banner = document.getElementById("activeWorkerBanner");
       if (banner) {
         banner.textContent = activeWorker
-          ? `العامل النشط: ${activeWorker.name} (${activeWorker.gov}) — الاختصاصات: ${(activeWorker.specialties || []).join("، ")}`
-          : "سجّل أو فعّل حساب عامل من تبويب (ملف العامل) لبدء قبول الطلبات.";
+          ? `الملف النشط: ${activeWorker.name} (${activeWorker.gov}) — الاختصاصات: ${(activeWorker.specialties || []).join("، ")}`
+          : "أنشئ ملفاً مهنياً من تبويب «ملفي المهني» للبدء بقبول الطلبات.";
       }
 
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "بانتظار تأكيد الطرفين", "مدفوع"];
@@ -2443,7 +2436,6 @@
       const listEl = document.getElementById("workerOrdersList");
       if (!listEl) return;
 
-      // يعرض للعامل: الطلبات المتاحة للقبول + الطلبات التي قبلها هو حصراً (ويُخفي الطلبات المحجوزة لعمال آخرين)
       const visibleForWorker = state.orders.filter(o => {
         if (o.status === "ملغي") return false;
         if (o.status === "بانتظار عامل") return true;
@@ -2453,7 +2445,7 @@
       const items = visibleForWorker.filter(o => state.workerStatus === "الكل" || o.status === state.workerStatus);
 
       if (items.length === 0) {
-        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات متاحة أو مخصصة لك ضمن هذا التصنيف حالياً.</div>`;
+        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات متاحة حالياً.</div>`;
         return;
       }
 
@@ -2476,7 +2468,7 @@
       if (!order) return;
 
       if (order.status !== "بانتظار عامل" || order.workerId) {
-        showToast("عذراً، هذا الطلب تم قبوله مسبقاً من عامل آخر");
+        showToast("هذا الطلب تم قبوله مسبقاً");
         renderAll();
         return;
       }
@@ -2484,10 +2476,9 @@
       const activeWorkers = state.workers.filter(w => w.active !== false);
       const worker = activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0];
       if (!worker) {
-        return showToast("لا يوجد حساب عامل نشط حالياً — فعّل أو سجّل عاملاً أولاً");
+        return showToast("أنشئ أو فعّل ملفاً مهنياً أولاً من «ملفي المهني»");
       }
 
-      // قفل ذري حصري على السحابة لمنع قبول الطلب من أكثر من شخص في نفس اللحظة
       if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
         try {
           const { data: claimedRows, error } = await supabaseClient
@@ -2507,11 +2498,11 @@
 
           if (!Array.isArray(claimedRows) || claimedRows.length === 0) {
             await syncCloudData(false);
-            return showToast("عذراً، سبقك عامل آخر وقبل هذا الطلب للتو");
+            return showToast("سبقك عامل آخر وقبل هذا الطلب");
           }
         } catch (err) {
           recordErrorLog("acceptOrderAtomic", err);
-          return showToast("تعذر تأكيد حجز الطلب حالياً، حاول مرة أخرى");
+          return showToast("تعذر تأكيد حجز الطلب حالياً");
         }
       }
 
@@ -2521,18 +2512,17 @@
       order.workerUserId = cloudUser ? cloudUser.id : null;
       order.synced = Boolean(isCloudConfigured() && cloudUser && navigator.onLine);
 
-      if (!order.synced) {
-        enqueueOperation("update_order", order);
-      }
+      if (!order.synced) enqueueOperation("update_order", order);
       saveState();
       renderAll();
-      showToast("تم قبول الطلب حصرياً لك — يمكنك الآن فتح موقع الزبون والتوجه إليه");
-      openCustomerLocationModal(order.id);
+      showToast("تم قبول الطلب حصرياً لك");
+      openLiveTrackingModal(order.id, "worker");
     }
 
     async function markWorkCompleted(orderId) {
       const order = state.orders.find(o => o.id === orderId);
       if (!order || order.status !== "قيد التنفيذ" || !isOrderAssignedToActiveWorker(order)) return;
+      stopLiveLocationSharing();
       order.workerConfirmed = true;
       order.status = order.customerConfirmed ? "مدفوع" : "بانتظار تأكيد الطرفين";
       if (order.status === "مدفوع") order.settled = true;
@@ -2545,6 +2535,7 @@
       if (!order) return;
       if (side === "worker") {
         if (!isOrderAssignedToActiveWorker(order)) return;
+        stopLiveLocationSharing();
         order.workerConfirmed = true;
       }
       if (side === "customer") {
@@ -2583,7 +2574,7 @@
       }
       saveState();
       renderAll();
-      showToast("شكراً لتقييمك العامل");
+      showToast("تم تسجيل التقييم");
     }
 
     async function registerWorker(e) {
@@ -2599,7 +2590,7 @@
       const docFile = docInput && docInput.files ? docInput.files[0] : null;
 
       if (!name || name.length < 3) return showToast("أدخل الاسم الكامل");
-      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح يبدأ بـ 07");
+      if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07)");
       if (!area || area.length < 2) return showToast("أدخل المنطقة");
       if (specs.length === 0) return showToast("اختر اختصاصاً واحداً على الأقل");
 
@@ -2615,6 +2606,7 @@
 
         const newWorker = {
           id: "W-" + Math.floor(100 + Math.random() * 900),
+          userId: cloudUser ? cloudUser.id : null,
           name,
           phone,
           gov,
@@ -2637,13 +2629,13 @@
 
         if (isCloudConfigured() && cloudUser && navigator.onLine) {
           await syncCloudData(false);
-          showToast("تم حفظ ملف العامل ومزامنته تلقائياً");
+          showToast("تم حفظ الملف المهني ومزامنته");
         } else {
-          showToast("تم حفظ ملف العامل محلياً");
+          showToast("تم حفظ الملف المهني");
         }
       } catch (err) {
         recordErrorLog("registerWorker", err);
-        showToast(err.message || "تعذر حفظ ملف العامل");
+        showToast(err.message || "تعذر حفظ الملف المهني");
       } finally {
         isSubmitting = false;
         if (wBtn) wBtn.disabled = false;
@@ -2657,7 +2649,7 @@
 
       const activeWorkers = state.workers.filter(w => w.active !== false);
       if (activeWorkers.length === 0) {
-        list.innerHTML = `<div class="col-span-full bg-white p-5 rounded-2xl border border-slate-100 text-center text-xs text-slate-500">لا يوجد عمال نشطون حالياً. سجّل حساب عامل من النموذج أدناه.</div>`;
+        list.innerHTML = `<div class="col-span-full bg-white p-5 rounded-2xl border border-slate-100 text-center text-xs text-slate-500">لا توجد ملفات مهنية مسجلة بعد. أضف ملفك من النموذج أدناه.</div>`;
         return;
       }
 
@@ -2666,7 +2658,6 @@
         const docBtn = w.docPath
           ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline cursor-pointer">المرفق</button>`
           : "";
-        const ratingBadge = `<span class="text-[10px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full font-bold">⭐ ${Number(w.rating || 5).toFixed(1)}</span>`;
         const card = document.createElement("div");
         card.className = `bg-white p-4 rounded-2xl border shadow-2xs space-y-2.5 ${
           isSelected ? "border-teal-600 ring-1 ring-teal-600/30" : "border-slate-100"
@@ -2676,8 +2667,7 @@
             <div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h3 class="font-extrabold text-sm text-slate-900">${escapeHTML(w.name)}</h3>
-                ${w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق</span>' : ""}
-                ${ratingBadge}
+                <span class="text-[10px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full font-bold">⭐ ${Number(w.rating || 5).toFixed(1)}</span>
               </div>
               <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(w.gov)} — ${escapeHTML(w.area)} • ${escapeHTML(w.phone)}</p>
             </div>
@@ -2685,7 +2675,7 @@
               class="text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ${
                 isSelected ? "bg-teal-800 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }">
-              ${isSelected ? "مختار" : "اختيار"}
+              ${isSelected ? "نشط" : "تفعيل"}
             </button>
           </div>
           <div class="flex flex-wrap gap-1.5 items-center">
@@ -2702,8 +2692,7 @@
       saveState();
       renderWorkers();
       renderWorkerOrders();
-      renderInternalAIInsights();
-      showToast("تم اختيار العامل النشط");
+      showToast("تم تفعيل الملف المهني");
     }
 
     function renderEarnings() {
@@ -2727,7 +2716,7 @@
       if (!adminUnlocked) return openAdminPinModal();
       const num = Number(normalizeDigits(val));
       if (!Number.isFinite(num) || num < 0 || num > 50) {
-        showToast("النسبة يجب أن تكون بين 0 و 50");
+        showToast("النسبة بين 0 و 50");
         renderAdmin();
         return;
       }
@@ -2750,11 +2739,6 @@
       order.customerConfirmed = true;
       order.workerConfirmed = true;
       order.settled = true;
-      if (!order.workerName) {
-        const w = state.workers.find(item => item.active !== false) || state.workers[0];
-        order.workerId = w ? w.id : "admin-assigned";
-        order.workerName = w ? w.name : "عامل معتمد";
-      }
       showToast("تم اعتماد الطلب كـ مدفوع");
       await persistOrderChange(order);
     }
@@ -2765,7 +2749,7 @@
       if (!order) return;
       order.status = "ملغي";
       order.settled = false;
-      showToast("تم إلغاء الطلب من قبل المدير");
+      showToast("تم إلغاء الطلب");
       await persistOrderChange(order);
     }
 
@@ -2794,7 +2778,7 @@
       enqueueOperation("upsert_worker", worker);
       saveState();
       renderAll();
-      showToast(worker.active ? "تم تفعيل حساب العامل" : "تم إيقاف حساب العامل");
+      showToast(worker.active ? "تم تفعيل الملف" : "تم إيقاف الملف");
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
       }
@@ -2810,7 +2794,7 @@
       enqueueOperation("delete_worker", { id: workerId });
       saveState();
       renderAll();
-      showToast("تم حذف العامل من السجل");
+      showToast("تم حذف الملف المهني");
       if (isCloudConfigured() && cloudUser && navigator.onLine) {
         await syncCloudData(false);
       }
@@ -2820,7 +2804,7 @@
       const box = document.getElementById("adminOrdersList");
       if (!box) return;
       if (state.orders.length === 0) {
-        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد طلبات حالياً.</div>`;
+        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد طلبات.</div>`;
         return;
       }
       box.innerHTML = "";
@@ -2846,7 +2830,7 @@
       const box = document.getElementById("adminWorkersList");
       if (!box) return;
       if (state.workers.length === 0) {
-        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا يوجد عمال مسجلون.</div>`;
+        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد ملفات مهنية.</div>`;
         return;
       }
       box.innerHTML = "";
@@ -2874,7 +2858,7 @@
       if (!el) return;
       const logs = Array.isArray(state.errorLogs) ? state.errorLogs : [];
       if (logs.length === 0) {
-        el.innerHTML = `<div class="text-slate-400 bg-slate-50 p-2.5 rounded-xl">لا توجد ملاحظات مسجلة.</div>`;
+        el.innerHTML = `<div class="text-slate-400 bg-slate-50 p-2.5 rounded-xl">لا توجد أخطاء مسجلة.</div>`;
         return;
       }
       el.innerHTML = logs.map(item => `
@@ -2897,7 +2881,7 @@
       if (!adminUnlocked) return openAdminPinModal();
       const payload = {
         app: "iraq-workers",
-        version: 10,
+        version: 11,
         exportedAt: new Date().toISOString(),
         data: {
           commissionRate: state.commissionRate,
@@ -2962,7 +2946,7 @@
           <div class="bg-slate-50 p-3 rounded-xl"><div class="text-xs text-slate-500">إجمالي الطلبات</div><div class="text-lg font-extrabold">${totalOrders}</div></div>
           <div class="bg-amber-50 p-3 rounded-xl"><div class="text-xs text-amber-800">طلبات جارية</div><div class="text-lg font-extrabold text-amber-900">${activeOrders}</div></div>
           <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات مدفوعة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
-          <div class="bg-teal-50 p-3 rounded-xl"><div class="text-xs text-teal-800">العمال النشطون</div><div class="text-lg font-extrabold text-teal-900">${activeWorkersCount}</div></div>
+          <div class="bg-teal-50 p-3 rounded-xl"><div class="text-xs text-teal-800">الملفات النشطة</div><div class="text-lg font-extrabold text-teal-900">${activeWorkersCount}</div></div>
         `;
       }
       renderAdminOrders();
@@ -2970,18 +2954,20 @@
       renderErrorLogs();
     }
 
-    function resetDemoData() {
+    function clearAllAppData() {
       if (!adminUnlocked) return openAdminPinModal();
-      state = getDefaultState();
+      stopLiveLocationSharing();
+      state = getEmptyState();
       saveState();
+      initSelectors();
       applyPortalLayout();
       renderAll();
-      showToast("تمت إعادة الضبط الافتراضية");
+      showToast("تم مسح كافة البيانات بنجاح");
     }
 
     function renderAll() {
       updateCloudStatusUI();
-      renderInternalAIInsights();
+      renderSavedAddresses();
       renderCategories();
       renderCustomerOrders();
       renderWorkerOrders();
@@ -2995,7 +2981,7 @@
       if (isCloudConfigured() && cloudUser) {
         setupRealtimeSubscription();
         await syncCloudData(false);
-        showToast("عاد الاتصال وتمت المزامنة تلقائياً");
+        showToast("عاد الاتصال وتمت المزامنة");
       }
     });
 
@@ -3008,7 +2994,7 @@
       if (e.key === "Escape") {
         closeOrderModal();
         closeAdminPinModal();
-        closeCustomerLocationModal();
+        closeLiveTrackingModal();
       }
     });
 
