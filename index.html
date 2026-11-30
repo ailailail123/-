@@ -251,7 +251,7 @@
         </div>
 
         <div id="authLoggedInBox" class="hidden flex items-center justify-between gap-2">
-          <span class="text-xs text-emerald-700 font-bold">الحساب مرتبط والمزامنة الفورية مفعّلة.</span>
+          <span class="text-xs text-emerald-700 font-bold">الحساب مرتبط والمزامنة التلقائية مفعّلة.</span>
           <button type="button" onclick="signOutCloud()"
             class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
             خروج
@@ -1196,7 +1196,16 @@
       banner.classList.toggle("hidden", navigator.onLine);
     }
 
-    /* ================= المزامنة الفورية ================= */
+    /* ================= المزامنة الفورية وحفظ الجلسة التلقائي ================= */
+
+    function syncProfileInputsFromState() {
+      const profName = document.getElementById("profName");
+      const profPhone = document.getElementById("profPhone");
+      const profGov = document.getElementById("profGov");
+      if (profName && state.profile.name) profName.value = state.profile.name;
+      if (profPhone && state.profile.phone) profPhone.value = state.profile.phone;
+      if (profGov && state.profile.gov) profGov.value = state.profile.gov;
+    }
 
     function updateCloudStatusUI() {
       const sub = document.getElementById("cloudStatusSub");
@@ -1214,17 +1223,18 @@
 
       if (cloudUser) {
         const pendingCount = state.pendingQueue.length;
+        const balText = ` • المحفظة: ${formatIQD(state.workerWalletBalance)}`;
         if (sub) {
           sub.textContent = pendingCount > 0
-            ? `متصل بالحساب (${pendingCount} بانتظار المزامنة)`
-            : `متصل بالحساب • مزامنة لحظية نشطة`;
+            ? `متصل (${pendingCount} بانتظار المزامنة)${balText}`
+            : `متصل تلقائياً${balText}`;
         }
-        if (info) info.textContent = `الحساب المرتبط: ${cloudUser.email || cloudUser.id}`;
+        if (info) info.textContent = `الحساب المرتبط: ${cloudUser.email || cloudUser.id} • المحفظة: ${formatIQD(state.workerWalletBalance)}`;
         if (loggedOutBox) loggedOutBox.classList.add("hidden");
         if (loggedInBox) loggedInBox.classList.remove("hidden");
       } else {
         if (sub) sub.textContent = "غير مرتبط بحساب • اربط حسابك للمزامنة";
-        if (info) info.textContent = "سجّل دخولك بالبريد أو الرابط السريع لمزامنة بياناتك.";
+        if (info) info.textContent = "سجّل دخولك بالبريد أو الرابط السريع لمزامنة بياناتك وحفظ الجلسة تلقائياً.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
       }
@@ -1245,6 +1255,11 @@
           })
           .on("postgres_changes", { event: "*", schema: "public", table: "workers" }, async () => {
             await syncCloudData(false);
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${cloudUser.id}` }, async () => {
+            await ensureUserProfile(cloudUser);
+            syncProfileInputsFromState();
+            updateCloudStatusUI();
           })
           .on("broadcast", { event: "worker-location" }, payload => {
             const data = payload && payload.payload ? payload.payload : null;
@@ -1280,34 +1295,56 @@
       });
     }
 
-    async function ensureUserProfile(user, preferredRole) {
+    async function ensureUserProfile(user, preferredRole, preferredGov) {
       if (!supabaseClient || !user) return;
       const { data: existing, error: selErr } = await supabaseClient
         .from("profiles")
-        .select("id, full_name, phone, role")
+        .select("*")
         .eq("id", user.id)
         .maybeSingle();
 
       if (selErr) throw selErr;
 
+      const metaRole = user.user_metadata && user.user_metadata.role;
+      const metaGov = user.user_metadata && user.user_metadata.default_gov;
+      const safeRole = ["customer", "worker", "admin"].includes(preferredRole)
+        ? preferredRole
+        : (["customer", "worker"].includes(metaRole) ? metaRole : "customer");
+      const safeGov = GOVERNORATES.includes(preferredGov)
+        ? preferredGov
+        : (GOVERNORATES.includes(metaGov) ? metaGov : (state.profile.gov || "بغداد"));
+
       if (!existing) {
-        const safeRole = ["customer", "worker"].includes(preferredRole) ? preferredRole : "customer";
+        const defaultName = state.profile.name || (user.email || "مستخدم").split("@")[0];
         const { error: insErr } = await supabaseClient
           .from("profiles")
           .insert({
             id: user.id,
-            full_name: state.profile.name || (user.email || "مستخدم").split("@")[0],
+            full_name: defaultName,
             phone: state.profile.phone || null,
-            role: safeRole
+            role: safeRole,
+            default_gov: safeGov,
+            wallet_balance: Number(state.workerWalletBalance || 0)
           });
         if (insErr) throw insErr;
-        isCloudAdmin = false;
+        isCloudAdmin = safeRole === "admin";
+        state.profile.gov = safeGov;
+        if (!state.profile.name) state.profile.name = defaultName;
+        saveState();
       } else {
         isCloudAdmin = existing.role === "admin";
-        if (existing.full_name && !state.profile.name) state.profile.name = existing.full_name;
-        if (existing.phone && !state.profile.phone) state.profile.phone = existing.phone;
+        if (existing.full_name) state.profile.name = existing.full_name;
+        if (existing.phone) state.profile.phone = existing.phone;
+        if (existing.default_gov && GOVERNORATES.includes(existing.default_gov)) {
+          state.profile.gov = existing.default_gov;
+        }
+        if (Number.isFinite(Number(existing.wallet_balance))) {
+          state.workerWalletBalance = Number(existing.wallet_balance);
+        }
         saveState();
       }
+      syncProfileInputsFromState();
+      fillOrderFormFromProfile();
     }
 
     async function initSupabase() {
@@ -1316,7 +1353,14 @@
         return;
       }
       try {
-        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+
         const { data, error } = await supabaseClient.auth.getSession();
         if (error) throw error;
         cloudUser = data.session ? data.session.user : null;
@@ -1329,13 +1373,15 @@
         updateCloudStatusUI();
         renderAll();
 
-        supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+        supabaseClient.auth.onAuthStateChange(async (event, session) => {
           cloudUser = session ? session.user : null;
           if (cloudUser) {
             try {
               await ensureUserProfile(cloudUser);
               setupRealtimeSubscription();
-              await syncCloudData(false);
+              if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+                await syncCloudData(false);
+              }
             } catch (err) {
               recordErrorLog("authStateChange", err);
             }
@@ -1369,7 +1415,7 @@
         await syncCloudData(false);
         updateCloudStatusUI();
         renderAll();
-        showToast("تم ربط الحساب ومزامنة البيانات");
+        showToast("تم تسجيل الدخول وحفظ الجلسة تلقائياً");
       } catch (err) {
         recordErrorLog("signInCloud", err);
         showToast("تعذر الدخول: " + sanitizeErrorMessage(err.message));
@@ -1383,16 +1429,26 @@
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       try {
         const chosenRole = state.portal === "worker" ? "worker" : "customer";
-        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        const chosenGov = state.profile.gov || "بغداد";
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              role: chosenRole,
+              default_gov: chosenGov
+            }
+          }
+        });
         if (error) throw error;
         cloudUser = data.user;
         if (data.session && cloudUser) {
-          await ensureUserProfile(cloudUser, chosenRole);
+          await ensureUserProfile(cloudUser, chosenRole, chosenGov);
           setupRealtimeSubscription();
           await syncCloudData(false);
-          showToast("تم إنشاء الحساب وربطه بنجاح");
+          showToast("تم إنشاء الحساب وحفظه تلقائياً");
         } else {
-          showToast("تم إرسال رابط التفعيل إلى بريدك الإلكتروني");
+          showToast("تم إنشاء الحساب — إذا كان تأكيد البريد مفعلاً ففعّله من إيميلك ثم سجل دخولك");
         }
         updateCloudStatusUI();
         renderAll();
@@ -1456,7 +1512,11 @@
         try {
           await supabaseClient
             .from("profiles")
-            .update({ full_name: name || null, phone: phone || null })
+            .update({
+              full_name: name || null,
+              phone: phone || null,
+              default_gov: gov || "بغداد"
+            })
             .eq("id", cloudUser.id);
         } catch (err) {
           recordErrorLog("saveAccountProfile", err);
@@ -1778,7 +1838,7 @@
           state.workers = mergeCloudWorkers(workersData.map(mapWorkerRowToState));
         }
         if (Array.isArray(ordersData)) {
-          state.orders = mergeCloudOrders(ordersData.map(mapOrderRowToState));
+          state.orders = mergeCloudOrders(ordersData.map(parseOrderRowToState));
         }
 
         if (!state.activeWorkerId && state.workers.length > 0) {
@@ -2211,7 +2271,6 @@
       const order = state.orders.find(o => o.id === pendingEscrowOrderId);
       if (!order) return closeEscrowPayModal();
 
-      // إذا كانت دالة Edge Function مرفوعة على Supabase نستدعيها أولاً
       if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
         try {
           await supabaseClient.functions.invoke("payment-gateway", {
@@ -2337,6 +2396,7 @@
       appendWalletLedger("topup", `شحن رصيد ضمان عبر ${gatewayLabel || "بوابة إلكترونية"}`, val, generateUUID().slice(0, 8));
       saveState();
       renderEarnings();
+      updateCloudStatusUI();
       showToast(`تم شحن المحفظة بمبلغ ${formatIQD(val)}`);
     }
 
@@ -2577,11 +2637,7 @@
         dtInput.value = now.toISOString().slice(0, 16);
       }
 
-      const profName = document.getElementById("profName");
-      const profPhone = document.getElementById("profPhone");
-      if (profName) profName.value = state.profile.name || "";
-      if (profPhone) profPhone.value = state.profile.phone || "";
-      if (profGov) profGov.value = state.profile.gov || "بغداد";
+      syncProfileInputsFromState();
     }
 
     function onOrderSpecialtyChange(specName) {
@@ -2825,7 +2881,7 @@
           }
           if (order.status === "قيد التنفيذ" || order.status === "بانتظار تأكيد الطرفين") {
             actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'finish')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">✅ إدخال رمز الإنجاز</button>`);
-            actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">⚠️ نزاع</button>`);
+            actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">⚠️ نزاع</button>`);
           }
         } else {
           actions.push(`<span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">محجوز لعامل آخر</span>`);
@@ -2836,7 +2892,7 @@
         }
         if (order.status === "قيد التنفيذ") {
           actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'customer')" class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-extrabold cursor-pointer">📡 تتبع العامل</button>`);
-          actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">⚠️ فتح نزاع</button>`);
+          actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">⚠️ فتح نزاع</button>`);
         }
         if (order.status === "بانتظار عامل") {
           actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">إلغاء الطلب</button>`);
@@ -3109,7 +3165,6 @@
       const order = state.orders.find(o => o.id === orderId);
       if (!order || order.status !== "بانتظار عامل") return;
       order.status = "ملغي";
-      // فصل إلغاء الزبون عن سجل التزام العامل
       if (order.workerId) {
         const w = state.workers.find(item => item.id === order.workerId);
         if (w) w.customerCancellations = Number(w.customerCancellations || 0) + 1;
@@ -3449,200 +3504,4 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             ${o.status !== "مدفوع" ? `<button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">اعتماد مدفوع</button>` : ""}
             ${o.status !== "ملغي" ? `<button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">إلغاء</button>` : ""}
-            <button type="button" onclick="adminDeleteOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
-          </div>
-        `;
-        box.appendChild(row);
-      });
-    }
-
-    function renderAdminWorkers() {
-      const box = document.getElementById("adminWorkersList");
-      if (!box) return;
-      if (state.workers.length === 0) {
-        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد ملفات مهنية.</div>`;
-        return;
-      }
-      box.innerHTML = "";
-      state.workers.forEach(w => {
-        const isActive = w.active !== false;
-        const row = document.createElement("div");
-        row.className = "bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs";
-        row.innerHTML = `
-          <div>
-            <span class="font-extrabold text-slate-900">${escapeHTML(w.name)}</span>
-            <span class="text-slate-500"> • ${escapeHTML(w.gov)} / ${escapeHTML(w.area)} • ${escapeHTML(w.phone)}</span>
-            <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${w.verified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${w.verified ? "موثّق" : "غير موثّق"}</span>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" onclick="adminToggleWorkerVerified('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold cursor-pointer">${w.verified ? "إلغاء التوثيق" : "توثيق المهني"}</button>
-            <button type="button" onclick="adminToggleWorkerActive('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-bold cursor-pointer">${isActive ? "إيقاف" : "تفعيل"}</button>
-            <button type="button" onclick="adminDeleteWorker('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
-          </div>
-        `;
-        box.appendChild(row);
-      });
-    }
-
-    function renderErrorLogs() {
-      const el = document.getElementById("errorLogsList");
-      if (!el) return;
-      const logs = Array.isArray(state.errorLogs) ? state.errorLogs : [];
-      if (logs.length === 0) {
-        el.innerHTML = `<div class="text-slate-400 bg-slate-50 p-2.5 rounded-xl">لا توجد أخطاء مسجلة.</div>`;
-        return;
-      }
-      el.innerHTML = logs.map(item => `
-        <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2 flex items-center justify-between gap-2">
-          <span class="text-slate-700"><b>[${escapeHTML(item.context)}]</b> ${escapeHTML(item.message)}</span>
-          <span class="text-[10px] text-slate-400 shrink-0">${escapeHTML(String(item.time || "").slice(11, 19))}</span>
-        </div>
-      `).join("");
-    }
-
-    function clearErrorLogs() {
-      if (!adminUnlocked) return openAdminPinModal();
-      state.errorLogs = [];
-      saveState();
-      renderErrorLogs();
-      showToast("تم مسح السجل");
-    }
-
-    function exportBackupJSON() {
-      if (!adminUnlocked) return openAdminPinModal();
-      const payload = {
-        app: "iraq-workers",
-        version: 13,
-        exportedAt: new Date().toISOString(),
-        data: {
-          commissionRate: state.commissionRate,
-          workerWalletBalance: state.workerWalletBalance,
-          walletLedger: state.walletLedger,
-          workers: state.workers,
-          orders: state.orders
-        }
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `iraq-workers-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("تم تصدير النسخة الاحتياطية");
-    }
-
-    function importBackupJSON(event) {
-      if (!adminUnlocked) return openAdminPinModal();
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || "{}"));
-          const incoming = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
-          if (!Array.isArray(incoming.workers) || !Array.isArray(incoming.orders)) {
-            throw new Error("ملف غير صالح");
-          }
-          state = normalizeState({
-            ...state,
-            commissionRate: incoming.commissionRate,
-            workerWalletBalance: incoming.workerWalletBalance,
-            walletLedger: incoming.walletLedger,
-            workers: incoming.workers,
-            orders: incoming.orders
-          });
-          saveState();
-          renderAll();
-          showToast("تم استيراد النسخة الاحتياطية");
-        } catch (err) {
-          recordErrorLog("importBackupJSON", err);
-          showToast("تعذر استيراد الملف");
-        } finally {
-          event.target.value = "";
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function renderAdmin() {
-      if (!adminUnlocked || state.activeTab !== "admin") return;
-      const rateInput = document.getElementById("commissionRateInput");
-      if (rateInput) rateInput.value = state.commissionRate;
-
-      const totalOrders = state.orders.length;
-      const activeOrders = state.orders.filter(o => o.status === "بانتظار عامل" || o.status === "قيد التنفيذ").length;
-      const paidOrders = state.orders.filter(o => o.status === "مدفوع" || o.settled).length;
-      const disputesCount = state.orders.filter(o => o.status === "نزاع مفتوح").length;
-
-      const summaryEl = document.getElementById("adminSummary");
-      if (summaryEl) {
-        summaryEl.innerHTML = `
-          <div class="bg-slate-50 p-3 rounded-xl"><div class="text-xs text-slate-500">إجمالي الطلبات</div><div class="text-lg font-extrabold">${totalOrders}</div></div>
-          <div class="bg-amber-50 p-3 rounded-xl"><div class="text-xs text-amber-800">طلبات نشطة</div><div class="text-lg font-extrabold text-amber-900">${activeOrders}</div></div>
-          <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات مدفوعة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
-          <div class="bg-rose-50 p-3 rounded-xl"><div class="text-xs text-rose-800">نزاعات مفتوحة</div><div class="text-lg font-extrabold text-rose-900">${disputesCount}</div></div>
-        `;
-      }
-      renderAdminDisputes();
-      renderAdminOrders();
-      renderAdminWorkers();
-      renderErrorLogs();
-    }
-
-    function clearAllAppData() {
-      if (!adminUnlocked) return openAdminPinModal();
-      stopLiveLocationSharing();
-      state = getEmptyState();
-      saveState();
-      initSelectors();
-      applyPortalLayout();
-      renderAll();
-      showToast("تم مسح كافة البيانات بنجاح");
-    }
-
-    function renderAll() {
-      updateCloudStatusUI();
-      renderSavedAddresses();
-      renderCategories();
-      renderCustomerOrders();
-      renderWorkerOrders();
-      renderWorkers();
-      renderEarnings();
-      renderAdmin();
-    }
-
-    window.addEventListener("online", async () => {
-      updateNetworkBanner();
-      if (isCloudConfigured() && cloudUser) {
-        setupRealtimeSubscription();
-        await syncCloudData(false);
-        showToast("عاد الاتصال وتمت المزامنة");
-      }
-    });
-
-    window.addEventListener("offline", () => {
-      updateNetworkBanner();
-      showToast("أنت تعمل دون اتصال بالإنترنت");
-    });
-
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape") {
-        closeOrderModal();
-        closeAdminPinModal();
-        closeLiveTrackingModal();
-        closePinVerifyModal();
-        closeDisputeModal();
-        closeEscrowPayModal();
-        closeRatingModal();
-      }
-    });
-
-    initSelectors();
-    updateNetworkBanner();
-    applyPortalLayout();
-    renderAll();
-    initSupabase();
-  </script>
-</body>
-</html>
+            <button type="button" onclick="adminDeleteOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-10
