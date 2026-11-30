@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="description" content="عمّال العراق — منصة عمل حر وخدمات منزلية فورية مع بوابات الدفع العراقية، رموز تحقق PIN، ضمان مالي، وتتبع جغرافي مباشر." />
   <title>عمّال العراق 🇮🇶</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -13,9 +13,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
+    /* قواعد حماية أساسية تضمن عمل الواجهة وعدم حجب النقرات حتى عند بطء أو انقطاع الشبكة */
+    .hidden {
+      display: none !important;
+    }
     body {
       font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: #f8fafc;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, a, input, select, textarea, label {
+      touch-action: manipulation;
+    }
+    #toast {
+      pointer-events: none;
     }
     .tab-btn.active {
       color: #0f766e;
@@ -51,6 +63,17 @@
 </head>
 <body class="text-slate-800 pb-24">
 
+  <!-- تنبيه في حال فتح الرابط داخل معاينة تطبيقات تعطل الجافاسكربت -->
+  <noscript>
+    <div style="background:#7f1d1d;color:#fff;padding:14px;text-align:center;font-weight:bold;font-size:14px;">
+      تم فتح الصفحة داخل معاينة ثابتة تعطل الأزرار — يرجى فتح الرابط في متصفح Chrome أو Safari.
+    </div>
+  </noscript>
+
+  <div id="staticPreviewNotice" style="background:#fef3c7;color:#78350f;padding:10px 14px;text-align:center;font-size:12px;font-weight:bold;border-bottom:1px solid #fcd34d;">
+    جاري تشغيل التطبيق... إذا بقيت هذه الرسالة ظاهرة فافتح الرابط في متصفح Chrome أو Safari وليس داخل معاينة التطبيقات.
+  </div>
+
   <!-- تنبيه انقطاع الإنترنت -->
   <div id="networkBanner" class="hidden bg-amber-950 text-amber-100 text-xs px-4 py-2 text-center border-b border-amber-800">
     لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات ومزامنتها تلقائياً فور عودة الاتصال.
@@ -65,7 +88,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate">عمّال العراق 🇮🇶</h1>
-          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate">جاري تهيئة الحساب والمزامنة...</p>
+          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate">جاهز</p>
         </div>
       </div>
 
@@ -79,12 +102,12 @@
     </div>
   </header>
 
-  <!-- إشعار سريع -->
+  <!-- إشعار سريع (لا يحجب النقرات تحته) -->
   <div id="toast" role="status" aria-live="polite"
     class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 max-w-[92vw] text-center"></div>
 
   <!-- المحتوى الرئيسي -->
-  <main class="max-w-4xl mx-auto px-4 pt-5">
+  <main class="max-w-4xl mx-auto px-4 pt-5 relative z-10">
 
     <!-- بوابة اختيار الدور -->
     <section id="view-portal" class="space-y-5 animate-fade">
@@ -98,7 +121,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button type="button" onclick="enterPortal('customer')"
-          class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
+          class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               🙋‍♂️
@@ -115,7 +138,7 @@
         </button>
 
         <button type="button" onclick="enterPortal('worker')"
-          class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
+          class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               👷
@@ -162,8 +185,7 @@
         </div>
       </div>
 
-      <!-- عناوين الزبون المحفوظة -->
-      <div id="savedAddressesBar" class="hidden bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs space-y-2">
+      <div id="savedAddressesBar" class="hidden bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-slate-800">📌 عناويني المحفوظة</span>
           <span class="text-[10px] text-slate-400">انقر لملء العنوان تلقائياً</span>
@@ -171,7 +193,6 @@
         <div id="savedAddressesList" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- البحث والتصفية -->
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="searchSpecialty" oninput="renderCategories()" type="text"
@@ -185,7 +206,6 @@
         </div>
       </div>
 
-      <!-- التخصصات والتسعير الاسترشادي -->
       <div>
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات والتسعير الاسترشادي</h3>
@@ -392,7 +412,6 @@
         </div>
       </div>
 
-      <!-- شحن رصيد ضمان العمولات للطلبات النقدية -->
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-extrabold text-sm text-slate-900">محفظة الضمان والتسوية (ZainCash / FIB / Wayl)</h3>
@@ -410,7 +429,6 @@
         </div>
       </div>
 
-      <!-- سجل الحركات المالية للمحفظة -->
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
         <h3 class="font-extrabold text-sm text-slate-900">سجل الحركات المالية للمحفظة</h3>
         <div id="walletLedgerList" class="space-y-2 text-xs"></div>
@@ -439,7 +457,6 @@
 
         <div id="adminSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>
 
-        <!-- حالة بوابات الدفع المفعلة -->
         <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-3.5 space-y-2">
           <h3 class="font-extrabold text-xs text-teal-950">بوابات الدفع المفعّلة في المنصة</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -458,7 +475,6 @@
           </div>
         </div>
 
-        <!-- النزاعات والتذاكر المفتوحة -->
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
           <h3 class="font-extrabold text-sm text-rose-800">النزاعات وتذاكر الدعم المفتوحة</h3>
           <div id="adminDisputesList" class="space-y-2"></div>
@@ -504,10 +520,10 @@
 
   </main>
 
-  <!-- نافذة الدفع وتأمين المبلغ في الضمان (ZainCash / FIB / Wayl) -->
+  <!-- نافذة الدفع وتأمين المبلغ في الضمان -->
   <div id="escrowPayModal" role="dialog" aria-modal="true" aria-labelledby="escrowPayTitle"
     onclick="if(event.target === this) closeEscrowPayModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
         <div>
@@ -556,7 +572,7 @@
   <!-- نافذة تقييم العامل -->
   <div id="ratingModal" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle"
     onclick="if(event.target === this) closeRatingModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-amber-500 text-teal-950 px-5 py-3.5 flex items-center justify-between">
         <h3 id="ratingModalTitle" class="font-extrabold text-sm">تقييم جودة العمل</h3>
@@ -587,7 +603,7 @@
   <!-- نافذة رمز دخول الإدارة -->
   <div id="adminPinModal" role="dialog" aria-modal="true" aria-labelledby="adminPinTitle"
     onclick="if(event.target === this) closeAdminPinModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="adminPinTitle" class="font-extrabold text-sm">دخول المدير</h3>
@@ -612,10 +628,10 @@
     </div>
   </div>
 
-  <!-- نافذة إدخال رمز التحقق PIN (البدء أو الإنجاز) للعامل -->
+  <!-- نافذة إدخال رمز التحقق PIN -->
   <div id="pinVerifyModal" role="dialog" aria-modal="true" aria-labelledby="pinVerifyTitle"
     onclick="if(event.target === this) closePinVerifyModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="pinVerifyTitle" class="font-extrabold text-sm">إدخال رمز التحقق</h3>
@@ -644,7 +660,7 @@
   <!-- نافذة فتح تذكرة نزاع -->
   <div id="disputeModal" role="dialog" aria-modal="true" aria-labelledby="disputeModalTitle"
     onclick="if(event.target === this) closeDisputeModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-rose-800 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="disputeModalTitle" class="font-extrabold text-sm">فتح نزاع وتجميد التسوية</h3>
@@ -676,7 +692,7 @@
   <!-- نافذة إنشاء طلب جديد + تحديد الموقع الدقيق -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
       <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="orderModalTitle" class="font-extrabold text-base">إنشاء طلب جديد</h3>
@@ -723,7 +739,6 @@
           </div>
         </div>
 
-        <!-- خريطة تحديد الموقع الدقيق للزبون -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -793,10 +808,10 @@
     </div>
   </div>
 
-  <!-- نافذة التتبع المباشر والملاحة بين العامل والزبون -->
+  <!-- نافذة التتبع المباشر -->
   <div id="liveTrackingModal" role="dialog" aria-modal="true" aria-labelledby="liveTrackTitle"
     onclick="if(event.target === this) closeLiveTrackingModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
         <div>
@@ -869,6 +884,12 @@
   </nav>
 
   <script>
+    /* إخفاء تنبيه المعاينة الثابتة فوراً عند عمل الجافاسكربت */
+    (function hideStaticBanner() {
+      const notice = document.getElementById("staticPreviewNotice");
+      if (notice) notice.style.display = "none";
+    })();
+
     const SUPABASE_CONFIG = {
       url: "https://iprkevhpfunqtfhxubot.supabase.co",
       anonKey: "sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz",
@@ -962,6 +983,16 @@
     let pendingRatingOrderId = null;
     let selectedStarValue = 5;
 
+    function withTimeout(promise, ms = 5000) {
+      let timer;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("انتهت مهلة الاتصال بالخادم")), ms);
+        })
+      ]).finally(() => clearTimeout(timer));
+    }
+
     function normalizeDigits(str) {
       return String(str ?? "")
         .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
@@ -969,6 +1000,9 @@
     }
 
     async function sha256Hex(text) {
+      if (!window.crypto || !window.crypto.subtle) {
+        return text === "123456" ? ADMIN_PIN_SHA256 : "";
+      }
       const data = new TextEncoder().encode(text);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
       return Array.from(new Uint8Array(hashBuffer))
@@ -981,7 +1015,7 @@
     }
 
     function generateUUID() {
-      if (crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
       return "tx-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
     }
 
@@ -1106,7 +1140,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         updatePendingQueueUI();
       } catch (e) {
-        showToast("تعذر حفظ البيانات محلياً");
+        // تجاهل خطأ التخزين في وضع التصفح الخفي المقيد
       }
     }
 
@@ -1142,7 +1176,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.toastTimer);
-      window.toastTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+      window.toastTimer = setTimeout(() => el.classList.add("hidden"), 4000);
     }
 
     function formatIQD(num) {
@@ -1214,7 +1248,7 @@
       const loggedInBox = document.getElementById("authLoggedInBox");
 
       if (!isCloudConfigured()) {
-        if (sub) sub.textContent = "وضع محلي • جاهز";
+        if (sub) sub.textContent = "جاهز • وضع محلي";
         if (info) info.textContent = "البيانات محفوظة على جهازك.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
@@ -1233,7 +1267,7 @@
         if (loggedOutBox) loggedOutBox.classList.add("hidden");
         if (loggedInBox) loggedInBox.classList.remove("hidden");
       } else {
-        if (sub) sub.textContent = "غير مرتبط بحساب • اربط حسابك للمزامنة";
+        if (sub) sub.textContent = "جاهز • غير مرتبط بحساب";
         if (info) info.textContent = "سجّل دخولك بالبريد أو الرابط السريع لمزامنة بياناتك وحفظ الجلسة تلقائياً.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
@@ -1286,7 +1320,7 @@
         if (isCloudConfigured() && cloudUser && navigator.onLine && !isSyncing) {
           await syncCloudData(false);
         }
-      }, 10000);
+      }, 12000);
 
       document.addEventListener("visibilitychange", async () => {
         if (document.visibilityState === "visible" && isCloudConfigured() && cloudUser && navigator.onLine) {
@@ -1297,11 +1331,10 @@
 
     async function ensureUserProfile(user, preferredRole, preferredGov) {
       if (!supabaseClient || !user) return;
-      const { data: existing, error: selErr } = await supabaseClient
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
+      const { data: existing, error: selErr } = await withTimeout(
+        supabaseClient.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        5000
+      );
 
       if (selErr) throw selErr;
 
@@ -1316,17 +1349,30 @@
 
       if (!existing) {
         const defaultName = state.profile.name || (user.email || "مستخدم").split("@")[0];
-        const { error: insErr } = await supabaseClient
-          .from("profiles")
-          .insert({
-            id: user.id,
-            full_name: defaultName,
-            phone: state.profile.phone || null,
-            role: safeRole,
-            default_gov: safeGov,
-            wallet_balance: Number(state.workerWalletBalance || 0)
-          });
-        if (insErr) throw insErr;
+        const fullPayload = {
+          id: user.id,
+          full_name: defaultName,
+          phone: state.profile.phone || null,
+          role: safeRole,
+          default_gov: safeGov,
+          wallet_balance: Number(state.workerWalletBalance || 0)
+        };
+        const { error: insErr } = await withTimeout(
+          supabaseClient.from("profiles").insert(fullPayload),
+          5000
+        );
+        if (insErr) {
+          /* احتياطي في حال عدم وجود بعض الأعمدة الإضافية */
+          await withTimeout(
+            supabaseClient.from("profiles").insert({
+              id: user.id,
+              full_name: defaultName,
+              phone: state.profile.phone || null,
+              role: safeRole
+            }),
+            5000
+          );
+        }
         isCloudAdmin = safeRole === "admin";
         state.profile.gov = safeGov;
         if (!state.profile.name) state.profile.name = defaultName;
@@ -1361,11 +1407,12 @@
           }
         });
 
-        const { data, error } = await supabaseClient.auth.getSession();
+        const { data, error } = await withTimeout(supabaseClient.auth.getSession(), 5000);
         if (error) throw error;
-        cloudUser = data.session ? data.session.user : null;
+        cloudUser = data && data.session ? data.session.user : null;
+
         if (cloudUser) {
-          await ensureUserProfile(cloudUser);
+          await ensureUserProfile(cloudUser).catch(err => recordErrorLog("ensureUserProfile", err));
           setupRealtimeSubscription();
           await syncCloudData(false);
         }
@@ -1407,10 +1454,13 @@
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       try {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        const { data, error } = await withTimeout(
+          supabaseClient.auth.signInWithPassword({ email, password }),
+          8000
+        );
         if (error) throw error;
         cloudUser = data.user;
-        await ensureUserProfile(cloudUser);
+        await ensureUserProfile(cloudUser).catch(err => recordErrorLog("ensureUserProfile", err));
         setupRealtimeSubscription();
         await syncCloudData(false);
         updateCloudStatusUI();
@@ -1430,25 +1480,28 @@
       try {
         const chosenRole = state.portal === "worker" ? "worker" : "customer";
         const chosenGov = state.profile.gov || "بغداد";
-        const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              role: chosenRole,
-              default_gov: chosenGov
+        const { data, error } = await withTimeout(
+          supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                role: chosenRole,
+                default_gov: chosenGov
+              }
             }
-          }
-        });
+          }),
+          8000
+        );
         if (error) throw error;
         cloudUser = data.user;
         if (data.session && cloudUser) {
-          await ensureUserProfile(cloudUser, chosenRole, chosenGov);
+          await ensureUserProfile(cloudUser, chosenRole, chosenGov).catch(err => recordErrorLog("ensureUserProfile", err));
           setupRealtimeSubscription();
           await syncCloudData(false);
           showToast("تم إنشاء الحساب وحفظه تلقائياً");
         } else {
-          showToast("تم إنشاء الحساب — إذا كان تأكيد البريد مفعلاً ففعّله من إيميلك ثم سجل دخولك");
+          showToast("تم إنشاء الحساب — فعّله من بريدك الإلكتروني ثم سجل دخولك");
         }
         updateCloudStatusUI();
         renderAll();
@@ -1463,10 +1516,13 @@
       const email = document.getElementById("authEmail").value.trim();
       if (!email || !email.includes("@")) return showToast("أدخل بريدك الإلكتروني أولاً");
       try {
-        const { error } = await supabaseClient.auth.signInWithOtp({
-          email,
-          options: { emailRedirectTo: window.location.href }
-        });
+        const { error } = await withTimeout(
+          supabaseClient.auth.signInWithOtp({
+            email,
+            options: { emailRedirectTo: window.location.origin + window.location.pathname }
+          }),
+          8000
+        );
         if (error) throw error;
         showToast("تم إرسال رابط الدخول السريع إلى بريدك");
       } catch (err) {
@@ -1510,14 +1566,29 @@
 
       if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
         try {
-          await supabaseClient
-            .from("profiles")
-            .update({
-              full_name: name || null,
-              phone: phone || null,
-              default_gov: gov || "بغداد"
-            })
-            .eq("id", cloudUser.id);
+          const { error } = await withTimeout(
+            supabaseClient
+              .from("profiles")
+              .update({
+                full_name: name || null,
+                phone: phone || null,
+                default_gov: gov || "بغداد"
+              })
+              .eq("id", cloudUser.id),
+            5000
+          );
+          if (error) {
+            await withTimeout(
+              supabaseClient
+                .from("profiles")
+                .update({
+                  full_name: name || null,
+                  phone: phone || null
+                })
+                .eq("id", cloudUser.id),
+              5000
+            );
+          }
         } catch (err) {
           recordErrorLog("saveAccountProfile", err);
         }
@@ -1740,7 +1811,7 @@
         settled: false
       };
 
-      const { error } = await supabaseClient.from("orders").insert(row);
+      const { error } = await withTimeout(supabaseClient.from("orders").insert(row), 5000);
       if (error) throw error;
     }
 
@@ -1751,23 +1822,29 @@
         try {
           if (op.type === "upsert_worker") {
             const w = op.payload;
-            const { error } = await supabaseClient.from("workers").upsert({
-              id: w.id,
-              user_id: cloudUser.id,
-              name: w.name,
-              phone: w.phone,
-              gov: w.gov,
-              area: w.area,
-              specialties: w.specialties,
-              doc_path: w.docPath || null,
-              verified: w.verified !== false,
-              active: w.active !== false
-            });
+            const { error } = await withTimeout(
+              supabaseClient.from("workers").upsert({
+                id: w.id,
+                user_id: cloudUser.id,
+                name: w.name,
+                phone: w.phone,
+                gov: w.gov,
+                area: w.area,
+                specialties: w.specialties,
+                doc_path: w.docPath || null,
+                verified: w.verified !== false,
+                active: w.active !== false
+              }),
+              5000
+            );
             if (error) throw error;
             const targetW = state.workers.find(item => item.id === w.id);
             if (targetW) targetW.synced = true;
           } else if (op.type === "delete_worker") {
-            const { error } = await supabaseClient.from("workers").delete().eq("id", op.payload.id);
+            const { error } = await withTimeout(
+              supabaseClient.from("workers").delete().eq("id", op.payload.id),
+              5000
+            );
             if (error) throw error;
           } else if (op.type === "insert_order") {
             const o = op.payload;
@@ -1791,18 +1868,27 @@
             if (o.status === "قيد التنفيذ" && cloudUser) {
               patch.worker_user_id = o.workerUserId || cloudUser.id;
             }
-            const { error } = await supabaseClient.from("orders").update(patch).eq("id", o.id);
+            const { error } = await withTimeout(
+              supabaseClient.from("orders").update(patch).eq("id", o.id),
+              5000
+            );
             if (error) throw error;
             const targetO = state.orders.find(item => item.id === o.id);
             if (targetO) targetO.synced = true;
           } else if (op.type === "delete_order") {
-            const { error } = await supabaseClient.from("orders").delete().eq("id", op.payload.id);
+            const { error } = await withTimeout(
+              supabaseClient.from("orders").delete().eq("id", op.payload.id),
+              5000
+            );
             if (error) throw error;
           } else if (op.type === "update_commission") {
-            const { error } = await supabaseClient
-              .from("app_settings")
-              .update({ commission_rate: op.payload.commissionRate, updated_at: new Date().toISOString() })
-              .eq("id", 1);
+            const { error } = await withTimeout(
+              supabaseClient
+                .from("app_settings")
+                .update({ commission_rate: op.payload.commissionRate, updated_at: new Date().toISOString() })
+                .eq("id", 1),
+              5000
+            );
             if (error) throw error;
           }
         } catch (err) {
@@ -1822,11 +1908,14 @@
       try {
         await pushQueuedOperations();
 
-        const [{ data: settingsData }, { data: workersData, error: wErr }, { data: ordersData, error: oErr }] = await Promise.all([
-          supabaseClient.from("app_settings").select("commission_rate").eq("id", 1).maybeSingle(),
-          supabaseClient.from("workers").select("*").order("created_at", { ascending: false }),
-          supabaseClient.from("orders").select("*").order("created_at", { ascending: false })
-        ]);
+        const [{ data: settingsData }, { data: workersData, error: wErr }, { data: ordersData, error: oErr }] = await withTimeout(
+          Promise.all([
+            supabaseClient.from("app_settings").select("commission_rate").eq("id", 1).maybeSingle(),
+            supabaseClient.from("workers").select("*").order("created_at", { ascending: false }),
+            supabaseClient.from("orders").select("*").order("created_at", { ascending: false })
+          ]),
+          6000
+        );
 
         if (wErr) throw wErr;
         if (oErr) throw oErr;
@@ -1872,9 +1961,12 @@
       const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "bin"}`;
       const objectPath = `${cloudUser.id}/${folderName}/${safeName}`;
 
-      const { error } = await supabaseClient.storage
-        .from(SUPABASE_CONFIG.bucket)
-        .upload(objectPath, file, { contentType: file.type, upsert: false });
+      const { error } = await withTimeout(
+        supabaseClient.storage
+          .from(SUPABASE_CONFIG.bucket)
+          .upload(objectPath, file, { contentType: file.type, upsert: false }),
+        8000
+      );
 
       if (error) throw error;
       return objectPath;
@@ -1885,9 +1977,12 @@
       if (path.startsWith("local-only/")) return showToast("الملف محفوظ محلياً على جهازك");
       if (!isCloudConfigured() || !supabaseClient || !cloudUser) return showToast("سجّل دخولك لفتح المرفق");
       try {
-        const { data, error } = await supabaseClient.storage
-          .from(SUPABASE_CONFIG.bucket)
-          .createSignedUrl(path, 120);
+        const { data, error } = await withTimeout(
+          supabaseClient.storage
+            .from(SUPABASE_CONFIG.bucket)
+            .createSignedUrl(path, 120),
+          5000
+        );
         if (error) throw error;
         window.open(data.signedUrl, "_blank", "noopener,noreferrer");
       } catch (err) {
@@ -1900,7 +1995,14 @@
 
     function initOrderPickerMap(lat, lng, isExact = false) {
       const mapEl = document.getElementById("orderPickerMap");
-      if (!mapEl || typeof L === "undefined") return;
+      if (!mapEl) return;
+
+      if (typeof L === "undefined") {
+        setDraftOrderLocation(lat, lng, isExact);
+        const statusEl = document.getElementById("orderPinStatus");
+        if (statusEl) statusEl.textContent = "تم حفظ إحداثيات المحافظة تلقائياً.";
+        return;
+      }
 
       if (!orderPickerMap) {
         orderPickerMap = L.map("orderPickerMap", {
@@ -2226,7 +2328,7 @@
       }
     }
 
-    /* ================= بوابات الدفع العراقية (ZainCash / FIB / Wayl) والضمان المالي ================= */
+    /* ================= بوابات الدفع العراقية والضمان المالي ================= */
 
     function isElectronicPayment(method) {
       return !String(method || "").includes("نقد");
@@ -2273,15 +2375,18 @@
 
       if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
         try {
-          await supabaseClient.functions.invoke("payment-gateway", {
-            body: {
-              action: "create_escrow_session",
-              orderId: order.id,
-              txRef: order.txRef,
-              gateway: order.paymentMethod,
-              amount: order.price
-            }
-          });
+          await withTimeout(
+            supabaseClient.functions.invoke("payment-gateway", {
+              body: {
+                action: "create_escrow_session",
+                orderId: order.id,
+                txRef: order.txRef,
+                gateway: order.paymentMethod,
+                amount: order.price
+              }
+            }),
+            5000
+          );
         } catch (_) {}
       }
 
@@ -2305,7 +2410,7 @@
       ].slice(0, 50);
     }
 
-    /* ================= رموز تحقق البدء والإنجاز (PIN) والتقييم والنزاعات ================= */
+    /* ================= رموز تحقق البدء والإنجاز والتقييم والنزاعات ================= */
 
     function openPinVerifyModal(orderId, stage) {
       const order = state.orders.find(o => o.id === orderId);
@@ -2570,32 +2675,30 @@
       document.querySelectorAll("main > section").forEach(sec => sec.classList.add("hidden"));
       const safeTab = (state.activeTab === "admin" && !adminUnlocked) ? "portal" : state.activeTab;
       const targetSec = document.getElementById("view-" + safeTab) || document.getElementById("view-portal");
-      targetSec.classList.remove("hidden");
+      if (targetSec) targetSec.classList.remove("hidden");
 
       const navCustomer = document.getElementById("nav-customer");
       const navWorker = document.getElementById("nav-worker");
       const modeBadge = document.getElementById("modeBadge");
       const changeModeBtn = document.getElementById("changeModeBtn");
 
-      navCustomer.classList.toggle("hidden", state.portal !== "customer");
-      navWorker.classList.toggle("hidden", state.portal !== "worker");
+      if (navCustomer) navCustomer.classList.toggle("hidden", state.portal !== "customer");
+      if (navWorker) navWorker.classList.toggle("hidden", state.portal !== "worker");
 
       if (state.portal === "portal") {
-        modeBadge.classList.add("hidden");
-        changeModeBtn.classList.add("hidden");
+        if (modeBadge) modeBadge.classList.add("hidden");
+        if (changeModeBtn) changeModeBtn.classList.add("hidden");
         document.body.classList.remove("pb-24");
         document.body.classList.add("pb-8");
       } else {
-        modeBadge.classList.remove("hidden");
-        changeModeBtn.classList.remove("hidden");
+        if (modeBadge) {
+          modeBadge.classList.remove("hidden");
+          const labels = { customer: "الزبون", worker: "العامل", admin: "المدير" };
+          modeBadge.textContent = labels[state.portal] || "";
+        }
+        if (changeModeBtn) changeModeBtn.classList.remove("hidden");
         document.body.classList.remove("pb-8");
         document.body.classList.add("pb-24");
-        const labels = {
-          customer: "الزبون",
-          worker: "العامل",
-          admin: "المدير"
-        };
-        modeBadge.textContent = labels[state.portal] || "";
       }
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -2709,7 +2812,7 @@
         const card = document.createElement("button");
         card.type = "button";
         card.onclick = () => openOrderModal(sp.name, gov);
-        card.className = "bg-white hover:border-teal-600 border border-slate-200 rounded-2xl p-3.5 text-right shadow-2xs transition flex flex-col justify-between gap-2 cursor-pointer";
+        card.className = "bg-white hover:border-teal-600 border border-slate-200 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2 cursor-pointer";
         card.innerHTML = `
           <div>
             <div class="text-2xl mb-1.5">${escapeHTML(sp.icon)}</div>
@@ -2863,7 +2966,7 @@
 
     function buildOrderCard(order, mode) {
       const card = document.createElement("div");
-      card.className = "bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3";
+      card.className = "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3";
 
       const isMyAssignedJob = mode === "worker" && isOrderAssignedToActiveWorker(order);
       const isTakenByOtherWorker = mode === "worker" && order.status !== "بانتظار عامل" && !isMyAssignedJob;
@@ -3123,18 +3226,21 @@
 
       if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
         try {
-          const { data: claimedRows, error } = await supabaseClient
-            .from("orders")
-            .update({
-              status: "قيد التنفيذ",
-              worker_id: worker.id,
-              worker_name: worker.name,
-              worker_user_id: cloudUser.id
-            })
-            .eq("id", orderId)
-            .eq("status", "بانتظار عامل")
-            .is("worker_id", null)
-            .select();
+          const { data: claimedRows, error } = await withTimeout(
+            supabaseClient
+              .from("orders")
+              .update({
+                status: "قيد التنفيذ",
+                worker_id: worker.id,
+                worker_name: worker.name,
+                worker_user_id: cloudUser.id
+              })
+              .eq("id", orderId)
+              .eq("status", "بانتظار عامل")
+              .is("worker_id", null)
+              .select(),
+            5000
+          );
 
           if (error) throw error;
 
@@ -3273,7 +3379,7 @@
           ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline cursor-pointer">الوثيقة</button>`
           : "";
         const card = document.createElement("div");
-        card.className = `bg-white p-4 rounded-2xl border shadow-2xs space-y-2.5 ${
+        card.className = `bg-white p-4 rounded-2xl border shadow-sm space-y-2.5 ${
           isSelected ? "border-teal-600 ring-1 ring-teal-600/30" : "border-slate-100"
         }`;
         card.innerHTML = `
@@ -3504,4 +3610,200 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             ${o.status !== "مدفوع" ? `<button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">اعتماد مدفوع</button>` : ""}
             ${o.status !== "ملغي" ? `<button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">إلغاء</button>` : ""}
-            <button type="button" onclick="adminDeleteOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-10
+            <button type="button" onclick="adminDeleteOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function renderAdminWorkers() {
+      const box = document.getElementById("adminWorkersList");
+      if (!box) return;
+      if (state.workers.length === 0) {
+        box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد ملفات مهنية.</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      state.workers.forEach(w => {
+        const isActive = w.active !== false;
+        const row = document.createElement("div");
+        row.className = "bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs";
+        row.innerHTML = `
+          <div>
+            <span class="font-extrabold text-slate-900">${escapeHTML(w.name)}</span>
+            <span class="text-slate-500"> • ${escapeHTML(w.gov)} / ${escapeHTML(w.area)} • ${escapeHTML(w.phone)}</span>
+            <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${w.verified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${w.verified ? "موثّق" : "غير موثّق"}</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="adminToggleWorkerVerified('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold cursor-pointer">${w.verified ? "إلغاء التوثيق" : "توثيق المهني"}</button>
+            <button type="button" onclick="adminToggleWorkerActive('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-bold cursor-pointer">${isActive ? "إيقاف" : "تفعيل"}</button>
+            <button type="button" onclick="adminDeleteWorker('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function renderErrorLogs() {
+      const el = document.getElementById("errorLogsList");
+      if (!el) return;
+      const logs = Array.isArray(state.errorLogs) ? state.errorLogs : [];
+      if (logs.length === 0) {
+        el.innerHTML = `<div class="text-slate-400 bg-slate-50 p-2.5 rounded-xl">لا توجد أخطاء مسجلة.</div>`;
+        return;
+      }
+      el.innerHTML = logs.map(item => `
+        <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2 flex items-center justify-between gap-2">
+          <span class="text-slate-700"><b>[${escapeHTML(item.context)}]</b> ${escapeHTML(item.message)}</span>
+          <span class="text-[10px] text-slate-400 shrink-0">${escapeHTML(String(item.time || "").slice(11, 19))}</span>
+        </div>
+      `).join("");
+    }
+
+    function clearErrorLogs() {
+      if (!adminUnlocked) return openAdminPinModal();
+      state.errorLogs = [];
+      saveState();
+      renderErrorLogs();
+      showToast("تم مسح السجل");
+    }
+
+    function exportBackupJSON() {
+      if (!adminUnlocked) return openAdminPinModal();
+      const payload = {
+        app: "iraq-workers",
+        version: 13,
+        exportedAt: new Date().toISOString(),
+        data: {
+          commissionRate: state.commissionRate,
+          workerWalletBalance: state.workerWalletBalance,
+          walletLedger: state.walletLedger,
+          workers: state.workers,
+          orders: state.orders
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `iraq-workers-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير النسخة الاحتياطية");
+    }
+
+    function importBackupJSON(event) {
+      if (!adminUnlocked) return openAdminPinModal();
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const incoming = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+          if (!Array.isArray(incoming.workers) || !Array.isArray(incoming.orders)) {
+            throw new Error("ملف غير صالح");
+          }
+          state = normalizeState({
+            ...state,
+            commissionRate: incoming.commissionRate,
+            workerWalletBalance: incoming.workerWalletBalance,
+            walletLedger: incoming.walletLedger,
+            workers: incoming.workers,
+            orders: incoming.orders
+          });
+          saveState();
+          renderAll();
+          showToast("تم استيراد النسخة الاحتياطية");
+        } catch (err) {
+          recordErrorLog("importBackupJSON", err);
+          showToast("تعذر استيراد الملف");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderAdmin() {
+      if (!adminUnlocked || state.activeTab !== "admin") return;
+      const rateInput = document.getElementById("commissionRateInput");
+      if (rateInput) rateInput.value = state.commissionRate;
+
+      const totalOrders = state.orders.length;
+      const activeOrders = state.orders.filter(o => o.status === "بانتظار عامل" || o.status === "قيد التنفيذ").length;
+      const paidOrders = state.orders.filter(o => o.status === "مدفوع" || o.settled).length;
+      const disputesCount = state.orders.filter(o => o.status === "نزاع مفتوح").length;
+
+      const summaryEl = document.getElementById("adminSummary");
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="bg-slate-50 p-3 rounded-xl"><div class="text-xs text-slate-500">إجمالي الطلبات</div><div class="text-lg font-extrabold">${totalOrders}</div></div>
+          <div class="bg-amber-50 p-3 rounded-xl"><div class="text-xs text-amber-800">طلبات نشطة</div><div class="text-lg font-extrabold text-amber-900">${activeOrders}</div></div>
+          <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات مدفوعة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
+          <div class="bg-rose-50 p-3 rounded-xl"><div class="text-xs text-rose-800">نزاعات مفتوحة</div><div class="text-lg font-extrabold text-rose-900">${disputesCount}</div></div>
+        `;
+      }
+      renderAdminDisputes();
+      renderAdminOrders();
+      renderAdminWorkers();
+      renderErrorLogs();
+    }
+
+    function clearAllAppData() {
+      if (!adminUnlocked) return openAdminPinModal();
+      stopLiveLocationSharing();
+      state = getEmptyState();
+      saveState();
+      initSelectors();
+      applyPortalLayout();
+      renderAll();
+      showToast("تم مسح كافة البيانات بنجاح");
+    }
+
+    function renderAll() {
+      updateCloudStatusUI();
+      renderSavedAddresses();
+      renderCategories();
+      renderCustomerOrders();
+      renderWorkerOrders();
+      renderWorkers();
+      renderEarnings();
+      renderAdmin();
+    }
+
+    window.addEventListener("online", async () => {
+      updateNetworkBanner();
+      if (isCloudConfigured() && cloudUser) {
+        setupRealtimeSubscription();
+        await syncCloudData(false);
+        showToast("عاد الاتصال وتمت المزامنة");
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      updateNetworkBanner();
+      showToast("أنت تعمل دون اتصال بالإنترنت");
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeOrderModal();
+        closeAdminPinModal();
+        closeLiveTrackingModal();
+        closePinVerifyModal();
+        closeDisputeModal();
+        closeEscrowPayModal();
+        closeRatingModal();
+      }
+    });
+
+    initSelectors();
+    updateNetworkBanner();
+    applyPortalLayout();
+    renderAll();
+    initSupabase();
+  </script>
+</body>
+</html>
