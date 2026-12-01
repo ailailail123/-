@@ -994,15 +994,18 @@
       },
 
       headers(extra = {}, useUserToken = true) {
-        const token = (useUserToken && this.session && this.session.access_token)
-          ? this.session.access_token
-          : SUPABASE_CONFIG.anonKey;
-        return {
+        const hasUserJwt = useUserToken && this.session && this.session.access_token;
+        const base = {
           apikey: SUPABASE_CONFIG.anonKey,
-          Authorization: "Bearer " + token,
           "Content-Type": "application/json",
           ...extra
         };
+        if (hasUserJwt) {
+          base.Authorization = "Bearer " + this.session.access_token;
+        } else if (SUPABASE_CONFIG.anonKey.startsWith("eyJ")) {
+          base.Authorization = "Bearer " + SUPABASE_CONFIG.anonKey;
+        }
+        return base;
       },
 
       async request(path, options = {}, timeoutMs = 8000) {
@@ -1190,15 +1193,19 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 12000);
         try {
-          const token = (this.session && this.session.access_token) || SUPABASE_CONFIG.anonKey;
+          const headers = {
+            apikey: SUPABASE_CONFIG.anonKey,
+            "Content-Type": file.type,
+            "x-upsert": "false"
+          };
+          if (this.session && this.session.access_token) {
+            headers.Authorization = "Bearer " + this.session.access_token;
+          } else if (SUPABASE_CONFIG.anonKey.startsWith("eyJ")) {
+            headers.Authorization = "Bearer " + SUPABASE_CONFIG.anonKey;
+          }
           const res = await fetch(`${SUPABASE_CONFIG.url}/storage/v1/object/${bucket}/${objectPath}`, {
             method: "POST",
-            headers: {
-              apikey: SUPABASE_CONFIG.anonKey,
-              Authorization: "Bearer " + token,
-              "Content-Type": file.type,
-              "x-upsert": "false"
-            },
+            headers,
             body: file,
             signal: controller.signal
           });
@@ -1768,7 +1775,6 @@
         if (sess && sess.user) {
           cloudUser = sess.user;
         } else {
-          /* محاولة إنشاء جلسة زائر تلقائية حتى تعمل السحابة فوراً دون تسجيل يدوي */
           const guestSess = await CloudEngine.signInAnonymously().catch(() => null);
           if (guestSess && guestSess.user) {
             cloudUser = guestSess.user;
