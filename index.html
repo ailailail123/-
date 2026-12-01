@@ -3,32 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="description" content="عمّال العراق — منصة عمل حر وخدمات منزلية فورية مع بوابات الدفع العراقية، رموز تحقق PIN، ضمان مالي، وتتبع جغرافي مباشر." />
   <title>عمّال العراق 🇮🇶</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* قواعد حماية أساسية تضمن عمل الواجهة وعدم حجب النقرات حتى عند بطء أو انقطاع الشبكة */
-    .hidden {
-      display: none !important;
-    }
+    /* قواعد أساسية تضمن عمل الواجهة واستجابة الأزرار فوراً حتى قبل تحميل Tailwind */
+    *, *::before, *::after { box-sizing: border-box; }
+    .hidden { display: none !important; }
     body {
       font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: #f8fafc;
+      color: #1e293b;
       margin: 0;
       -webkit-tap-highlight-color: transparent;
     }
     button, a, input, select, textarea, label {
       touch-action: manipulation;
+      font-family: inherit;
     }
-    #toast {
-      pointer-events: none;
-    }
+    button { cursor: pointer; }
+    #toast { pointer-events: none; }
     .tab-btn.active {
       color: #0f766e;
       font-weight: 800;
@@ -45,12 +44,14 @@
       width: 100%;
       border-radius: 0.9rem;
       z-index: 10;
+      background: #e2e8f0;
     }
     #liveTrackingMap {
       height: 300px;
       width: 100%;
       border-radius: 1rem;
       z-index: 10;
+      background: #e2e8f0;
     }
     @keyframes gentleFade {
       from { opacity: 0; transform: translateY(4px); }
@@ -60,18 +61,13 @@
       animation: gentleFade 0.2s ease-out;
     }
   </style>
+  <script src="https://cdn.tailwindcss.com" defer></script>
 </head>
 <body class="text-slate-800 pb-24">
 
-  <!-- تنبيه في حال فتح الرابط داخل معاينة تطبيقات تعطل الجافاسكربت -->
-  <noscript>
-    <div style="background:#7f1d1d;color:#fff;padding:14px;text-align:center;font-weight:bold;font-size:14px;">
-      تم فتح الصفحة داخل معاينة ثابتة تعطل الأزرار — يرجى فتح الرابط في متصفح Chrome أو Safari.
-    </div>
-  </noscript>
-
-  <div id="staticPreviewNotice" style="background:#fef3c7;color:#78350f;padding:10px 14px;text-align:center;font-size:12px;font-weight:bold;border-bottom:1px solid #fcd34d;">
-    جاري تشغيل التطبيق... إذا بقيت هذه الرسالة ظاهرة فافتح الرابط في متصفح Chrome أو Safari وليس داخل معاينة التطبيقات.
+  <!-- تنبيه يختفي تلقائياً خلال جزء من الثانية عند عمل الجافاسكربت -->
+  <div id="staticPreviewNotice" style="background:#fef3c7;color:#78350f;padding:12px 14px;text-align:center;font-size:13px;font-weight:bold;border-bottom:2px solid #f59e0b;">
+    ⚠️ إذا بقيت هذه الرسالة ظاهرة فهذا يعني أن التطبيق الذي فتحت منه الملف يمنع تشغيل الأزرار — اضغط خيارات المشاركة واختر «فتح في المتصفح» (Chrome أو Safari).
   </div>
 
   <!-- تنبيه انقطاع الإنترنت -->
@@ -80,87 +76,93 @@
   </div>
 
   <!-- الشريط العلوي -->
-  <header class="bg-teal-800 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+  <header class="bg-teal-800 text-white sticky top-0 z-30 shadow-md" style="background:#115e59;color:#fff;padding:12px 16px;">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-amber-400 text-teal-950 flex items-center justify-center font-extrabold text-lg shadow shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-teal-950 flex items-center justify-center font-extrabold text-lg shadow shrink-0" style="background:#fbbf24;color:#042f2e;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;">
           ع
         </div>
         <div class="min-w-0">
-          <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate">عمّال العراق 🇮🇶</h1>
-          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate">جاهز</p>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate" style="margin:0;font-size:17px;">عمّال العراق 🇮🇶</h1>
+          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate" style="margin:2px 0 0;font-size:11px;color:#99f6e4;">جاهز</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
         <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold"></span>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
-          class="hidden text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+          class="hidden text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg transition">
           تبديل الدور
         </button>
       </div>
     </div>
   </header>
 
-  <!-- إشعار سريع (لا يحجب النقرات تحته) -->
+  <!-- إشعار سريع -->
   <div id="toast" role="status" aria-live="polite"
     class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 max-w-[92vw] text-center"></div>
 
   <!-- المحتوى الرئيسي -->
-  <main class="max-w-4xl mx-auto px-4 pt-5 relative z-10">
+  <main class="max-w-4xl mx-auto px-4 pt-5 relative z-10" style="max-width:896px;margin:0 auto;padding:20px 16px;">
 
     <!-- بوابة اختيار الدور -->
     <section id="view-portal" class="space-y-5 animate-fade">
-      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md">
+      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md" style="background:#134e4a;color:#fff;border-radius:24px;padding:24px;margin-bottom:16px;">
         <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full mb-2">ZainCash • FIB • Wayl • رموز PIN • تتبع مباشر</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold">منصة عمّال العراق</h2>
-        <p class="text-xs sm:text-sm text-teal-100 mt-1.5 max-w-2xl">
+        <h2 class="text-2xl sm:text-3xl font-extrabold" style="margin:8px 0;">منصة عمّال العراق</h2>
+        <p class="text-xs sm:text-sm text-teal-100 mt-1.5 max-w-2xl" style="margin:0;line-height:1.6;">
           منصة عمل حر وخدمات منزلية متكاملة: دفع إلكتروني عبر جميع البوابات العراقية أو نقداً، رموز تحقق للبدء والإنجاز، وتتبع مباشر على الخريطة.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" style="display:grid;gap:16px;margin-bottom:16px;">
         <button type="button" onclick="enterPortal('customer')"
-          class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
+          style="background:#fff;border:2px solid #e2e8f0;border-radius:24px;padding:24px;text-align:right;width:100%;"
+          class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               🙋‍♂️
             </div>
-            <h3 class="text-xl font-extrabold text-slate-900">دخول الزبون</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <h3 class="text-xl font-extrabold text-slate-900" style="margin:8px 0;">دخول الزبون</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" style="margin:0 0 14px;">
               اطلب مهنياً بموقعك الدقيق، ادفع عبر زين كاش أو FIB أو Wayl أو نقداً، واستخدم رمزي البدء والإنجاز لضمان حقك.
             </p>
           </div>
-          <div class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
+          <div style="background:#0f766e;color:#fff;padding:12px 16px;border-radius:16px;font-weight:700;display:flex;justify-content:space-between;"
+            class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
             <span>الانتقال لواجهة الزبون</span>
             <span>←</span>
           </div>
         </button>
 
         <button type="button" onclick="enterPortal('worker')"
-          class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5 cursor-pointer">
+          style="background:#fff;border:2px solid #e2e8f0;border-radius:24px;padding:24px;text-align:right;width:100%;"
+          class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               👷
             </div>
-            <h3 class="text-xl font-extrabold text-slate-900">دخول العامل</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <h3 class="text-xl font-extrabold text-slate-900" style="margin:8px 0;">دخول العامل</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" style="margin:0 0 14px;">
               استقبل الطلبات الأقرب إليك جغرافياً، احجز الطلب حصرياً، شارك موقعك المباشر، وأدر محفظتك وسجل أرباحك.
             </p>
           </div>
-          <div class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
+          <div style="background:#fbbf24;color:#042f2e;padding:12px 16px;border-radius:16px;font-weight:800;display:flex;justify-content:space-between;"
+            class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
             <span>الانتقال لواجهة العامل</span>
             <span>←</span>
           </div>
         </button>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div style="background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;"
+        class="bg-white rounded-2xl border border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="text-xs text-slate-500">
           إدارة النظام، البوابات المالية، العمولات، والنزاعات.
         </div>
         <button type="button" onclick="openAdminPinModal()"
-          class="text-xs font-bold text-slate-700 hover:text-teal-800 bg-slate-100 hover:bg-teal-50 px-3.5 py-2 rounded-xl transition cursor-pointer">
+          style="background:#f1f5f9;color:#334155;padding:8px 14px;border-radius:12px;border:none;font-weight:700;"
+          class="text-xs font-bold text-slate-700 hover:text-teal-800 bg-slate-100 hover:bg-teal-50 px-3.5 py-2 rounded-xl transition">
           لوحة الإدارة 🔒
         </button>
       </div>
@@ -179,7 +181,7 @@
             </p>
           </div>
           <button type="button" onclick="openOrderModal()"
-            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-xl shadow shrink-0 transition cursor-pointer">
+            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-xl shadow shrink-0 transition">
             + طلب جديد
           </button>
         </div>
@@ -222,7 +224,7 @@
           <p id="customerOrdersSubtitle" class="text-xs text-slate-500">متابعة الطلبات، الدفع، رموز التحقق، وتتبع العامل</p>
         </div>
         <button type="button" onclick="openOrderModal()"
-          class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+          class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition">
           + طلب جديد
         </button>
       </div>
@@ -251,11 +253,11 @@
               class="px-3.5 py-2 text-sm rounded-xl border border-slate-200" />
             <div class="flex gap-2">
               <button type="button" onclick="signInCloud()"
-                class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
+                class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2 rounded-xl">
                 دخول
               </button>
               <button type="button" onclick="signUpCloud()"
-                class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
+                class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2 rounded-xl">
                 إنشاء حساب
               </button>
             </div>
@@ -264,7 +266,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
             <span class="text-xs text-slate-600">دخول فوري بدون كلمة مرور عبر رابط يُرسل لبريدك:</span>
             <button type="button" onclick="sendMagicLinkCloud()"
-              class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition cursor-pointer">
+              class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">
               ✉️ رابط دخول سريع
             </button>
           </div>
@@ -273,7 +275,7 @@
         <div id="authLoggedInBox" class="hidden flex items-center justify-between gap-2">
           <span class="text-xs text-emerald-700 font-bold">الحساب مرتبط والمزامنة التلقائية مفعّلة.</span>
           <button type="button" onclick="signOutCloud()"
-            class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+            class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">
             خروج
           </button>
         </div>
@@ -299,7 +301,7 @@
         </div>
         <div class="flex justify-end">
           <button type="submit"
-            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-4 py-2 rounded-xl">
             حفظ وربط البيانات
           </button>
         </div>
@@ -317,11 +319,11 @@
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
           <button type="button" onclick="refreshWorkerProximity()"
-            class="bg-white/90 hover:bg-white text-teal-950 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+            class="bg-white/90 hover:bg-white text-teal-950 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition">
             📍 ترتيب بالأقرب
           </button>
           <button type="button" id="liveShareToggleBtn" onclick="toggleLiveLocationSharing()"
-            class="bg-teal-900 hover:bg-teal-800 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+            class="bg-teal-900 hover:bg-teal-800 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition">
             📡 بث موقعي المباشر
           </button>
         </div>
@@ -376,7 +378,7 @@
           <div>
             <label for="wDocFile" class="block text-xs font-bold mb-1">البطاقة الوطنية أو وثيقة مهنية (موصى به للتوثيق — حتى 5MB)</label>
             <input id="wDocFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
-              class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold cursor-pointer" />
+              class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
           </div>
 
           <div>
@@ -385,7 +387,7 @@
           </div>
 
           <button type="submit" id="wSubmitBtn"
-            class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition cursor-pointer">
+            class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition">
             حفظ الملف المهني
           </button>
         </form>
@@ -419,11 +421,11 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="topUpWorkerWallet(25000, 'ZainCash v2')"
-            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
             + شحن 25,000 د.ع (زين كاش)
           </button>
           <button type="button" onclick="topUpWorkerWallet(50000, 'FIB')"
-            class="bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
+            class="bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold px-3.5 py-2 rounded-xl">
             + شحن 50,000 د.ع (FIB)
           </button>
         </div>
@@ -449,7 +451,7 @@
               onchange="updateCommissionRate(this.value)"
               class="w-20 px-2.5 py-1.5 text-sm font-bold border border-slate-300 rounded-lg text-center" />
             <button type="button" onclick="lockAdminSession()"
-              class="text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 px-3 py-1.5 rounded-lg transition cursor-pointer">
+              class="text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 px-3 py-1.5 rounded-lg transition">
               قفل الإدارة
             </button>
           </div>
@@ -492,15 +494,15 @@
 
         <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <button type="button" onclick="exportBackupJSON()"
-            class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold cursor-pointer">
+            class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold">
             تصدير نسخة احتياطية
           </button>
-          <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
             استيراد نسخة احتياطية
             <input id="importBackupInput" type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden" />
           </label>
           <button type="button" onclick="clearAllAppData()"
-            class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+            class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
             مسح كافة البيانات
           </button>
         </div>
@@ -509,7 +511,7 @@
           <div class="flex items-center justify-between">
             <h3 class="font-bold text-sm text-slate-900">سجل الأخطاء</h3>
             <button type="button" onclick="clearErrorLogs()"
-              class="text-xs text-slate-500 hover:text-rose-700 font-bold cursor-pointer">
+              class="text-xs text-slate-500 hover:text-rose-700 font-bold">
               مسح السجل
             </button>
           </div>
@@ -531,7 +533,7 @@
           <p id="escrowPaySub" class="text-[11px] text-teal-200"></p>
         </div>
         <button type="button" onclick="closeEscrowPayModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="confirmEscrowPayment(event)" class="p-5 space-y-3.5 text-xs">
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
@@ -557,11 +559,11 @@
 
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" onclick="closeEscrowPayModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer">
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold">
             لاحقاً
           </button>
           <button type="submit"
-            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold cursor-pointer">
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">
             تأكيد الدفع وحجز الضمان ✔
           </button>
         </div>
@@ -577,7 +579,7 @@
       <div class="bg-amber-500 text-teal-950 px-5 py-3.5 flex items-center justify-between">
         <h3 id="ratingModalTitle" class="font-extrabold text-sm">تقييم جودة العمل</h3>
         <button type="button" onclick="closeRatingModal()" aria-label="إغلاق"
-          class="text-teal-950 text-2xl leading-none cursor-pointer">&times;</button>
+          class="text-teal-950 text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="submitWorkerRating(event)" class="p-5 space-y-3">
         <div class="flex justify-center gap-2" id="starPickerRow"></div>
@@ -588,11 +590,11 @@
         </div>
         <div class="flex items-center justify-end gap-2">
           <button type="button" onclick="closeRatingModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
           <button type="submit"
-            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
             إرسال التقييم
           </button>
         </div>
@@ -608,7 +610,7 @@
       <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="adminPinTitle" class="font-extrabold text-sm">دخول المدير</h3>
         <button type="button" onclick="closeAdminPinModal()" aria-label="إغلاق"
-          class="text-slate-300 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+          class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="verifyAdminPin(event)" class="p-5 space-y-3">
         <label for="adminPinInput" class="block text-xs font-bold text-slate-700">أدخل رمز الإدارة السري</label>
@@ -616,11 +618,11 @@
           class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" onclick="closeAdminPinModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
           <button type="submit"
-            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
             تأكيد
           </button>
         </div>
@@ -636,7 +638,7 @@
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="pinVerifyTitle" class="font-extrabold text-sm">إدخال رمز التحقق</h3>
         <button type="button" onclick="closePinVerifyModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="submitOrderPinVerification(event)" class="p-5 space-y-3">
         <p id="pinVerifyDesc" class="text-xs text-slate-600 leading-relaxed"></p>
@@ -645,11 +647,11 @@
           class="w-full px-3.5 py-3 text-center text-lg font-extrabold tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600" />
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" onclick="closePinVerifyModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
           <button type="submit"
-            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
             تحقق وتأكيد
           </button>
         </div>
@@ -665,7 +667,7 @@
       <div class="bg-rose-800 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="disputeModalTitle" class="font-extrabold text-sm">فتح نزاع وتجميد التسوية</h3>
         <button type="button" onclick="closeDisputeModal()" aria-label="إغلاق"
-          class="text-rose-200 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+          class="text-rose-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="submitDisputeTicket(event)" class="p-5 space-y-3">
         <p class="text-xs text-slate-600">سيتم تجميد تسوية هذا الطلب وإحالته إلى إدارة المنصة لمراجعة السجلات وحسم النزاع.</p>
@@ -677,11 +679,11 @@
         </div>
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" onclick="closeDisputeModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
           <button type="submit"
-            class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">
             إرسال النزاع
           </button>
         </div>
@@ -697,7 +699,7 @@
       <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
         <h3 id="orderModalTitle" class="font-extrabold text-base">إنشاء طلب جديد</h3>
         <button type="button" onclick="closeOrderModal()" aria-label="إغلاق"
-          class="text-teal-100 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+          class="text-teal-100 hover:text-white text-2xl leading-none">&times;</button>
       </div>
 
       <form onsubmit="submitOrder(event)" class="p-5 space-y-3.5 overflow-y-auto text-sm">
@@ -747,11 +749,11 @@
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="toggleOrderMapLayer()"
-                class="text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                class="text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg">
                 🛰️ ستلايت / شوارع
               </button>
               <button type="button" onclick="locateCustomerGPS()"
-                class="text-[11px] font-bold bg-teal-700 hover:bg-teal-600 text-white px-2.5 py-1.5 rounded-lg cursor-pointer">
+                class="text-[11px] font-bold bg-teal-700 hover:bg-teal-600 text-white px-2.5 py-1.5 rounded-lg">
                 موقعي (GPS)
               </button>
             </div>
@@ -784,7 +786,7 @@
         <div>
           <label for="oAttachment" class="block text-xs font-bold mb-1">مرفق أو صورة (اختياري — حتى 5MB)</label>
           <input id="oAttachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
-            class="w-full text-xs text-slate-600 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold cursor-pointer" />
+            class="w-full text-xs text-slate-600 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
         </div>
 
         <div>
@@ -796,11 +798,11 @@
 
         <div class="pt-2 flex items-center justify-end gap-2">
           <button type="button" onclick="closeOrderModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
           <button type="submit" id="oSubmitBtn"
-            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">
+            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
             نشر الطلب
           </button>
         </div>
@@ -819,13 +821,13 @@
           <p id="liveTrackSubtitle" class="text-[11px] text-teal-200"></p>
         </div>
         <button type="button" onclick="closeLiveTrackingModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <div class="p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
           <span id="liveTrackMetrics" class="text-xs font-extrabold text-slate-800"></span>
           <button type="button" onclick="toggleTrackingMapLayer()"
-            class="text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg cursor-pointer">
+            class="text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg">
             🛰️ ستلايت / شوارع
           </button>
         </div>
@@ -840,19 +842,19 @@
     class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
     <div class="max-w-md mx-auto px-3 py-1.5 flex items-center justify-between text-center">
       <button type="button" onclick="switchTab('customer-home')" data-tab="customer-home"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
+        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🏠</span>
         <span>الرئيسية</span>
       </button>
 
       <button type="button" onclick="switchTab('customer-orders')" data-tab="customer-orders"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
+        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">📋</span>
         <span>طلباتي</span>
       </button>
 
       <button type="button" onclick="switchTab('customer-account')" data-tab="customer-account"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
+        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👤</span>
         <span>حسابي</span>
       </button>
@@ -864,19 +866,19 @@
     class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
     <div class="max-w-md mx-auto px-3 py-1.5 flex items-center justify-between text-center">
       <button type="button" onclick="switchTab('worker-jobs')" data-tab="worker-jobs"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
+        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🛠️</span>
         <span>الطلبات</span>
       </button>
 
       <button type="button" onclick="switchTab('worker-profile')" data-tab="worker-profile"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
+        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👷</span>
         <span>ملفي المهني</span>
       </button>
 
       <button type="button" onclick="switchTab('worker-earnings')" data-tab="worker-earnings"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 cursor-pointer">
+        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">💳</span>
         <span>المحفظة والأرباح</span>
       </button>
@@ -884,11 +886,81 @@
   </nav>
 
   <script>
-    /* إخفاء تنبيه المعاينة الثابتة فوراً عند عمل الجافاسكربت */
-    (function hideStaticBanner() {
-      const notice = document.getElementById("staticPreviewNotice");
-      if (notice) notice.style.display = "none";
+    /* 1. إخفاء شريط التنبيه الثابت فوراً بمجرد تشغيل الجافاسكربت */
+    (function () {
+      var n = document.getElementById("staticPreviewNotice");
+      if (n) n.style.display = "none";
     })();
+
+    /* 2. محمّل مكتبات غير حاجب مع سيرفرات احتياطية لمنع تجمد الصفحة */
+    function loadScriptFallback(urls) {
+      return new Promise(function (resolve, reject) {
+        var idx = 0;
+        function tryNext() {
+          if (idx >= urls.length) return reject(new Error("فشل تحميل المكتبة"));
+          var s = document.createElement("script");
+          s.src = urls[idx++];
+          s.async = true;
+          var done = false;
+          var timer = setTimeout(function () {
+            if (!done) {
+              done = true;
+              s.remove();
+              tryNext();
+            }
+          }, 6000);
+          s.onload = function () {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              resolve();
+            }
+          };
+          s.onerror = function () {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              s.remove();
+              tryNext();
+            }
+          };
+          document.head.appendChild(s);
+        }
+        tryNext();
+      });
+    }
+
+    function loadCssFallback(urls) {
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = urls[0];
+      link.onerror = function () {
+        if (urls[1]) {
+          var l2 = document.createElement("link");
+          l2.rel = "stylesheet";
+          l2.href = urls[1];
+          document.head.appendChild(l2);
+        }
+      };
+      document.head.appendChild(link);
+    }
+
+    var leafletPromise = null;
+    function ensureLeafletLoaded() {
+      if (typeof window.L !== "undefined") return Promise.resolve(true);
+      if (!leafletPromise) {
+        loadCssFallback([
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
+          "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        ]);
+        leafletPromise = loadScriptFallback([
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
+          "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+          "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+        ]).then(function () { return true; }).catch(function () { return false; });
+      }
+      return leafletPromise;
+    }
 
     const SUPABASE_CONFIG = {
       url: "https://iprkevhpfunqtfhxubot.supabase.co",
@@ -1139,9 +1211,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         updatePendingQueueUI();
-      } catch (e) {
-        // تجاهل خطأ التخزين في وضع التصفح الخفي المقيد
-      }
+      } catch (e) {}
     }
 
     function updatePendingQueueUI() {
@@ -1248,8 +1318,8 @@
       const loggedInBox = document.getElementById("authLoggedInBox");
 
       if (!isCloudConfigured()) {
-        if (sub) sub.textContent = "جاهز • وضع محلي";
-        if (info) info.textContent = "البيانات محفوظة على جهازك.";
+        if (sub) sub.textContent = "جاهز • يعمل محلياً";
+        if (info) info.textContent = "بياناتك محفوظة على الجهاز.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
         return;
@@ -1362,7 +1432,6 @@
           5000
         );
         if (insErr) {
-          /* احتياطي في حال عدم وجود بعض الأعمدة الإضافية */
           await withTimeout(
             supabaseClient.from("profiles").insert({
               id: user.id,
@@ -1394,11 +1463,19 @@
     }
 
     async function initSupabase() {
-      if (!isCloudConfigured()) {
-        updateCloudStatusUI();
-        return;
-      }
       try {
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+          await loadScriptFallback([
+            "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
+            "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
+          ]);
+        }
+
+        if (!isCloudConfigured()) {
+          updateCloudStatusUI();
+          return;
+        }
+
         supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
           auth: {
             persistSession: true,
@@ -1449,7 +1526,7 @@
     }
 
     async function signInCloud() {
-      if (!isCloudConfigured() || !supabaseClient) return showToast("الربط السحابي غير متوفر");
+      if (!isCloudConfigured() || !supabaseClient) return showToast("جاري تهيئة الاتصال السحابي، حاول بعد ثوانٍ");
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
@@ -1473,7 +1550,7 @@
     }
 
     async function signUpCloud() {
-      if (!isCloudConfigured() || !supabaseClient) return showToast("الربط السحابي غير متوفر");
+      if (!isCloudConfigured() || !supabaseClient) return showToast("جاري تهيئة الاتصال السحابي، حاول بعد ثوانٍ");
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
@@ -1512,7 +1589,7 @@
     }
 
     async function sendMagicLinkCloud() {
-      if (!isCloudConfigured() || !supabaseClient) return showToast("الربط السحابي غير متوفر");
+      if (!isCloudConfigured() || !supabaseClient) return showToast("جاري تهيئة الاتصال السحابي، حاول بعد ثوانٍ");
       const email = document.getElementById("authEmail").value.trim();
       if (!email || !email.includes("@")) return showToast("أدخل بريدك الإلكتروني أولاً");
       try {
@@ -1993,14 +2070,16 @@
 
     /* ================= خريطة تحديد الموقع وتتبّع موقع العامل المباشر ================= */
 
-    function initOrderPickerMap(lat, lng, isExact = false) {
+    async function initOrderPickerMap(lat, lng, isExact = false) {
       const mapEl = document.getElementById("orderPickerMap");
       if (!mapEl) return;
 
-      if (typeof L === "undefined") {
-        setDraftOrderLocation(lat, lng, isExact);
+      setDraftOrderLocation(lat, lng, isExact);
+      const loaded = await ensureLeafletLoaded();
+
+      if (!loaded || typeof window.L === "undefined") {
         const statusEl = document.getElementById("orderPinStatus");
-        if (statusEl) statusEl.textContent = "تم حفظ إحداثيات المحافظة تلقائياً.";
+        if (statusEl) statusEl.textContent = `✔ تم حفظ إحداثيات الموقع (${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}).`;
         return;
       }
 
@@ -2039,7 +2118,7 @@
       setDraftOrderLocation(lat, lng, isExact);
       setTimeout(() => {
         if (orderPickerMap) orderPickerMap.invalidateSize();
-      }, 120);
+      }, 150);
     }
 
     function setDraftOrderLocation(lat, lng, isExact) {
@@ -2184,7 +2263,7 @@
       if (btn) btn.textContent = "📡 بث موقعي المباشر";
     }
 
-    function openLiveTrackingModal(orderId, viewerRole) {
+    async function openLiveTrackingModal(orderId, viewerRole) {
       const order = state.orders.find(o => o.id === orderId);
       if (!order) return;
 
@@ -2222,7 +2301,7 @@
         if (actionsEl) {
           actionsEl.innerHTML = `
             <button type="button" onclick="refreshLiveTrackingMap('${escapeHTML(order.id)}')"
-              class="flex-1 bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl transition cursor-pointer">
+              class="flex-1 bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl transition">
               🔄 تحديث موقع العامل الآن
             </button>
           `;
@@ -2231,33 +2310,40 @@
 
       document.getElementById("liveTrackingModal").classList.remove("hidden");
 
+      const loaded = await ensureLeafletLoaded();
+      const mapEl = document.getElementById("liveTrackingMap");
+      if (!mapEl || !loaded || typeof window.L === "undefined") {
+        const metricsEl = document.getElementById("liveTrackMetrics");
+        if (metricsEl) metricsEl.textContent = `إحداثيات الموقع: (${Number(order.lat).toFixed(4)}, ${Number(order.lng).toFixed(4)})`;
+        return;
+      }
+
+      if (!trackingMap) {
+        trackingMap = L.map("liveTrackingMap", {
+          center: [Number(order.lat), Number(order.lng)],
+          zoom: 15,
+          minZoom: 5,
+          maxZoom: 19
+        });
+
+        trackingStreetLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO"
+        });
+
+        trackingSatLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "&copy; Esri"
+        });
+
+        trackingStreetLayer.addTo(trackingMap);
+        trackingLayerGroup = L.layerGroup().addTo(trackingMap);
+      }
+
       setTimeout(() => {
-        const mapEl = document.getElementById("liveTrackingMap");
-        if (!mapEl || typeof L === "undefined") return;
-
-        if (!trackingMap) {
-          trackingMap = L.map("liveTrackingMap", {
-            center: [Number(order.lat), Number(order.lng)],
-            zoom: 15,
-            minZoom: 5,
-            maxZoom: 19
-          });
-
-          trackingStreetLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-            attribution: "&copy; OpenStreetMap &copy; CARTO"
-          });
-
-          trackingSatLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-            attribution: "&copy; Esri"
-          });
-
-          trackingStreetLayer.addTo(trackingMap);
-          trackingLayerGroup = L.layerGroup().addTo(trackingMap);
+        if (trackingMap) {
+          trackingMap.invalidateSize();
+          refreshLiveTrackingMap(order.id);
         }
-
-        trackingMap.invalidateSize();
-        refreshLiveTrackingMap(order.id);
-      }, 100);
+      }, 120);
     }
 
     function refreshLiveTrackingMap(orderId) {
@@ -2532,7 +2618,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.onclick = () => setSelectedStars(i);
-        btn.className = `text-2xl px-2 py-1 rounded-xl border transition cursor-pointer ${
+        btn.className = `text-2xl px-2 py-1 rounded-xl border transition ${
           i <= selectedStarValue ? "bg-amber-100 border-amber-400 scale-105" : "bg-slate-50 border-slate-200 opacity-50"
         }`;
         btn.textContent = "⭐";
@@ -2767,7 +2853,7 @@
       state.savedAddresses.forEach(addr => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 px-3 py-1.5 rounded-xl cursor-pointer";
+        btn.className = "text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 px-3 py-1.5 rounded-xl";
         btn.textContent = `${addr.gov} — ${addr.area}`;
         btn.onclick = () => {
           openOrderModal("", addr.gov);
@@ -2812,7 +2898,7 @@
         const card = document.createElement("button");
         card.type = "button";
         card.onclick = () => openOrderModal(sp.name, gov);
-        card.className = "bg-white hover:border-teal-600 border border-slate-200 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2 cursor-pointer";
+        card.className = "bg-white hover:border-teal-600 border border-slate-200 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2";
         card.innerHTML = `
           <div>
             <div class="text-2xl mb-1.5">${escapeHTML(sp.icon)}</div>
@@ -2974,39 +3060,39 @@
       const actions = [];
       if (mode === "worker") {
         if (order.status === "بانتظار عامل") {
-          actions.push(`<button type="button" onclick="acceptOrder('${escapeHTML(order.id)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold cursor-pointer">قبول الطلب حصرياً</button>`);
+          actions.push(`<button type="button" onclick="acceptOrder('${escapeHTML(order.id)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold">قبول الطلب حصرياً</button>`);
         } else if (isMyAssignedJob) {
           if (order.status !== "نزاع مفتوح" && order.status !== "مدفوع") {
-            actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'worker')" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold cursor-pointer">🗺️ موقع الزبون</button>`);
+            actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'worker')" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold">🗺️ موقع الزبون</button>`);
           }
           if (order.status === "قيد التنفيذ" && !order.workStarted) {
-            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'start')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold cursor-pointer">🔑 إدخال رمز البدء</button>`);
+            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'start')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold">🔑 إدخال رمز البدء</button>`);
           }
           if (order.status === "قيد التنفيذ" || order.status === "بانتظار تأكيد الطرفين") {
-            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'finish')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">✅ إدخال رمز الإنجاز</button>`);
-            actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">⚠️ نزاع</button>`);
+            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'finish')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">✅ إدخال رمز الإنجاز</button>`);
+            actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">⚠️ نزاع</button>`);
           }
         } else {
           actions.push(`<span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">محجوز لعامل آخر</span>`);
         }
       } else {
         if (isElectronicPayment(order.paymentMethod) && !order.escrowFunded && order.status !== "ملغي" && order.status !== "مدفوع") {
-          actions.push(`<button type="button" onclick="openEscrowPayModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">💳 إتمام الدفع للضمان</button>`);
+          actions.push(`<button type="button" onclick="openEscrowPayModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">💳 إتمام الدفع للضمان</button>`);
         }
         if (order.status === "قيد التنفيذ") {
-          actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'customer')" class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-extrabold cursor-pointer">📡 تتبع العامل</button>`);
-          actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">⚠️ فتح نزاع</button>`);
+          actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'customer')" class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-extrabold">📡 تتبع العامل</button>`);
+          actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">⚠️ فتح نزاع</button>`);
         }
         if (order.status === "بانتظار عامل") {
-          actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">إلغاء الطلب</button>`);
+          actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">إلغاء الطلب</button>`);
         }
         if (order.status === "مدفوع" && !order.rating && order.workerId) {
-          actions.push(`<button type="button" onclick="openRatingModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer">⭐ تقييم العامل</button>`);
+          actions.push(`<button type="button" onclick="openRatingModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold">⭐ تقييم العامل</button>`);
         }
       }
 
       const attachmentBtn = order.attachmentPath && (!isTakenByOtherWorker)
-        ? `<button type="button" onclick="openAttachment('${escapeHTML(order.attachmentPath)}')" class="text-xs font-bold text-teal-700 underline cursor-pointer">عرض المرفق</button>`
+        ? `<button type="button" onclick="openAttachment('${escapeHTML(order.attachmentPath)}')" class="text-xs font-bold text-teal-700 underline">عرض المرفق</button>`
         : "";
 
       const showPrivateLocation = mode === "customer" || isMyAssignedJob;
@@ -3110,7 +3196,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         const active = state.customerStatus === st;
-        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition cursor-pointer ${
+        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${
           active ? "bg-teal-800 text-white border-teal-800" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
         }`;
         btn.textContent = st;
@@ -3155,7 +3241,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         const active = state.workerStatus === st;
-        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition cursor-pointer ${
+        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${
           active ? "bg-teal-800 text-white border-teal-800" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
         }`;
         btn.textContent = st;
@@ -3376,7 +3462,7 @@
         const isSelected = state.activeWorkerId === w.id;
         const m = computeWorkerMetrics(w);
         const docBtn = w.docPath
-          ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline cursor-pointer">الوثيقة</button>`
+          ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline">الوثيقة</button>`
           : "";
         const card = document.createElement("div");
         card.className = `bg-white p-4 rounded-2xl border shadow-sm space-y-2.5 ${
@@ -3394,7 +3480,7 @@
               <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(w.gov)} — ${escapeHTML(w.area)} • التزام: <b>${m.reliability}%</b></p>
             </div>
             <button type="button" onclick="selectActiveWorker('${escapeHTML(w.id)}')"
-              class="text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ${
+              class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${
                 isSelected ? "bg-teal-800 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }">
               ${isSelected ? "نشط" : "تفعيل"}
@@ -3583,8 +3669,8 @@
             <div class="text-rose-800">السبب: ${escapeHTML(o.disputeReason || "غير محدد")}</div>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">تحرير الأجر للعامل</button>
-            <button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-700 text-white font-bold cursor-pointer">إلغاء وإرجاع للزبون</button>
+            <button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">تحرير الأجر للعامل</button>
+            <button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-700 text-white font-bold">إلغاء وإرجاع للزبون</button>
           </div>
         `;
         box.appendChild(row);
@@ -3608,9 +3694,9 @@
             <div class="text-slate-600">الزبون: ${escapeHTML(o.customer)} • ${escapeHTML(o.gov)} / ${escapeHTML(o.area)} • الحالة: <b>${escapeHTML(o.status)}</b></div>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            ${o.status !== "مدفوع" ? `<button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">اعتماد مدفوع</button>` : ""}
-            ${o.status !== "ملغي" ? `<button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">إلغاء</button>` : ""}
-            <button type="button" onclick="adminDeleteOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
+            ${o.status !== "مدفوع" ? `<button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">اعتماد مدفوع</button>` : ""}
+            ${o.status !== "ملغي" ? `<button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">إلغاء</button>` : ""}
+            <button type="button" onclick="adminDeleteOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">حذف</button>
           </div>
         `;
         box.appendChild(row);
@@ -3636,9 +3722,9 @@
             <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${w.verified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${w.verified ? "موثّق" : "غير موثّق"}</span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" onclick="adminToggleWorkerVerified('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold cursor-pointer">${w.verified ? "إلغاء التوثيق" : "توثيق المهني"}</button>
-            <button type="button" onclick="adminToggleWorkerActive('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-bold cursor-pointer">${isActive ? "إيقاف" : "تفعيل"}</button>
-            <button type="button" onclick="adminDeleteWorker('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">حذف</button>
+            <button type="button" onclick="adminToggleWorkerVerified('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold">${w.verified ? "إلغاء التوثيق" : "توثيق المهني"}</button>
+            <button type="button" onclick="adminToggleWorkerActive('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-bold">${isActive ? "إيقاف" : "تفعيل"}</button>
+            <button type="button" onclick="adminDeleteWorker('${escapeHTML(w.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">حذف</button>
           </div>
         `;
         box.appendChild(row);
@@ -3799,11 +3885,14 @@
       }
     });
 
+    /* تشغيل فوري للواجهة والأزرار بدون انتظار أي شبكة */
     initSelectors();
     updateNetworkBanner();
     applyPortalLayout();
     renderAll();
-    initSupabase();
+
+    /* تشغيل الاتصال السحابي في الخلفية بعد جهوزية الأزرار */
+    setTimeout(initSupabase, 50);
   </script>
 </body>
 </html>
