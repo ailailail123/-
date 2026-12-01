@@ -12,7 +12,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* قواعد أساسية تضمن عمل الواجهة واستجابة الأزرار فوراً حتى قبل تحميل Tailwind */
     *, *::before, *::after { box-sizing: border-box; }
     .hidden { display: none !important; }
     body {
@@ -65,9 +64,8 @@
 </head>
 <body class="text-slate-800 pb-24">
 
-  <!-- تنبيه يختفي تلقائياً خلال جزء من الثانية عند عمل الجافاسكربت -->
   <div id="staticPreviewNotice" style="background:#fef3c7;color:#78350f;padding:12px 14px;text-align:center;font-size:13px;font-weight:bold;border-bottom:2px solid #f59e0b;">
-    ⚠️ إذا بقيت هذه الرسالة ظاهرة فهذا يعني أن التطبيق الذي فتحت منه الملف يمنع تشغيل الأزرار — اضغط خيارات المشاركة واختر «فتح في المتصفح» (Chrome أو Safari).
+    ⚠️ إذا بقيت هذه الرسالة ظاهرة افتح الرابط في متصفح Chrome أو Safari مباشرة.
   </div>
 
   <!-- تنبيه انقطاع الإنترنت -->
@@ -84,11 +82,19 @@
         </div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate" style="margin:0;font-size:17px;">عمّال العراق 🇮🇶</h1>
-          <p id="cloudStatusSub" class="text-[11px] text-teal-200 truncate" style="margin:2px 0 0;font-size:11px;color:#99f6e4;">جاهز</p>
+          <button type="button" onclick="openCloudPanel()" id="cloudStatusSub"
+            class="text-right text-[11px] text-teal-100 hover:text-white underline decoration-dotted truncate block max-w-[230px] sm:max-w-sm"
+            style="background:none;border:none;padding:0;margin:2px 0 0;font-size:11px;color:#ccfbf1;">
+            جاري فحص السحابة...
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="syncCloudData(true)" title="مزامنة الآن"
+          class="text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition">
+          🔄
+        </button>
         <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold"></span>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
           class="hidden text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg transition">
@@ -97,6 +103,23 @@
       </div>
     </div>
   </header>
+
+  <!-- شريط تنبيه السحابة المباشر عند وجود ملاحظة -->
+  <div id="cloudDiagnosticBar" class="hidden bg-amber-50 border-b border-amber-300 px-4 py-2.5 text-xs text-amber-950">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span id="cloudDiagnosticText" class="font-bold"></span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openCloudPanel()"
+          class="bg-teal-800 text-white font-bold px-3 py-1 rounded-lg text-[11px]">
+          إعدادات السحابة
+        </button>
+        <button type="button" onclick="syncCloudData(true)"
+          class="bg-amber-400 text-teal-950 font-extrabold px-3 py-1 rounded-lg text-[11px]">
+          إعادة المحاولة
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- إشعار سريع -->
   <div id="toast" role="status" aria-live="polite"
@@ -157,8 +180,12 @@
 
       <div style="background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;"
         class="bg-white rounded-2xl border border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="text-xs text-slate-500">
-          إدارة النظام، البوابات المالية، العمولات، والنزاعات.
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openCloudPanel()"
+            class="text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 px-3.5 py-2 rounded-xl transition">
+            ☁️ حالة السحابة والمزامنة
+          </button>
+          <span class="text-xs text-slate-500">إدارة النظام، البوابات المالية، العمولات، والنزاعات.</span>
         </div>
         <button type="button" onclick="openAdminPinModal()"
           style="background:#f1f5f9;color:#334155;padding:8px 14px;border-radius:12px;border:none;font-weight:700;"
@@ -233,16 +260,30 @@
       <div id="customerOrdersList" class="space-y-3"></div>
     </section>
 
+    <!-- ================= الحساب والسحابة (مشترك للزبون والعامل) ================= -->
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
-            <h2 class="font-extrabold text-base text-slate-900">ربط ومزامنة الحساب</h2>
-            <p id="authUserInfo" class="text-xs text-slate-500">اربط حسابك بالبريد الإلكتروني أو رابط الدخول السريع</p>
+            <h2 class="font-extrabold text-base text-slate-900">☁️ السحابة وربط الحساب</h2>
+            <p id="authUserInfo" class="text-xs text-slate-500">اربط حسابك للمزامنة الفورية بين الأجهزة</p>
           </div>
-          <span id="pendingQueueBadge" class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-bold">
-            بانتظار المزامنة: 0
-          </span>
+          <div class="flex items-center gap-2">
+            <span id="pendingQueueBadge" class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-bold">
+              بانتظار المزامنة: 0
+            </span>
+            <button type="button" onclick="runCloudDiagnostics(true)"
+              class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-800 px-3 py-1 rounded-full font-bold">
+              فحص السحابة
+            </button>
+          </div>
+        </div>
+
+        <!-- صندوق تشخيص السحابة الحي -->
+        <div id="cloudDiagnosticsBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1 text-slate-700">
+          <div><b>حالة السيرفر:</b> <span id="diagServerStatus">جاري الفحص...</span></div>
+          <div><b>حالة الجلسة:</b> <span id="diagAuthStatus">جاري الفحص...</span></div>
+          <div><b>قاعدة البيانات (orders / workers):</b> <span id="diagDbStatus">جاري الفحص...</span></div>
         </div>
 
         <div id="authLoggedOutBox" class="space-y-3">
@@ -272,12 +313,18 @@
           </div>
         </div>
 
-        <div id="authLoggedInBox" class="hidden flex items-center justify-between gap-2">
-          <span class="text-xs text-emerald-700 font-bold">الحساب مرتبط والمزامنة التلقائية مفعّلة.</span>
-          <button type="button" onclick="signOutCloud()"
-            class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">
-            خروج
-          </button>
+        <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2">
+          <span id="authLoggedInLabel" class="text-xs text-emerald-700 font-bold">الحساب متصل بالسحابة والمزامنة التلقائية مفعّلة.</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="syncCloudData(true)"
+              class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+              مزامنة الآن
+            </button>
+            <button type="button" onclick="signOutCloud()"
+              class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">
+              خروج
+            </button>
+          </div>
         </div>
       </div>
 
@@ -855,8 +902,8 @@
 
       <button type="button" onclick="switchTab('customer-account')" data-tab="customer-account"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👤</span>
-        <span>حسابي</span>
+        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">☁️</span>
+        <span>حسابي والسحابة</span>
       </button>
     </div>
   </nav>
@@ -864,7 +911,7 @@
   <!-- شريط التنقل السفلي للعامل -->
   <nav id="nav-worker" aria-label="قوائم العامل"
     class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
-    <div class="max-w-md mx-auto px-3 py-1.5 flex items-center justify-between text-center">
+    <div class="max-w-md mx-auto px-2 py-1.5 flex items-center justify-between text-center">
       <button type="button" onclick="switchTab('worker-jobs')" data-tab="worker-jobs"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🛠️</span>
@@ -880,49 +927,322 @@
       <button type="button" onclick="switchTab('worker-earnings')" data-tab="worker-earnings"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
         <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">💳</span>
-        <span>المحفظة والأرباح</span>
+        <span>المحفظة</span>
+      </button>
+
+      <button type="button" onclick="openCloudPanel()" data-tab="customer-account"
+        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
+        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">☁️</span>
+        <span>السحابة</span>
       </button>
     </div>
   </nav>
 
   <script>
-    /* 1. إخفاء شريط التنبيه الثابت فوراً بمجرد تشغيل الجافاسكربت */
+    /* إخفاء تنبيه المعاينة الثابت فوراً */
     (function () {
       var n = document.getElementById("staticPreviewNotice");
       if (n) n.style.display = "none";
     })();
 
-    /* 2. محمّل مكتبات غير حاجب مع سيرفرات احتياطية لمنع تجمد الصفحة */
+    const SUPABASE_CONFIG = {
+      url: "https://iprkevhpfunqtfhxubot.supabase.co",
+      anonKey: "sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz",
+      bucket: "attachments",
+      maxFileBytes: 5 * 1024 * 1024,
+      allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"]
+    };
+
+    const SESSION_STORAGE_KEY = "iraq_workers_sb_session_v1";
+    const ADMIN_PIN_SHA256 = "f34788f392c7a7c5a18a21e9b71c616a760b216a183b41bbde4d7785b74a2232";
+    const STORAGE_KEY = "iraq_workers_app_v14_native_cloud";
+    const IRAQI_PHONE_REGEX = /^07[3-9][0-9]{8}$/;
+    const VALID_PORTALS = ["portal", "customer", "worker", "admin"];
+    const VALID_TABS = [
+      "portal",
+      "customer-home",
+      "customer-orders",
+      "customer-account",
+      "worker-jobs",
+      "worker-profile",
+      "worker-earnings",
+      "admin"
+    ];
+
+    /* ================= محرك سحابي مدمج يعمل مباشرة بـ fetch بدون أي CDN ================= */
+    const CloudEngine = {
+      session: null,
+      reachable: false,
+      lastError: "",
+
+      loadSavedSession() {
+        try {
+          const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+          if (raw) this.session = JSON.parse(raw);
+        } catch (_) {
+          this.session = null;
+        }
+        return this.session;
+      },
+
+      saveSession(sess) {
+        this.session = sess || null;
+        try {
+          if (sess) localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sess));
+          else localStorage.removeItem(SESSION_STORAGE_KEY);
+        } catch (_) {}
+      },
+
+      headers(extra = {}, useUserToken = true) {
+        const token = (useUserToken && this.session && this.session.access_token)
+          ? this.session.access_token
+          : SUPABASE_CONFIG.anonKey;
+        return {
+          apikey: SUPABASE_CONFIG.anonKey,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          ...extra
+        };
+      },
+
+      async request(path, options = {}, timeoutMs = 8000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(SUPABASE_CONFIG.url + path, {
+            ...options,
+            signal: controller.signal
+          });
+          const text = await res.text();
+          let data = null;
+          try {
+            data = text ? JSON.parse(text) : null;
+          } catch (_) {
+            data = text;
+          }
+          if (!res.ok) {
+            const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ("HTTP " + res.status);
+            const err = new Error(msg);
+            err.status = res.status;
+            err.payload = data;
+            throw err;
+          }
+          this.reachable = true;
+          this.lastError = "";
+          return data;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            throw new Error("انتهت مهلة الاتصال بسيرفر السحابة");
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      },
+
+      async ping() {
+        try {
+          await this.request("/rest/v1/", {
+            method: "GET",
+            headers: this.headers({}, false)
+          }, 6000);
+          this.reachable = true;
+          this.lastError = "";
+          return { ok: true };
+        } catch (err) {
+          this.reachable = false;
+          this.lastError = err.message || "فشل الاتصال بالسيرفر";
+          return { ok: false, error: this.lastError };
+        }
+      },
+
+      async ensureValidSession() {
+        if (!this.session) this.loadSavedSession();
+        if (!this.session || !this.session.access_token) return null;
+
+        const expiresAt = Number(this.session.expires_at || 0) * 1000;
+        if (expiresAt && Date.now() > expiresAt - 60000 && this.session.refresh_token) {
+          try {
+            const refreshed = await this.request("/auth/v1/token?grant_type=refresh_token", {
+              method: "POST",
+              headers: this.headers({}, false),
+              body: JSON.stringify({ refresh_token: this.session.refresh_token })
+            });
+            if (refreshed && refreshed.access_token) {
+              if (!refreshed.expires_at && refreshed.expires_in) {
+                refreshed.expires_at = Math.floor(Date.now() / 1000) + Number(refreshed.expires_in);
+              }
+              this.saveSession(refreshed);
+            }
+          } catch (_) {
+            this.saveSession(null);
+            return null;
+          }
+        }
+        return this.session;
+      },
+
+      async signInWithPassword(email, password) {
+        const data = await this.request("/auth/v1/token?grant_type=password", {
+          method: "POST",
+          headers: this.headers({}, false),
+          body: JSON.stringify({ email, password })
+        });
+        if (data && data.access_token) {
+          if (!data.expires_at && data.expires_in) {
+            data.expires_at = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+          }
+          this.saveSession(data);
+        }
+        return data;
+      },
+
+      async signUp(email, password, metadata = {}) {
+        const data = await this.request("/auth/v1/signup", {
+          method: "POST",
+          headers: this.headers({}, false),
+          body: JSON.stringify({ email, password, data: metadata })
+        });
+        if (data && data.access_token) {
+          if (!data.expires_at && data.expires_in) {
+            data.expires_at = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+          }
+          this.saveSession(data);
+        }
+        return data;
+      },
+
+      async signInAnonymously() {
+        const data = await this.request("/auth/v1/signup", {
+          method: "POST",
+          headers: this.headers({}, false),
+          body: JSON.stringify({ data: { guest: true } })
+        });
+        if (data && data.access_token) {
+          if (!data.expires_at && data.expires_in) {
+            data.expires_at = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+          }
+          this.saveSession(data);
+          return data;
+        }
+        return null;
+      },
+
+      async sendMagicLink(email, redirectTo) {
+        return this.request("/auth/v1/otp", {
+          method: "POST",
+          headers: this.headers({}, false),
+          body: JSON.stringify({ email, create_user: true, options: { emailRedirectTo: redirectTo } })
+        });
+      },
+
+      async signOut() {
+        try {
+          if (this.session && this.session.access_token) {
+            await this.request("/auth/v1/logout", {
+              method: "POST",
+              headers: this.headers()
+            }, 4000);
+          }
+        } catch (_) {}
+        this.saveSession(null);
+      },
+
+      async select(table, query = "") {
+        return this.request(`/rest/v1/${table}${query ? "?" + query : ""}`, {
+          method: "GET",
+          headers: this.headers()
+        });
+      },
+
+      async insert(table, payload, prefer = "return=representation") {
+        return this.request(`/rest/v1/${table}`, {
+          method: "POST",
+          headers: this.headers({ Prefer: prefer }),
+          body: JSON.stringify(payload)
+        });
+      },
+
+      async upsert(table, payload) {
+        return this.request(`/rest/v1/${table}`, {
+          method: "POST",
+          headers: this.headers({ Prefer: "resolution=merge-duplicates,return=representation" }),
+          body: JSON.stringify(payload)
+        });
+      },
+
+      async update(table, query, patch) {
+        return this.request(`/rest/v1/${table}?${query}`, {
+          method: "PATCH",
+          headers: this.headers({ Prefer: "return=representation" }),
+          body: JSON.stringify(patch)
+        });
+      },
+
+      async remove(table, query) {
+        return this.request(`/rest/v1/${table}?${query}`, {
+          method: "DELETE",
+          headers: this.headers({ Prefer: "return=minimal" })
+        });
+      },
+
+      async uploadFile(bucket, objectPath, file) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        try {
+          const token = (this.session && this.session.access_token) || SUPABASE_CONFIG.anonKey;
+          const res = await fetch(`${SUPABASE_CONFIG.url}/storage/v1/object/${bucket}/${objectPath}`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_CONFIG.anonKey,
+              Authorization: "Bearer " + token,
+              "Content-Type": file.type,
+              "x-upsert": "false"
+            },
+            body: file,
+            signal: controller.signal
+          });
+          if (!res.ok) {
+            const errTxt = await res.text();
+            throw new Error("فشل رفع الملف: " + errTxt.slice(0, 100));
+          }
+          return objectPath;
+        } finally {
+          clearTimeout(timer);
+        }
+      },
+
+      async createSignedUrl(bucket, objectPath, expiresIn = 120) {
+        const data = await this.request(`/storage/v1/object/sign/${bucket}/${objectPath}`, {
+          method: "POST",
+          headers: this.headers(),
+          body: JSON.stringify({ expiresIn })
+        });
+        if (data && data.signedURL) {
+          return SUPABASE_CONFIG.url + "/storage/v1" + data.signedURL;
+        }
+        throw new Error("تعذر توليد رابط المرفق");
+      }
+    };
+
+    /* محمّل خرائط Leaflet غير حاجب عند فتح نافذة الخريطة فقط */
     function loadScriptFallback(urls) {
       return new Promise(function (resolve, reject) {
         var idx = 0;
         function tryNext() {
-          if (idx >= urls.length) return reject(new Error("فشل تحميل المكتبة"));
+          if (idx >= urls.length) return reject(new Error("فشل تحميل الخرائط"));
           var s = document.createElement("script");
           s.src = urls[idx++];
           s.async = true;
           var done = false;
           var timer = setTimeout(function () {
-            if (!done) {
-              done = true;
-              s.remove();
-              tryNext();
-            }
+            if (!done) { done = true; s.remove(); tryNext(); }
           }, 6000);
           s.onload = function () {
-            if (!done) {
-              done = true;
-              clearTimeout(timer);
-              resolve();
-            }
+            if (!done) { done = true; clearTimeout(timer); resolve(); }
           };
           s.onerror = function () {
-            if (!done) {
-              done = true;
-              clearTimeout(timer);
-              s.remove();
-              tryNext();
-            }
+            if (!done) { done = true; clearTimeout(timer); s.remove(); tryNext(); }
           };
           document.head.appendChild(s);
         }
@@ -962,29 +1282,6 @@
       return leafletPromise;
     }
 
-    const SUPABASE_CONFIG = {
-      url: "https://iprkevhpfunqtfhxubot.supabase.co",
-      anonKey: "sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz",
-      bucket: "attachments",
-      maxFileBytes: 5 * 1024 * 1024,
-      allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"]
-    };
-
-    const ADMIN_PIN_SHA256 = "f34788f392c7a7c5a18a21e9b71c616a760b216a183b41bbde4d7785b74a2232";
-    const STORAGE_KEY = "iraq_workers_app_v13_prod";
-    const IRAQI_PHONE_REGEX = /^07[3-9][0-9]{8}$/;
-    const VALID_PORTALS = ["portal", "customer", "worker", "admin"];
-    const VALID_TABS = [
-      "portal",
-      "customer-home",
-      "customer-orders",
-      "customer-account",
-      "worker-jobs",
-      "worker-profile",
-      "worker-earnings",
-      "admin"
-    ];
-
     const GOV_COORDS = {
       "بغداد": [33.3152, 44.3661],
       "البصرة": [30.5085, 47.7804],
@@ -1021,13 +1318,11 @@
       { id: "daily", name: "عامل يومي عام", icon: "🤝", desc: "مساعدة عامة حسب حاجة الزبون", guideRange: "20,000 - 35,000 د.ع", defaultPrice: 25000 }
     ];
 
-    let supabaseClient = null;
     let cloudUser = null;
     let isCloudAdmin = false;
     let isSyncing = false;
     let isSubmitting = false;
     let adminUnlocked = false;
-    let realtimeChannel = null;
     let autoSyncTimer = null;
 
     let orderPickerMap = null;
@@ -1045,7 +1340,6 @@
     let activeTrackingOrderId = null;
 
     let liveWatchId = null;
-    let liveBroadcastChannel = null;
     let liveWorkerCoords = null;
     let currentWorkerCoords = null;
 
@@ -1054,16 +1348,6 @@
     let pendingEscrowOrderId = null;
     let pendingRatingOrderId = null;
     let selectedStarValue = 5;
-
-    function withTimeout(promise, ms = 5000) {
-      let timer;
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error("انتهت مهلة الاتصال بالخادم")), ms);
-        })
-      ]).finally(() => clearTimeout(timer));
-    }
 
     function normalizeDigits(str) {
       return String(str ?? "")
@@ -1089,15 +1373,6 @@
     function generateUUID() {
       if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
       return "tx-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
-    }
-
-    function isCloudConfigured() {
-      return Boolean(
-        SUPABASE_CONFIG.url &&
-        SUPABASE_CONFIG.anonKey &&
-        window.supabase &&
-        typeof window.supabase.createClient === "function"
-      );
     }
 
     function getEmptyState() {
@@ -1127,7 +1402,7 @@
       return String(msg || "حدث خطأ")
         .replace(/07[0-9]{9}/g, "***")
         .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "***")
-        .slice(0, 150);
+        .slice(0, 180);
     }
 
     function recordErrorLog(context, err) {
@@ -1246,7 +1521,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.toastTimer);
-      window.toastTimer = setTimeout(() => el.classList.add("hidden"), 4000);
+      window.toastTimer = setTimeout(() => el.classList.add("hidden"), 4500);
     }
 
     function formatIQD(num) {
@@ -1300,7 +1575,16 @@
       banner.classList.toggle("hidden", navigator.onLine);
     }
 
-    /* ================= المزامنة الفورية وحفظ الجلسة التلقائي ================= */
+    function openCloudPanel() {
+      state.activeTab = "customer-account";
+      if (state.portal === "portal") state.portal = "customer";
+      saveState();
+      applyPortalLayout();
+      renderAll();
+      runCloudDiagnostics(false);
+    }
+
+    /* ================= المزامنة الفورية والفحص التشخيصي ================= */
 
     function syncProfileInputsFromState() {
       const profName = document.getElementById("profName");
@@ -1316,233 +1600,210 @@
       const info = document.getElementById("authUserInfo");
       const loggedOutBox = document.getElementById("authLoggedOutBox");
       const loggedInBox = document.getElementById("authLoggedInBox");
+      const loggedInLabel = document.getElementById("authLoggedInLabel");
+      const diagBar = document.getElementById("cloudDiagnosticBar");
+      const diagText = document.getElementById("cloudDiagnosticText");
 
-      if (!isCloudConfigured()) {
-        if (sub) sub.textContent = "جاهز • يعمل محلياً";
-        if (info) info.textContent = "بياناتك محفوظة على الجهاز.";
-        if (loggedOutBox) loggedOutBox.classList.remove("hidden");
-        if (loggedInBox) loggedInBox.classList.add("hidden");
-        return;
-      }
+      const pendingCount = state.pendingQueue.length;
 
-      if (cloudUser) {
-        const pendingCount = state.pendingQueue.length;
-        const balText = ` • المحفظة: ${formatIQD(state.workerWalletBalance)}`;
+      if (!CloudEngine.reachable && CloudEngine.lastError) {
+        if (sub) sub.textContent = "🔴 تعذر الاتصال بالسحابة (اضغط للتفاصيل)";
+        if (diagBar && diagText) {
+          diagBar.classList.remove("hidden");
+          diagText.textContent = `⚠️ تعذر الوصول لسيرفر السحابة: ${CloudEngine.lastError}`;
+        }
+      } else if (cloudUser) {
+        const isGuest = !cloudUser.email;
+        const userLabel = isGuest ? "جلسة زائر تلقائية" : cloudUser.email;
         if (sub) {
           sub.textContent = pendingCount > 0
-            ? `متصل (${pendingCount} بانتظار المزامنة)${balText}`
-            : `متصل تلقائياً${balText}`;
+            ? `🟢 السحابة متصلة (${pendingCount} بانتظار الرفع)`
+            : `🟢 السحابة متصلة (${isGuest ? "وضع زائر" : cloudUser.email})`;
         }
-        if (info) info.textContent = `الحساب المرتبط: ${cloudUser.email || cloudUser.id} • المحفظة: ${formatIQD(state.workerWalletBalance)}`;
-        if (loggedOutBox) loggedOutBox.classList.add("hidden");
+        if (info) info.textContent = `متصل بالسحابة (${userLabel}) • المحفظة: ${formatIQD(state.workerWalletBalance)}`;
+        if (loggedInLabel) {
+          loggedInLabel.textContent = isGuest
+            ? "أنت متصل الآن بوضع الزائر التلقائي. يمكنك أيضاً ربط بريدك الدائم أدناه."
+            : `الحساب مرتبط (${cloudUser.email}) والمزامنة التلقائية مفعّلة.`;
+        }
+        if (loggedOutBox) loggedOutBox.classList.toggle("hidden", !isGuest);
         if (loggedInBox) loggedInBox.classList.remove("hidden");
+        if (diagBar) diagBar.classList.add("hidden");
       } else {
-        if (sub) sub.textContent = "جاهز • غير مرتبط بحساب";
-        if (info) info.textContent = "سجّل دخولك بالبريد أو الرابط السريع لمزامنة بياناتك وحفظ الجلسة تلقائياً.";
+        if (sub) sub.textContent = "🟡 السحابة متاحة — اضغط لتسجيل الدخول";
+        if (info) info.textContent = "سجّل دخولك أو أنشئ حساباً لتفعيل المزامنة بين الأجهزة.";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
+        if (diagBar && diagText) {
+          diagBar.classList.remove("hidden");
+          diagText.textContent = "🟡 السحابة متصلة بالسيرفر وتنتظر تسجيل الدخول لحفظ ومزامنة طلباتك.";
+        }
       }
       updatePendingQueueUI();
     }
 
-    function setupRealtimeSubscription() {
-      if (!supabaseClient || !cloudUser) return;
-      try {
-        if (realtimeChannel) {
-          supabaseClient.removeChannel(realtimeChannel);
-          realtimeChannel = null;
-        }
-        realtimeChannel = supabaseClient
-          .channel("iraq-workers-live-" + cloudUser.id)
-          .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, async () => {
-            await syncCloudData(false);
-          })
-          .on("postgres_changes", { event: "*", schema: "public", table: "workers" }, async () => {
-            await syncCloudData(false);
-          })
-          .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${cloudUser.id}` }, async () => {
-            await ensureUserProfile(cloudUser);
-            syncProfileInputsFromState();
-            updateCloudStatusUI();
-          })
-          .on("broadcast", { event: "worker-location" }, payload => {
-            const data = payload && payload.payload ? payload.payload : null;
-            if (!data || !data.orderId) return;
-            liveWorkerCoords = {
-              orderId: data.orderId,
-              lat: Number(data.lat),
-              lng: Number(data.lng),
-              updatedAt: Date.now()
-            };
-            if (activeTrackingOrderId === data.orderId && !document.getElementById("liveTrackingModal").classList.contains("hidden")) {
-              refreshLiveTrackingMap(data.orderId);
-            }
-          })
-          .subscribe();
-      } catch (err) {
-        recordErrorLog("setupRealtimeSubscription", err);
+    async function runCloudDiagnostics(showToastResult = false) {
+      const sEl = document.getElementById("diagServerStatus");
+      const aEl = document.getElementById("diagAuthStatus");
+      const dEl = document.getElementById("diagDbStatus");
+
+      if (sEl) sEl.textContent = "جاري الاتصال بالسيرفر...";
+      const pingRes = await CloudEngine.ping();
+
+      if (!pingRes.ok) {
+        if (sEl) sEl.innerHTML = `<span class="text-rose-700 font-bold">غير متصل (${escapeHTML(pingRes.error)}) — تأكد أن مشروع Supabase غير متوقف (Paused).</span>`;
+        if (aEl) aEl.textContent = "متوقف لحين عودة السيرفر";
+        if (dEl) dEl.textContent = "غير متاح";
+        updateCloudStatusUI();
+        if (showToastResult) showToast("تعذر الاتصال بالسيرفر: " + pingRes.error);
+        return;
       }
+
+      if (sEl) sEl.innerHTML = `<span class="text-emerald-700 font-bold">متصل ويعمل ✔</span>`;
+
+      if (cloudUser) {
+        if (aEl) aEl.innerHTML = `<span class="text-emerald-700 font-bold">نشطة (${escapeHTML(cloudUser.email || "جلسة زائر")}) ✔</span>`;
+      } else {
+        if (aEl) aEl.innerHTML = `<span class="text-amber-800 font-bold">غير مسجل الدخول (سجّل دخولك أعلاه)</span>`;
+      }
+
+      try {
+        const ordersTest = await CloudEngine.select("orders", "select=id&limit=1");
+        const workersTest = await CloudEngine.select("workers", "select=id&limit=1");
+        if (dEl) {
+          dEl.innerHTML = `<span class="text-emerald-700 font-bold">الجداول تعمل بنجاح ✔ (${Array.isArray(ordersTest) ? ordersTest.length : 0} / ${Array.isArray(workersTest) ? workersTest.length : 0})</span>`;
+        }
+        if (showToastResult) showToast("السحابة وقاعدة البيانات تعملان بنجاح ✔");
+      } catch (err) {
+        const msg = sanitizeErrorMessage(err.message);
+        if (dEl) {
+          dEl.innerHTML = `<span class="text-rose-700 font-bold">تنبيه: ${escapeHTML(msg)}</span>`;
+        }
+        if (showToastResult) showToast("ملاحظة من قاعدة البيانات: " + msg);
+      }
+      updateCloudStatusUI();
     }
 
     function startBackgroundAutoSync() {
       if (autoSyncTimer) clearInterval(autoSyncTimer);
       autoSyncTimer = setInterval(async () => {
-        if (isCloudConfigured() && cloudUser && navigator.onLine && !isSyncing) {
+        if (navigator.onLine && !isSyncing) {
           await syncCloudData(false);
         }
-      }, 12000);
+      }, 8000);
 
       document.addEventListener("visibilitychange", async () => {
-        if (document.visibilityState === "visible" && isCloudConfigured() && cloudUser && navigator.onLine) {
+        if (document.visibilityState === "visible" && navigator.onLine) {
           await syncCloudData(false);
         }
       });
     }
 
     async function ensureUserProfile(user, preferredRole, preferredGov) {
-      if (!supabaseClient || !user) return;
-      const { data: existing, error: selErr } = await withTimeout(
-        supabaseClient.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        5000
-      );
+      if (!user || !user.id) return;
+      try {
+        const rows = await CloudEngine.select("profiles", `id=eq.${encodeURIComponent(user.id)}&select=*`);
+        const existing = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 
-      if (selErr) throw selErr;
+        const metaRole = user.user_metadata && user.user_metadata.role;
+        const metaGov = user.user_metadata && user.user_metadata.default_gov;
+        const safeRole = ["customer", "worker", "admin"].includes(preferredRole)
+          ? preferredRole
+          : (["customer", "worker"].includes(metaRole) ? metaRole : "customer");
+        const safeGov = GOVERNORATES.includes(preferredGov)
+          ? preferredGov
+          : (GOVERNORATES.includes(metaGov) ? metaGov : (state.profile.gov || "بغداد"));
 
-      const metaRole = user.user_metadata && user.user_metadata.role;
-      const metaGov = user.user_metadata && user.user_metadata.default_gov;
-      const safeRole = ["customer", "worker", "admin"].includes(preferredRole)
-        ? preferredRole
-        : (["customer", "worker"].includes(metaRole) ? metaRole : "customer");
-      const safeGov = GOVERNORATES.includes(preferredGov)
-        ? preferredGov
-        : (GOVERNORATES.includes(metaGov) ? metaGov : (state.profile.gov || "بغداد"));
-
-      if (!existing) {
-        const defaultName = state.profile.name || (user.email || "مستخدم").split("@")[0];
-        const fullPayload = {
-          id: user.id,
-          full_name: defaultName,
-          phone: state.profile.phone || null,
-          role: safeRole,
-          default_gov: safeGov,
-          wallet_balance: Number(state.workerWalletBalance || 0)
-        };
-        const { error: insErr } = await withTimeout(
-          supabaseClient.from("profiles").insert(fullPayload),
-          5000
-        );
-        if (insErr) {
-          await withTimeout(
-            supabaseClient.from("profiles").insert({
+        if (!existing) {
+          const defaultName = state.profile.name || (user.email ? user.email.split("@")[0] : "مستخدم");
+          try {
+            await CloudEngine.insert("profiles", {
+              id: user.id,
+              full_name: defaultName,
+              phone: state.profile.phone || null,
+              role: safeRole,
+              default_gov: safeGov,
+              wallet_balance: Number(state.workerWalletBalance || 0)
+            });
+          } catch (_) {
+            await CloudEngine.insert("profiles", {
               id: user.id,
               full_name: defaultName,
               phone: state.profile.phone || null,
               role: safeRole
-            }),
-            5000
-          );
+            });
+          }
+          isCloudAdmin = safeRole === "admin";
+          state.profile.gov = safeGov;
+          if (!state.profile.name && user.email) state.profile.name = defaultName;
+          saveState();
+        } else {
+          isCloudAdmin = existing.role === "admin";
+          if (existing.full_name) state.profile.name = existing.full_name;
+          if (existing.phone) state.profile.phone = existing.phone;
+          if (existing.default_gov && GOVERNORATES.includes(existing.default_gov)) {
+            state.profile.gov = existing.default_gov;
+          }
+          if (Number.isFinite(Number(existing.wallet_balance))) {
+            state.workerWalletBalance = Number(existing.wallet_balance);
+          }
+          saveState();
         }
-        isCloudAdmin = safeRole === "admin";
-        state.profile.gov = safeGov;
-        if (!state.profile.name) state.profile.name = defaultName;
-        saveState();
-      } else {
-        isCloudAdmin = existing.role === "admin";
-        if (existing.full_name) state.profile.name = existing.full_name;
-        if (existing.phone) state.profile.phone = existing.phone;
-        if (existing.default_gov && GOVERNORATES.includes(existing.default_gov)) {
-          state.profile.gov = existing.default_gov;
-        }
-        if (Number.isFinite(Number(existing.wallet_balance))) {
-          state.workerWalletBalance = Number(existing.wallet_balance);
-        }
-        saveState();
+        syncProfileInputsFromState();
+        fillOrderFormFromProfile();
+      } catch (err) {
+        recordErrorLog("ensureUserProfile", err);
       }
-      syncProfileInputsFromState();
-      fillOrderFormFromProfile();
     }
 
-    async function initSupabase() {
+    async function initCloud() {
       try {
-        if (!window.supabase || typeof window.supabase.createClient !== "function") {
-          await loadScriptFallback([
-            "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
-            "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
-          ]);
-        }
-
-        if (!isCloudConfigured()) {
+        const pingRes = await CloudEngine.ping();
+        if (!pingRes.ok) {
           updateCloudStatusUI();
           return;
         }
 
-        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
-          auth: {
-            persistSession: true,
-            autoRefreshToken: true,
-            detectSessionInUrl: true
+        const sess = await CloudEngine.ensureValidSession();
+        if (sess && sess.user) {
+          cloudUser = sess.user;
+        } else {
+          /* محاولة إنشاء جلسة زائر تلقائية حتى تعمل السحابة فوراً دون تسجيل يدوي */
+          const guestSess = await CloudEngine.signInAnonymously().catch(() => null);
+          if (guestSess && guestSess.user) {
+            cloudUser = guestSess.user;
           }
-        });
-
-        const { data, error } = await withTimeout(supabaseClient.auth.getSession(), 5000);
-        if (error) throw error;
-        cloudUser = data && data.session ? data.session.user : null;
+        }
 
         if (cloudUser) {
-          await ensureUserProfile(cloudUser).catch(err => recordErrorLog("ensureUserProfile", err));
-          setupRealtimeSubscription();
-          await syncCloudData(false);
+          await ensureUserProfile(cloudUser);
         }
+
+        await syncCloudData(false);
         startBackgroundAutoSync();
         updateCloudStatusUI();
         renderAll();
-
-        supabaseClient.auth.onAuthStateChange(async (event, session) => {
-          cloudUser = session ? session.user : null;
-          if (cloudUser) {
-            try {
-              await ensureUserProfile(cloudUser);
-              setupRealtimeSubscription();
-              if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
-                await syncCloudData(false);
-              }
-            } catch (err) {
-              recordErrorLog("authStateChange", err);
-            }
-          } else {
-            isCloudAdmin = false;
-            if (realtimeChannel && supabaseClient) {
-              supabaseClient.removeChannel(realtimeChannel);
-              realtimeChannel = null;
-            }
-          }
-          updateCloudStatusUI();
-          renderAll();
-        });
       } catch (err) {
-        recordErrorLog("initSupabase", err);
+        recordErrorLog("initCloud", err);
         updateCloudStatusUI();
       }
     }
 
     async function signInCloud() {
-      if (!isCloudConfigured() || !supabaseClient) return showToast("جاري تهيئة الاتصال السحابي، حاول بعد ثوانٍ");
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       try {
-        const { data, error } = await withTimeout(
-          supabaseClient.auth.signInWithPassword({ email, password }),
-          8000
-        );
-        if (error) throw error;
-        cloudUser = data.user;
-        await ensureUserProfile(cloudUser).catch(err => recordErrorLog("ensureUserProfile", err));
-        setupRealtimeSubscription();
-        await syncCloudData(false);
-        updateCloudStatusUI();
-        renderAll();
-        showToast("تم تسجيل الدخول وحفظ الجلسة تلقائياً");
+        const data = await CloudEngine.signInWithPassword(email, password);
+        cloudUser = data && data.user ? data.user : null;
+        if (cloudUser) {
+          await ensureUserProfile(cloudUser);
+          await syncCloudData(false);
+          updateCloudStatusUI();
+          renderAll();
+          runCloudDiagnostics(false);
+          showToast("تم تسجيل الدخول وتفعيل المزامنة السحابية ✔");
+        }
       } catch (err) {
         recordErrorLog("signInCloud", err);
         showToast("تعذر الدخول: " + sanitizeErrorMessage(err.message));
@@ -1550,38 +1811,24 @@
     }
 
     async function signUpCloud() {
-      if (!isCloudConfigured() || !supabaseClient) return showToast("جاري تهيئة الاتصال السحابي، حاول بعد ثوانٍ");
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       try {
         const chosenRole = state.portal === "worker" ? "worker" : "customer";
         const chosenGov = state.profile.gov || "بغداد";
-        const { data, error } = await withTimeout(
-          supabaseClient.auth.signUp({
-            email,
-            password,
-            options: {
-              data: {
-                role: chosenRole,
-                default_gov: chosenGov
-              }
-            }
-          }),
-          8000
-        );
-        if (error) throw error;
-        cloudUser = data.user;
-        if (data.session && cloudUser) {
-          await ensureUserProfile(cloudUser, chosenRole, chosenGov).catch(err => recordErrorLog("ensureUserProfile", err));
-          setupRealtimeSubscription();
+        const data = await CloudEngine.signUp(email, password, { role: chosenRole, default_gov: chosenGov });
+        if (data && data.access_token && data.user) {
+          cloudUser = data.user;
+          await ensureUserProfile(cloudUser, chosenRole, chosenGov);
           await syncCloudData(false);
-          showToast("تم إنشاء الحساب وحفظه تلقائياً");
+          updateCloudStatusUI();
+          renderAll();
+          runCloudDiagnostics(false);
+          showToast("تم إنشاء الحساب وربطه بالسحابة فوراً ✔");
         } else {
-          showToast("تم إنشاء الحساب — فعّله من بريدك الإلكتروني ثم سجل دخولك");
+          showToast("تم إنشاء الحساب — فعّل رابط التأكيد في بريدك الإلكتروني ثم اضغط «دخول»");
         }
-        updateCloudStatusUI();
-        renderAll();
       } catch (err) {
         recordErrorLog("signUpCloud", err);
         showToast("تعذر إنشاء الحساب: " + sanitizeErrorMessage(err.message));
@@ -1589,18 +1836,10 @@
     }
 
     async function sendMagicLinkCloud() {
-      if (!isCloudConfigured() || !supabaseClient) return showToast("جاري تهيئة الاتصال السحابي، حاول بعد ثوانٍ");
       const email = document.getElementById("authEmail").value.trim();
       if (!email || !email.includes("@")) return showToast("أدخل بريدك الإلكتروني أولاً");
       try {
-        const { error } = await withTimeout(
-          supabaseClient.auth.signInWithOtp({
-            email,
-            options: { emailRedirectTo: window.location.origin + window.location.pathname }
-          }),
-          8000
-        );
-        if (error) throw error;
+        await CloudEngine.sendMagicLink(email, window.location.origin + window.location.pathname);
         showToast("تم إرسال رابط الدخول السريع إلى بريدك");
       } catch (err) {
         recordErrorLog("sendMagicLinkCloud", err);
@@ -1609,22 +1848,13 @@
     }
 
     async function signOutCloud() {
-      if (!supabaseClient) return;
-      try {
-        stopLiveLocationSharing();
-        if (realtimeChannel) {
-          supabaseClient.removeChannel(realtimeChannel);
-          realtimeChannel = null;
-        }
-        await supabaseClient.auth.signOut();
-        cloudUser = null;
-        isCloudAdmin = false;
-        updateCloudStatusUI();
-        renderAll();
-        showToast("تم تسجيل الخروج من الحساب");
-      } catch (err) {
-        recordErrorLog("signOutCloud", err);
-      }
+      stopLiveLocationSharing();
+      await CloudEngine.signOut();
+      cloudUser = null;
+      isCloudAdmin = false;
+      updateCloudStatusUI();
+      renderAll();
+      showToast("تم تسجيل الخروج");
     }
 
     async function saveAccountProfile(e) {
@@ -1641,31 +1871,13 @@
       saveState();
       fillOrderFormFromProfile();
 
-      if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
+      if (cloudUser && navigator.onLine) {
         try {
-          const { error } = await withTimeout(
-            supabaseClient
-              .from("profiles")
-              .update({
-                full_name: name || null,
-                phone: phone || null,
-                default_gov: gov || "بغداد"
-              })
-              .eq("id", cloudUser.id),
-            5000
-          );
-          if (error) {
-            await withTimeout(
-              supabaseClient
-                .from("profiles")
-                .update({
-                  full_name: name || null,
-                  phone: phone || null
-                })
-                .eq("id", cloudUser.id),
-              5000
-            );
-          }
+          await CloudEngine.update("profiles", `id=eq.${encodeURIComponent(cloudUser.id)}`, {
+            full_name: name || null,
+            phone: phone || null,
+            default_gov: gov || "بغداد"
+          });
         } catch (err) {
           recordErrorLog("saveAccountProfile", err);
         }
@@ -1692,18 +1904,10 @@
       if (o.startPin && o.finishPin) {
         tags.push(`PIN:${o.startPin}-${o.finishPin}`);
       }
-      if (o.workStarted) {
-        tags.push("STARTED:1");
-      }
-      if (o.escrowFunded) {
-        tags.push("ESCROW:1");
-      }
-      if (o.txRef) {
-        tags.push(`TX:${o.txRef}`);
-      }
-      if (o.disputeReason) {
-        tags.push(`DISPUTE:${encodeURIComponent(o.disputeReason)}`);
-      }
+      if (o.workStarted) tags.push("STARTED:1");
+      if (o.escrowFunded) tags.push("ESCROW:1");
+      if (o.txRef) tags.push(`TX:${o.txRef}`);
+      if (o.disputeReason) tags.push(`DISPUTE:${encodeURIComponent(o.disputeReason)}`);
       return tags.length > 0 ? `${o.details} [${tags.join("|")}]` : o.details;
     }
 
@@ -1747,9 +1951,7 @@
           } else if (part.startsWith("TX:")) {
             txRef = part.slice(3);
           } else if (part.startsWith("DISPUTE:")) {
-            try {
-              disputeReason = decodeURIComponent(part.slice(8));
-            } catch (_) {}
+            try { disputeReason = decodeURIComponent(part.slice(8)); } catch (_) {}
           }
         });
       }
@@ -1765,9 +1967,9 @@
         lat,
         lng,
         hasExactPin: hasExactPin || Boolean(localExisting && localExisting.hasExactPin),
-        time: row.scheduled_time,
+        time: row.scheduled_time || row.time || "",
         price: Number(row.price),
-        paymentMethod: row.payment_method,
+        paymentMethod: row.payment_method || "نقداً عند الإنجاز",
         details: cleanDetails,
         attachmentPath: row.attachment_path || "",
         status: row.status,
@@ -1806,7 +2008,7 @@
         workerCancellations: localExisting ? Number(localExisting.workerCancellations || 0) : 0,
         customerCancellations: localExisting ? Number(localExisting.customerCancellations || 0) : 0,
         verified: Boolean(row.verified),
-        active: Boolean(row.active),
+        active: row.active !== false,
         synced: true
       };
     }
@@ -1865,10 +2067,11 @@
       return Array.from(mergedMap.values());
     }
 
-    async function insertOrderToSupabaseSafe(o) {
+    async function insertOrderToCloud(o) {
+      const uid = cloudUser ? cloudUser.id : null;
       const row = {
         id: o.id,
-        customer_id: cloudUser.id,
+        customer_id: uid,
         worker_user_id: null,
         worker_id: null,
         worker_name: null,
@@ -1887,48 +2090,40 @@
         worker_confirmed: false,
         settled: false
       };
-
-      const { error } = await withTimeout(supabaseClient.from("orders").insert(row), 5000);
-      if (error) throw error;
+      await CloudEngine.insert("orders", row);
     }
 
     async function pushQueuedOperations() {
-      if (!supabaseClient || !cloudUser || !Array.isArray(state.pendingQueue) || state.pendingQueue.length === 0) return;
+      if (!Array.isArray(state.pendingQueue) || state.pendingQueue.length === 0) return;
+      const uid = cloudUser ? cloudUser.id : null;
       const remaining = [];
+
       for (const op of state.pendingQueue) {
         try {
           if (op.type === "upsert_worker") {
             const w = op.payload;
-            const { error } = await withTimeout(
-              supabaseClient.from("workers").upsert({
-                id: w.id,
-                user_id: cloudUser.id,
-                name: w.name,
-                phone: w.phone,
-                gov: w.gov,
-                area: w.area,
-                specialties: w.specialties,
-                doc_path: w.docPath || null,
-                verified: w.verified !== false,
-                active: w.active !== false
-              }),
-              5000
-            );
-            if (error) throw error;
+            await CloudEngine.upsert("workers", {
+              id: w.id,
+              user_id: uid,
+              name: w.name,
+              phone: w.phone,
+              gov: w.gov,
+              area: w.area,
+              specialties: w.specialties,
+              doc_path: w.docPath || null,
+              verified: w.verified !== false,
+              active: w.active !== false
+            });
             const targetW = state.workers.find(item => item.id === w.id);
             if (targetW) targetW.synced = true;
           } else if (op.type === "delete_worker") {
-            const { error } = await withTimeout(
-              supabaseClient.from("workers").delete().eq("id", op.payload.id),
-              5000
-            );
-            if (error) throw error;
+            await CloudEngine.remove("workers", `id=eq.${encodeURIComponent(op.payload.id)}`);
           } else if (op.type === "insert_order") {
             const o = op.payload;
-            await insertOrderToSupabaseSafe(o);
+            await insertOrderToCloud(o);
             const targetO = state.orders.find(item => item.id === o.id);
             if (targetO) {
-              targetO.customerId = cloudUser.id;
+              targetO.customerId = uid;
               targetO.synced = true;
             }
           } else if (op.type === "update_order") {
@@ -1942,34 +2137,22 @@
               worker_confirmed: o.workerConfirmed,
               settled: o.settled
             };
-            if (o.status === "قيد التنفيذ" && cloudUser) {
-              patch.worker_user_id = o.workerUserId || cloudUser.id;
+            if (o.status === "قيد التنفيذ" && uid) {
+              patch.worker_user_id = o.workerUserId || uid;
             }
-            const { error } = await withTimeout(
-              supabaseClient.from("orders").update(patch).eq("id", o.id),
-              5000
-            );
-            if (error) throw error;
+            await CloudEngine.update("orders", `id=eq.${encodeURIComponent(o.id)}`, patch);
             const targetO = state.orders.find(item => item.id === o.id);
             if (targetO) targetO.synced = true;
           } else if (op.type === "delete_order") {
-            const { error } = await withTimeout(
-              supabaseClient.from("orders").delete().eq("id", op.payload.id),
-              5000
-            );
-            if (error) throw error;
+            await CloudEngine.remove("orders", `id=eq.${encodeURIComponent(op.payload.id)}`);
           } else if (op.type === "update_commission") {
-            const { error } = await withTimeout(
-              supabaseClient
-                .from("app_settings")
-                .update({ commission_rate: op.payload.commissionRate, updated_at: new Date().toISOString() })
-                .eq("id", 1),
-              5000
-            );
-            if (error) throw error;
+            await CloudEngine.update("app_settings", "id=eq.1", {
+              commission_rate: op.payload.commissionRate,
+              updated_at: new Date().toISOString()
+            });
           }
         } catch (err) {
-          recordErrorLog("pushQueuedOperations:" + op.type, err);
+          recordErrorLog("sync:" + op.type, err);
           remaining.push(op);
         }
       }
@@ -1978,27 +2161,28 @@
     }
 
     async function syncCloudData(showFeedback = false) {
-      if (!isCloudConfigured() || !supabaseClient || isSyncing) return;
-      if (!cloudUser || !navigator.onLine) return;
+      if (isSyncing || !navigator.onLine) {
+        if (showFeedback && !navigator.onLine) showToast("لا يوجد اتصال بالإنترنت حالياً");
+        return;
+      }
 
       isSyncing = true;
       try {
+        await CloudEngine.ensureValidSession();
+        if (CloudEngine.session && CloudEngine.session.user) {
+          cloudUser = CloudEngine.session.user;
+        }
+
         await pushQueuedOperations();
 
-        const [{ data: settingsData }, { data: workersData, error: wErr }, { data: ordersData, error: oErr }] = await withTimeout(
-          Promise.all([
-            supabaseClient.from("app_settings").select("commission_rate").eq("id", 1).maybeSingle(),
-            supabaseClient.from("workers").select("*").order("created_at", { ascending: false }),
-            supabaseClient.from("orders").select("*").order("created_at", { ascending: false })
-          ]),
-          6000
-        );
+        const [settingsData, workersData, ordersData] = await Promise.all([
+          CloudEngine.select("app_settings", "id=eq.1&select=commission_rate").catch(() => []),
+          CloudEngine.select("workers", "select=*&order=created_at.desc"),
+          CloudEngine.select("orders", "select=*&order=created_at.desc")
+        ]);
 
-        if (wErr) throw wErr;
-        if (oErr) throw oErr;
-
-        if (settingsData && Number.isFinite(Number(settingsData.commission_rate))) {
-          state.commissionRate = Number(settingsData.commission_rate);
+        if (Array.isArray(settingsData) && settingsData[0] && Number.isFinite(Number(settingsData[0].commission_rate))) {
+          state.commissionRate = Number(settingsData[0].commission_rate);
         }
         if (Array.isArray(workersData)) {
           state.workers = mergeCloudWorkers(workersData.map(mapWorkerRowToState));
@@ -2013,10 +2197,22 @@
         }
 
         saveState();
+        updateCloudStatusUI();
         renderAll();
-        if (showFeedback) showToast("تمت المزامنة");
+        if (showFeedback) {
+          if (state.pendingQueue.length > 0) {
+            showToast("تعذر رفع بعض العناصر — تأكد من تسجيل الدخول أو صلاحيات الجداول");
+          } else {
+            showToast(`تمت المزامنة بنجاح ✔ (${state.orders.length} طلب، ${state.workers.length} عامل)`);
+          }
+        }
       } catch (err) {
+        CloudEngine.lastError = err.message || "خطأ في المزامنة";
         recordErrorLog("syncCloudData", err);
+        updateCloudStatusUI();
+        if (showFeedback) {
+          showToast("تنبيه السحابة: " + sanitizeErrorMessage(err.message));
+        }
       } finally {
         isSyncing = false;
       }
@@ -2030,41 +2226,25 @@
       if (file.size > SUPABASE_CONFIG.maxFileBytes) {
         throw new Error("حجم الملف أكبر من 5MB");
       }
-      if (!isCloudConfigured() || !supabaseClient || !cloudUser) {
+      if (!cloudUser || !navigator.onLine) {
         return `local-only/${file.name}`;
       }
 
       const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
       const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "bin"}`;
       const objectPath = `${cloudUser.id}/${folderName}/${safeName}`;
-
-      const { error } = await withTimeout(
-        supabaseClient.storage
-          .from(SUPABASE_CONFIG.bucket)
-          .upload(objectPath, file, { contentType: file.type, upsert: false }),
-        8000
-      );
-
-      if (error) throw error;
-      return objectPath;
+      return CloudEngine.uploadFile(SUPABASE_CONFIG.bucket, objectPath, file);
     }
 
     async function openAttachment(path) {
       if (!path) return;
       if (path.startsWith("local-only/")) return showToast("الملف محفوظ محلياً على جهازك");
-      if (!isCloudConfigured() || !supabaseClient || !cloudUser) return showToast("سجّل دخولك لفتح المرفق");
       try {
-        const { data, error } = await withTimeout(
-          supabaseClient.storage
-            .from(SUPABASE_CONFIG.bucket)
-            .createSignedUrl(path, 120),
-          5000
-        );
-        if (error) throw error;
-        window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+        const signedUrl = await CloudEngine.createSignedUrl(SUPABASE_CONFIG.bucket, path, 120);
+        window.open(signedUrl, "_blank", "noopener,noreferrer");
       } catch (err) {
         recordErrorLog("openAttachment", err);
-        showToast("تعذر فتح المرفق");
+        showToast("تعذر فتح المرفق: " + sanitizeErrorMessage(err.message));
       }
     }
 
@@ -2212,7 +2392,7 @@
       showToast("تم تفعيل بث موقعك المباشر للزبون");
 
       liveWatchId = navigator.geolocation.watchPosition(
-        async pos => {
+        pos => {
           const lat = Number(pos.coords.latitude.toFixed(5));
           const lng = Number(pos.coords.longitude.toFixed(5));
           currentWorkerCoords = { lat, lng };
@@ -2222,21 +2402,6 @@
             lng,
             updatedAt: Date.now()
           };
-
-          if (supabaseClient && cloudUser) {
-            try {
-              const ch = liveBroadcastChannel || supabaseClient.channel("order-track-" + myActiveOrder.id);
-              if (!liveBroadcastChannel) {
-                liveBroadcastChannel = ch;
-                await ch.subscribe();
-              }
-              await ch.send({
-                type: "broadcast",
-                event: "worker-location",
-                payload: { orderId: myActiveOrder.id, lat, lng, ts: Date.now() }
-              });
-            } catch (_) {}
-          }
 
           if (activeTrackingOrderId === myActiveOrder.id && !document.getElementById("liveTrackingModal").classList.contains("hidden")) {
             refreshLiveTrackingMap(myActiveOrder.id);
@@ -2254,10 +2419,6 @@
       if (liveWatchId !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(liveWatchId);
         liveWatchId = null;
-      }
-      if (liveBroadcastChannel && supabaseClient) {
-        supabaseClient.removeChannel(liveBroadcastChannel);
-        liveBroadcastChannel = null;
       }
       const btn = document.getElementById("liveShareToggleBtn");
       if (btn) btn.textContent = "📡 بث موقعي المباشر";
@@ -2458,23 +2619,6 @@
       if (!pendingEscrowOrderId) return;
       const order = state.orders.find(o => o.id === pendingEscrowOrderId);
       if (!order) return closeEscrowPayModal();
-
-      if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
-        try {
-          await withTimeout(
-            supabaseClient.functions.invoke("payment-gateway", {
-              body: {
-                action: "create_escrow_session",
-                orderId: order.id,
-                txRef: order.txRef,
-                gateway: order.paymentMethod,
-                amount: order.price
-              }
-            }),
-            5000
-          );
-        } catch (_) {}
-      }
 
       order.escrowFunded = true;
       closeEscrowPayModal();
@@ -2747,7 +2891,7 @@
       if (tabName === "portal") return openPortalSelector();
       if (tabName === "admin" && !adminUnlocked && !isCloudAdmin) return openAdminPinModal();
 
-      if (tabName.startsWith("customer-")) state.portal = "customer";
+      if (tabName.startsWith("customer-") && tabName !== "customer-account") state.portal = "customer";
       else if (tabName.startsWith("worker-")) state.portal = "worker";
       else if (tabName === "admin") state.portal = "admin";
 
@@ -2755,6 +2899,7 @@
       saveState();
       applyPortalLayout();
       renderAll();
+      if (tabName === "customer-account") runCloudDiagnostics(false);
     }
 
     function applyPortalLayout() {
@@ -3020,14 +3165,14 @@
         initSelectors();
         switchTab("customer-orders");
 
-        if (isCloudConfigured() && cloudUser && navigator.onLine) {
+        if (navigator.onLine) {
           await syncCloudData(false);
         }
 
         if (isElectronicPayment(paymentMethod)) {
           openEscrowPayModal(newOrder.id);
         } else {
-          showToast("تم نشر الطلب وتوليد رموز التحقق PIN");
+          showToast(newOrder.synced ? "تم نشر الطلب ومزامنته مع السحابة ✔" : "تم حفظ الطلب محلياً — اضغط أيقونة السحابة للمزامنة");
         }
       } catch (err) {
         recordErrorLog("submitOrder", err);
@@ -3108,6 +3253,10 @@
         }
       }
 
+      const syncBadge = order.synced
+        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">☁️ متزامن</span>`
+        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">⏳ بانتظار المزامنة</span>`;
+
       const escrowBadge = isElectronicPayment(order.paymentMethod)
         ? (order.escrowFunded
             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">ضمان مالي مؤمّن ✔</span>`
@@ -3149,6 +3298,7 @@
               <span class="text-xs text-slate-400">#${escapeHTML(order.id)}</span>
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}">${escapeHTML(order.status)}</span>
               ${escrowBadge}
+              ${syncBadge}
               ${distanceTag}
             </div>
             <p class="text-xs text-slate-500 mt-1">${locationSummary} • ${formatDateTime(order.time)}</p>
@@ -3184,7 +3334,7 @@
     function renderCustomerOrders() {
       const subEl = document.getElementById("customerOrdersSubtitle");
       if (subEl) {
-        subEl.textContent = cloudUser ? `طلبات حسابك (${cloudUser.email || ""})` : "طلباتك الحالية";
+        subEl.textContent = cloudUser ? `طلباتك (${cloudUser.email || "جلسة سحابية"})` : "طلباتك الحالية";
       }
 
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "مدفوع", "نزاع مفتوح", "ملغي"];
@@ -3285,7 +3435,7 @@
       enqueueOperation("update_order", order);
       saveState();
       renderAll();
-      if (isCloudConfigured() && cloudUser && navigator.onLine) {
+      if (navigator.onLine) {
         await syncCloudData(false);
       }
     }
@@ -3310,33 +3460,26 @@
         return showToast("رصيد محفظة الضمان منخفض — اشحن محفظتك لقبول طلبات الدفع النقدي");
       }
 
-      if (isCloudConfigured() && supabaseClient && cloudUser && navigator.onLine) {
+      if (navigator.onLine) {
         try {
-          const { data: claimedRows, error } = await withTimeout(
-            supabaseClient
-              .from("orders")
-              .update({
-                status: "قيد التنفيذ",
-                worker_id: worker.id,
-                worker_name: worker.name,
-                worker_user_id: cloudUser.id
-              })
-              .eq("id", orderId)
-              .eq("status", "بانتظار عامل")
-              .is("worker_id", null)
-              .select(),
-            5000
+          const claimedRows = await CloudEngine.update(
+            "orders",
+            `id=eq.${encodeURIComponent(orderId)}&status=eq.${encodeURIComponent("بانتظار عامل")}&worker_id=is.null`,
+            {
+              status: "قيد التنفيذ",
+              worker_id: worker.id,
+              worker_name: worker.name,
+              worker_user_id: cloudUser ? cloudUser.id : null
+            }
           );
-
-          if (error) throw error;
 
           if (!Array.isArray(claimedRows) || claimedRows.length === 0) {
             await syncCloudData(false);
-            return showToast("سبقك عامل آخر وقبل هذا الطلب");
+            return showToast("سبقك عامل آخر وقبل هذا الطلب أو لم يتم ربط الطلب بالسحابة بعد");
           }
         } catch (err) {
           recordErrorLog("acceptOrderAtomic", err);
-          return showToast("تعذر تأكيد حجز الطلب حالياً");
+          return showToast("تعذر تأكيد حجز الطلب في السحابة: " + sanitizeErrorMessage(err.message));
         }
       }
 
@@ -3344,7 +3487,7 @@
       order.workerId = worker.id;
       order.workerName = worker.name;
       order.workerUserId = cloudUser ? cloudUser.id : null;
-      order.synced = Boolean(isCloudConfigured() && cloudUser && navigator.onLine);
+      order.synced = Boolean(navigator.onLine);
 
       if (!order.synced) enqueueOperation("update_order", order);
       saveState();
@@ -3416,12 +3559,10 @@
         e.target.reset();
         switchTab("worker-jobs");
 
-        if (isCloudConfigured() && cloudUser && navigator.onLine) {
+        if (navigator.onLine) {
           await syncCloudData(false);
-          showToast("تم حفظ الملف المهني ومزامنته");
-        } else {
-          showToast("تم حفظ الملف المهني");
         }
+        showToast(newWorker.synced ? "تم حفظ الملف المهني ومزامنته مع السحابة ✔" : "تم حفظ الملف المهني — اضغط أيقونة السحابة للمزامنة");
       } catch (err) {
         recordErrorLog("registerWorker", err);
         showToast(err.message || "تعذر حفظ الملف المهني");
@@ -3559,9 +3700,7 @@
       renderEarnings();
       renderAdmin();
       showToast(`تم تحديث العمولة إلى ${num}%`);
-      if (isCloudConfigured() && cloudUser && navigator.onLine) {
-        await syncCloudData(false);
-      }
+      if (navigator.onLine) await syncCloudData(false);
     }
 
     async function adminSetOrderPaid(orderId) {
@@ -3596,9 +3735,7 @@
       saveState();
       renderAll();
       showToast("تم حذف الطلب");
-      if (isCloudConfigured() && cloudUser && navigator.onLine) {
-        await syncCloudData(false);
-      }
+      if (navigator.onLine) await syncCloudData(false);
     }
 
     async function adminToggleWorkerVerified(workerId) {
@@ -3611,9 +3748,7 @@
       saveState();
       renderAll();
       showToast(worker.verified ? "تم منح شارة التوثيق للمهني" : "تم سحب شارة التوثيق");
-      if (isCloudConfigured() && cloudUser && navigator.onLine) {
-        await syncCloudData(false);
-      }
+      if (navigator.onLine) await syncCloudData(false);
     }
 
     async function adminToggleWorkerActive(workerId) {
@@ -3630,9 +3765,7 @@
       saveState();
       renderAll();
       showToast(worker.active ? "تم تفعيل الملف" : "تم إيقاف الملف");
-      if (isCloudConfigured() && cloudUser && navigator.onLine) {
-        await syncCloudData(false);
-      }
+      if (navigator.onLine) await syncCloudData(false);
     }
 
     async function adminDeleteWorker(workerId) {
@@ -3646,9 +3779,7 @@
       saveState();
       renderAll();
       showToast("تم حذف الملف المهني");
-      if (isCloudConfigured() && cloudUser && navigator.onLine) {
-        await syncCloudData(false);
-      }
+      if (navigator.onLine) await syncCloudData(false);
     }
 
     function renderAdminDisputes() {
@@ -3759,7 +3890,7 @@
       if (!adminUnlocked) return openAdminPinModal();
       const payload = {
         app: "iraq-workers",
-        version: 13,
+        version: 14,
         exportedAt: new Date().toISOString(),
         data: {
           commissionRate: state.commissionRate,
@@ -3861,11 +3992,8 @@
 
     window.addEventListener("online", async () => {
       updateNetworkBanner();
-      if (isCloudConfigured() && cloudUser) {
-        setupRealtimeSubscription();
-        await syncCloudData(false);
-        showToast("عاد الاتصال وتمت المزامنة");
-      }
+      await syncCloudData(false);
+      showToast("عاد الاتصال وتمت المزامنة");
     });
 
     window.addEventListener("offline", () => {
@@ -3885,14 +4013,11 @@
       }
     });
 
-    /* تشغيل فوري للواجهة والأزرار بدون انتظار أي شبكة */
     initSelectors();
     updateNetworkBanner();
     applyPortalLayout();
     renderAll();
-
-    /* تشغيل الاتصال السحابي في الخلفية بعد جهوزية الأزرار */
-    setTimeout(initSupabase, 50);
+    initCloud();
   </script>
 </body>
 </html>
