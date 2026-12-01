@@ -947,7 +947,7 @@
 
     const SUPABASE_CONFIG = {
       url: "https://iprkevhpfunqtfhxubot.supabase.co",
-      anonKey: "sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz",
+      anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlwcmtldmhwZnVucXRmaHh1Ym90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MTAyMTAsImV4cCI6MjExMTI4NjIxMH0.J3HlKeB2RbwbN000kIh4FMOjTyTW1e6S8uw9wE24jO8",
       bucket: "attachments",
       maxFileBytes: 5 * 1024 * 1024,
       allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"]
@@ -978,22 +978,43 @@
       loadSavedSession() {
         try {
           const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-          if (raw) this.session = JSON.parse(raw);
-        } catch (_) {
-          this.session = null;
-        }
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.access_token) {
+              this.session = parsed;
+              return this.session;
+            }
+          }
+        } catch (_) {}
         return this.session;
       },
 
       saveSession(sess) {
-        this.session = sess || null;
-        try {
-          if (sess) localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sess));
-          else localStorage.removeItem(SESSION_STORAGE_KEY);
-        } catch (_) {}
+        if (sess && sess.access_token) {
+          const prev = this.session || {};
+          const merged = {
+            ...prev,
+            ...sess,
+            refresh_token: sess.refresh_token || prev.refresh_token || null,
+            user: sess.user || prev.user || null,
+            expires_at: sess.expires_at || prev.expires_at || (Math.floor(Date.now() / 1000) + 3600)
+          };
+          this.session = merged;
+          try {
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(merged));
+          } catch (_) {}
+        } else if (sess === null) {
+          this.session = null;
+          try {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+          } catch (_) {}
+        }
       },
 
       headers(extra = {}, useUserToken = true) {
+        if (!this.session || !this.session.access_token) {
+          this.loadSavedSession();
+        }
         const hasUserJwt = useUserToken && this.session && this.session.access_token;
         const base = {
           apikey: SUPABASE_CONFIG.anonKey,
@@ -1060,7 +1081,7 @@
       },
 
       async ensureValidSession() {
-        if (!this.session) this.loadSavedSession();
+        this.loadSavedSession();
         if (!this.session || !this.session.access_token) return null;
 
         const expiresAt = Number(this.session.expires_at || 0) * 1000;
@@ -1078,8 +1099,7 @@
               this.saveSession(refreshed);
             }
           } catch (_) {
-            this.saveSession(null);
-            return null;
+            return this.session;
           }
         }
         return this.session;
@@ -1116,6 +1136,9 @@
       },
 
       async signInAnonymously() {
+        const existing = this.loadSavedSession();
+        if (existing && existing.access_token) return existing;
+
         const data = await this.request("/auth/v1/signup", {
           method: "POST",
           headers: this.headers({}, false),
@@ -1232,6 +1255,9 @@
       }
     };
 
+    /* تحميل الجلسة المحفوظة فوراً عند بدء قراءة السكربت */
+    CloudEngine.loadSavedSession();
+
     /* محمّل خرائط Leaflet غير حاجب عند فتح نافذة الخريطة فقط */
     function loadScriptFallback(urls) {
       return new Promise(function (resolve, reject) {
@@ -1325,7 +1351,7 @@
       { id: "daily", name: "عامل يومي عام", icon: "🤝", desc: "مساعدة عامة حسب حاجة الزبون", guideRange: "20,000 - 35,000 د.ع", defaultPrice: 25000 }
     ];
 
-    let cloudUser = null;
+    let cloudUser = (CloudEngine.session && CloudEngine.session.user) ? CloudEngine.session.user : null;
     let isCloudAdmin = false;
     let isSyncing = false;
     let isSubmitting = false;
@@ -1765,16 +1791,19 @@
 
     async function initCloud() {
       try {
+        const sess = await CloudEngine.ensureValidSession();
+        if (sess && sess.user) {
+          cloudUser = sess.user;
+          updateCloudStatusUI();
+        }
+
         const pingRes = await CloudEngine.ping();
         if (!pingRes.ok) {
           updateCloudStatusUI();
           return;
         }
 
-        const sess = await CloudEngine.ensureValidSession();
-        if (sess && sess.user) {
-          cloudUser = sess.user;
-        } else {
+        if (!cloudUser) {
           const guestSess = await CloudEngine.signInAnonymously().catch(() => null);
           if (guestSess && guestSess.user) {
             cloudUser = guestSess.user;
@@ -1801,14 +1830,15 @@
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       try {
         const data = await CloudEngine.signInWithPassword(email, password);
-        cloudUser = data && data.user ? data.user : null;
+        cloudUser = (data && data.user) ? data.user : (CloudEngine.session && CloudEngine.session.user ? CloudEngine.session.user : { email });
         if (cloudUser) {
+          CloudEngine.saveSession({ ...(CloudEngine.session || {}), user: cloudUser });
           await ensureUserProfile(cloudUser);
           await syncCloudData(false);
           updateCloudStatusUI();
           renderAll();
           runCloudDiagnostics(false);
-          showToast("تم تسجيل الدخول وتفعيل المزامنة السحابية ✔");
+          showToast("تم تسجيل الدخول وحفظ الجلسة تلقائياً ✔");
         }
       } catch (err) {
         recordErrorLog("signInCloud", err);
@@ -1824,8 +1854,9 @@
         const chosenRole = state.portal === "worker" ? "worker" : "customer";
         const chosenGov = state.profile.gov || "بغداد";
         const data = await CloudEngine.signUp(email, password, { role: chosenRole, default_gov: chosenGov });
-        if (data && data.access_token && data.user) {
-          cloudUser = data.user;
+        if (data && data.access_token) {
+          cloudUser = data.user || { email };
+          CloudEngine.saveSession({ ...data, user: cloudUser });
           await ensureUserProfile(cloudUser, chosenRole, chosenGov);
           await syncCloudData(false);
           updateCloudStatusUI();
