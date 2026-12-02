@@ -1,2676 +1,612 @@
-/* ==========================================================================
-   عمّال العراق 🇮🇶 — app.js (الإصدار السحابي المتكامل)
-   يتضمن:
-   - المزامنة السحابية اللحظية عبر Supabase (Realtime + Postgres + Auth)
-   - دمج ذكي للعروض والرسائل لمنع تضارب البيانات بين الأجهزة
-   - تعديل الطلب وسحب العرض + المحادثة السريعة + الخرائط + المحفظة + الإدارة
-   ========================================================================== */
-
+/* عمّال العراق 🇮🇶 — app.js (نسخة آمنة: Supabase Auth + RLS + دوال سيرفر)
+   الإدارة تتم من لوحة Supabase فقط — لا توجد لوحة إدارة داخل التطبيق. */
 (function () {
   'use strict';
 
-  // ضع رابط ومفتاح Supabase هنا ليعمل الربط تلقائياً على جميع الأجهزة فوراً:
-  const DEFAULT_SUPABASE_CONFIG = {
-    url: '', // مثال: 'https://your-project.supabase.co'
-    anonKey: '' // مثال: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+  // ضع بيانات مشروعك (Project Settings → API). المفتاح anon عام بطبيعته، والحماية من RLS.
+  const SUPABASE_URL = '';
+  const SUPABASE_ANON_KEY = '';
+
+  const WCOLS = 'id,user_id,name,gov,area,specialties,verified,suspended,rating_sum,rating_count';
+  const GOVS = ['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','بابل','كربلاء','النجف','ديالى','واسط','صلاح الدين','ذي قار','ميسان','الديوانية','المثنى']
+    .map((n, i) => ({ name: n, lat: [33.3152,30.5085,36.3489,36.1911,35.5613,36.8669,35.4681,33.4258,32.4637,32.616,32.0,33.754,32.5128,34.5978,31.0439,31.8356,31.9879,31.3188][i], lng: [44.3661,47.7804,43.1577,44.0092,45.4309,42.9503,44.3922,43.2992,44.4196,44.0249,44.336,44.6052,45.8182,43.6793,46.2573,47.1448,44.9247,45.2806][i] }));
+  const SPECS = [
+    ['electric','كهربائي منازل','⚡',15000,50000],['plumbing','سباك وتأسيسات صحية','🚰',15000,60000],
+    ['ac','تبريد وتكييف (سبلت)','❄️',20000,75000],['cleaning','تنظيف منازل ومكاتب','🧹',25000,80000],
+    ['appliances','تصليح أجهزة منزلية','🧺',15000,55000],['construction','بناء وترميم وسيراميك','🧱',35000,150000],
+    ['metalwork','حدادة وألمنيوم','🔩',25000,120000],['carpentry','نجارة وأثاث','🪚',20000,90000],
+    ['moving','نقل أثاث وحمّالين','🚚',40000,150000],['painting','صباغة وديكور','🎨',30000,120000],
+    ['security','ستلايت وكاميرات مراقبة','📡',15000,65000],['car','كهرباء وميكانيك متنقل','🚗',20000,75000],
+    ['garden','تنسيق حدائق','🌿',20000,70000],['tech','صيانة حاسبات وشبكات','💻',15000,50000],
+    ['general','أعمال يدوية ومساعدة','🛠️',15000,45000]
+  ].map(a => ({ id: a[0], name: a[1], icon: a[2], min: a[3], max: a[4] }));
+  const STATUS = {
+    open: ['بانتظار العروض', 'bg-amber-100 text-amber-900 border-amber-200'],
+    assigned: ['تم اختيار العامل', 'bg-sky-100 text-sky-900 border-sky-200'],
+    in_progress: ['قيد التنفيذ', 'bg-indigo-100 text-indigo-900 border-indigo-200'],
+    completed: ['مكتمل', 'bg-emerald-100 text-emerald-900 border-emerald-200'],
+    disputed: ['نزاع قيد المراجعة', 'bg-rose-100 text-rose-900 border-rose-200'],
+    cancelled: ['ملغي', 'bg-slate-200 text-slate-700 border-slate-300']
   };
 
-  const STORAGE_KEY = 'iraq_workers_app_state_v3';
-  const CLOUD_CFG_KEY = 'iraq_workers_supabase_cfg_v1';
-  const ADMIN_PIN_CODES = ['2026', '1234'];
-  const SYNC_CHANNEL_NAME = 'iraq_workers_realtime_v3';
+  let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null;
+  const S = { user: null, profile: null, me: null, orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [], commission: 10 };
+  const ui = { role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all', chat: null, edit: null, offer: null,
+    rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null, sat: false };
 
-  const GOVERNORATES = [
-    { name: 'بغداد', lat: 33.3152, lng: 44.3661 },
-    { name: 'البصرة', lat: 30.5085, lng: 47.7804 },
-    { name: 'نينوى', lat: 36.3489, lng: 43.1577 },
-    { name: 'أربيل', lat: 36.1911, lng: 44.0092 },
-    { name: 'السليمانية', lat: 35.5613, lng: 45.4309 },
-    { name: 'دهوك', lat: 36.8669, lng: 42.9503 },
-    { name: 'كركوك', lat: 35.4681, lng: 44.3922 },
-    { name: 'الأنبار', lat: 33.4258, lng: 43.2992 },
-    { name: 'بابل', lat: 32.4637, lng: 44.4196 },
-    { name: 'كربلاء', lat: 32.6160, lng: 44.0249 },
-    { name: 'النجف', lat: 32.0000, lng: 44.3360 },
-    { name: 'ديالى', lat: 33.7540, lng: 44.6052 },
-    { name: 'واسط', lat: 32.5128, lng: 45.8182 },
-    { name: 'صلاح الدين', lat: 34.5978, lng: 43.6793 },
-    { name: 'ذي قار', lat: 31.0439, lng: 46.2573 },
-    { name: 'ميسان', lat: 31.8356, lng: 47.1448 },
-    { name: 'الديوانية', lat: 31.9879, lng: 44.9247 },
-    { name: 'المثنى', lat: 31.3188, lng: 45.2806 }
-  ];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iqd = n => Math.round(Number(n) || 0).toLocaleString('en-US') + ' د.ع';
+  const dt = v => { const d = new Date(v); return !v || isNaN(d) ? 'غير محدد' : d.toLocaleString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const phoneOk = p => /^07[3-9]\d{8}$/.test(String(p || '').trim());
+  const spec = n => SPECS.find(s => s.name === n) || SPECS[SPECS.length - 1];
+  const govOf = n => GOVS.find(g => g.name === n) || GOVS[0];
+  const toLocalInput = v => { const d = new Date(v); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  const uid = () => S.user && S.user.id;
+  const myOrders = () => S.orders.filter(o => o.customer_id === uid());
+  const offersOf = id => S.offers.filter(o => o.order_id === id);
 
-  const SPECIALTIES = [
-    { id: 'electric', name: 'كهربائي منازل', icon: '⚡', min: 15000, max: 50000 },
-    { id: 'plumbing', name: 'سباك وتأسيسات صحية', icon: '🚰', min: 15000, max: 60000 },
-    { id: 'ac', name: 'تبريد وتكييف (سبلت)', icon: '❄️', min: 20000, max: 75000 },
-    { id: 'cleaning', name: 'تنظيف منازل ومكاتب', icon: '🧹', min: 25000, max: 80000 },
-    { id: 'appliances', name: 'تصليح أجهزة منزلية', icon: '🧺', min: 15000, max: 55000 },
-    { id: 'construction', name: 'بناء وترميم وسيراميك', icon: '🧱', min: 35000, max: 150000 },
-    { id: 'metalwork', name: 'حدادة وألمنيوم', icon: '🔩', min: 25000, max: 120000 },
-    { id: 'carpentry', name: 'نجارة وأثاث', icon: '🪚', min: 20000, max: 90000 },
-    { id: 'moving', name: 'نقل أثاث وحمّالين', icon: '🚚', min: 40000, max: 150000 },
-    { id: 'painting', name: 'صباغة وديكور', icon: '🎨', min: 30000, max: 120000 },
-    { id: 'security', name: 'ستلايت وكاميرات مراقبة', icon: '📡', min: 15000, max: 65000 },
-    { id: 'car', name: 'كهرباء وميكانيك متنقل', icon: '🚗', min: 20000, max: 75000 },
-    { id: 'garden', name: 'تنسيق حدائق', icon: '🌿', min: 20000, max: 70000 },
-    { id: 'tech', name: 'صيانة حاسبات وشبكات', icon: '💻', min: 15000, max: 50000 },
-    { id: 'general', name: 'أعمال يدوية ومساعدة', icon: '🛠️', min: 15000, max: 45000 }
-  ];
-
-  const STATUS_META = {
-    open: { label: 'بانتظار العروض', badge: 'bg-amber-100 text-amber-900 border-amber-200' },
-    assigned: { label: 'تم اختيار العامل', badge: 'bg-sky-100 text-sky-900 border-sky-200' },
-    in_progress: { label: 'قيد التنفيذ', badge: 'bg-indigo-100 text-indigo-900 border-indigo-200' },
-    completed: { label: 'مكتمل', badge: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
-    disputed: { label: 'نزاع قيد المراجعة', badge: 'bg-rose-100 text-rose-900 border-rose-200' },
-    cancelled: { label: 'ملغي', badge: 'bg-slate-200 text-slate-700 border-slate-300' }
-  };
-
-  let state = loadState();
-  let ui = {
-    role: null,
-    activeTab: 'portal',
-    adminUnlocked: false,
-    soundEnabled: true,
-    cloudConnected: false,
-    customerFilter: 'all',
-    workerScope: 'available',
-    workerFilter: 'all',
-    workerCoords: null,
-    liveWatchId: null,
-    lastGpsCloudPush: 0,
-    activeChatOrderId: null,
-    editingOrderId: null,
-    offeringOrderId: null,
-    escrowOrderId: null,
-    ratingOrderId: null,
-    ratingStars: 5,
-    pinOrderId: null,
-    pinActionType: null,
-    disputeOrderId: null,
-    trackingOrderId: null,
-    pickerCoords: null,
-    pickerSatellite: false,
-    trackingSatellite: false
-  };
-
-  let pickerMap = null;
-  let pickerMarker = null;
-  let pickerTileLayer = null;
-  let trackingMap = null;
-  let trackingTileLayer = null;
-  let trackingLayers = [];
-  let syncChannel = null;
-  let supabaseClient = null;
-  let supabaseRealtimeChannel = null;
-
-  function defaultState() {
-    return {
-      commissionRate: 10,
-      userAccount: {
-        email: '',
-        loggedIn: false,
-        name: '',
-        phone: '',
-        gov: 'بغداد'
-      },
-      savedAddresses: [],
-      workers: [],
-      activeWorkerId: null,
-      orders: [],
-      walletLedger: []
-    };
+  let toastT;
+  function toast(msg) {
+    const el = $('toast'); if (!el) return;
+    el.textContent = msg; el.classList.remove('hidden');
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 3600);
   }
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
-      return Object.assign(defaultState(), parsed, {
-        userAccount: Object.assign(defaultState().userAccount, parsed.userAccount || {}),
-        savedAddresses: Array.isArray(parsed.savedAddresses) ? parsed.savedAddresses : [],
-        workers: Array.isArray(parsed.workers) ? parsed.workers : [],
-        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
-        walletLedger: Array.isArray(parsed.walletLedger) ? parsed.walletLedger : []
-      });
-    } catch (_) {
-      return defaultState();
-    }
-  }
-
-  function saveState(broadcastLocal = true) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (broadcastLocal && syncChannel) {
-        syncChannel.postMessage({ type: 'state_updated', ts: Date.now() });
-      }
-    } catch (_) {
-      showToast('تعذر حفظ البيانات محلياً — تأكد من مساحة المتصفح.');
-    }
-  }
-
-  function esc(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function formatIQD(amount) {
-    const n = Math.round(Number(amount) || 0);
-    return n.toLocaleString('en-US') + ' د.ع';
-  }
-
-  function formatDateTime(dtStr) {
-    if (!dtStr) return 'غير محدد';
-    try {
-      const d = new Date(dtStr);
-      if (Number.isNaN(d.getTime())) return esc(dtStr);
-      return d.toLocaleString('ar-IQ', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    } catch (_) {
-      return esc(dtStr);
-    }
-  }
-
-  function isValidIraqiPhone(phone) {
-    return /^07[3-9]\d{8}$/.test(String(phone || '').trim());
-  }
-
-  function genId(prefix) {
-    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
-  }
-
-  function genPin4() {
-    return String(Math.floor(1000 + Math.random() * 9000));
-  }
-
-  function getGovCoords(govName) {
-    return GOVERNORATES.find(g => g.name === govName) || GOVERNORATES[0];
-  }
-
-  function getSpecialtyMeta(nameOrId) {
-    return SPECIALTIES.find(s => s.name === nameOrId || s.id === nameOrId) || SPECIALTIES[SPECIALTIES.length - 1];
-  }
-
-  function getActiveWorker() {
-    if (!state.workers.length) return null;
-    return state.workers.find(w => w.id === state.activeWorkerId) || state.workers[0];
-  }
-
-  function calcDistanceKm(lat1, lon1, lat2, lon2) {
-    const R = 6371;
-    const dLat = ((lat2 - lat1) * Math.PI) / 180;
-    const dLon = ((lon2 - lon1) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  }
-
-  function playAlertTone() {
-    if (!ui.soundEnabled) return;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(740, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(980, ctx.currentTime + 0.14);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.23);
-    } catch (_) {}
-  }
-
-  let toastTimer = null;
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
-  }
-
-  window.toggleSoundNotifications = function () {
-    ui.soundEnabled = !ui.soundEnabled;
-    const btn = document.getElementById('soundToggleBtn');
-    if (btn) btn.textContent = ui.soundEnabled ? '🔔' : '🔕';
-    if (ui.soundEnabled) playAlertTone();
-    showToast(ui.soundEnabled ? 'تم تفعيل التنبيهات الصوتية' : 'تم كتم التنبيهات الصوتية');
-  };
-
-  /* ==========================================================================
-     محرك المزامنة السحابية اللحظية (Supabase Realtime + Postgres + Auth)
-     ========================================================================== */
-  function getCloudConfig() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}');
-      const url = (saved.url || DEFAULT_SUPABASE_CONFIG.url || '').trim();
-      const anonKey = (saved.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey || '').trim();
-      if (url && anonKey) return { url, anonKey };
-    } catch (_) {}
-    return null;
-  }
-
-  function updateCloudSyncBadge(status, label) {
-    const badge = document.getElementById('cloudSyncBadge');
-    const adminText = document.getElementById('adminCloudStatusText');
-    if (badge) {
-      badge.textContent = label;
-      badge.className = 'text-[11px] px-2.5 py-1 rounded-full font-bold ' + (
-        status === 'connected'
-          ? 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/40'
-          : status === 'syncing'
-          ? 'bg-amber-400/25 text-amber-100 border border-amber-300/40'
-          : 'bg-white/15 text-teal-100'
-      );
-    }
-    if (adminText) {
-      adminText.textContent = label;
-    }
-  }
-
-  let supabaseSdkPromise = null;
-  function ensureSupabaseSdkLoaded() {
-    if (window.supabase && typeof window.supabase.createClient === 'function') {
-      return Promise.resolve(window.supabase);
-    }
-    if (supabaseSdkPromise) return supabaseSdkPromise;
-
-    supabaseSdkPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-      script.onload = () => resolve(window.supabase);
-      script.onerror = () => reject(new Error('Supabase SDK load failed'));
-      document.head.appendChild(script);
-    });
-    return supabaseSdkPromise;
-  }
-
-  // دمج ذكي لبيانات الطلب لمنع فقدان أي عرض أو رسالة عند التعديل المتزامن من جهازين
-  function mergeOrderRecord(localOrder, remoteOrder) {
-    if (!localOrder) return remoteOrder;
-    if (!remoteOrder) return localOrder;
-
-    const offersMap = new Map();
-    (localOrder.offers || []).forEach(o => offersMap.set(o.id, o));
-    (remoteOrder.offers || []).forEach(o => offersMap.set(o.id, o));
-
-    const msgsMap = new Map();
-    (localOrder.messages || []).forEach(m => msgsMap.set(m.id, m));
-    (remoteOrder.messages || []).forEach(m => {
-      const prev = msgsMap.get(m.id);
-      msgsMap.set(
-        m.id,
-        prev
-          ? Object.assign({}, prev, m, {
-              readByCustomer: Boolean(prev.readByCustomer || m.readByCustomer),
-              readByWorker: Boolean(prev.readByWorker || m.readByWorker)
-            })
-          : m
-      );
-    });
-
-    const mergedMessages = Array.from(msgsMap.values()).sort(
-      (a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0)
-    );
-
-    return Object.assign({}, localOrder, remoteOrder, {
-      offers: Array.from(offersMap.values()),
-      messages: mergedMessages
-    });
-  }
-
-  async function initSupabaseCloud() {
-    const cfg = getCloudConfig();
-    if (!cfg) {
-      ui.cloudConnected = false;
-      updateCloudSyncBadge('local', '📴 محلي');
-      return;
-    }
-
-    updateCloudSyncBadge('syncing', '⏳ جاري الربط...');
-
-    try {
-      const sdk = await ensureSupabaseSdkLoaded();
-      if (supabaseRealtimeChannel && supabaseClient) {
-        await supabaseClient.removeChannel(supabaseRealtimeChannel);
-        supabaseRealtimeChannel = null;
-      }
-
-      supabaseClient = sdk.createClient(cfg.url, cfg.anonKey, {
-        realtime: { params: { eventsPerSecond: 10 } }
-      });
-
-      const { data: sessionData } = await supabaseClient.auth.getSession();
-      if (sessionData?.session?.user?.email) {
-        state.userAccount.email = sessionData.session.user.email;
-        state.userAccount.loggedIn = true;
-      }
-
-      await pullAllFromCloud();
-      subscribeToCloudRealtime();
-
-      ui.cloudConnected = true;
-      updateCloudSyncBadge('connected', '☁️ متصل سحابياً');
-    } catch (_) {
-      ui.cloudConnected = false;
-      updateCloudSyncBadge('local', '⚠️ تعذر الربط');
-    }
-  }
-
-  async function pullAllFromCloud() {
-    if (!supabaseClient) return;
-
-    const [ordersRes, workersRes, ledgerRes, settingsRes] = await Promise.all([
-      supabaseClient.from('orders').select('id, data, updated_at'),
-      supabaseClient.from('workers').select('id, data, updated_at'),
-      supabaseClient.from('wallet_ledger').select('id, data, updated_at'),
-      supabaseClient.from('app_settings').select('id, commission_rate').eq('id', 'global').maybeSingle()
-    ]);
-
-    if (!ordersRes.error && Array.isArray(ordersRes.data)) {
-      const remoteIds = new Set();
-      ordersRes.data.forEach(row => {
-        if (!row?.data?.id) return;
-        remoteIds.add(row.data.id);
-        const idx = state.orders.findIndex(o => o.id === row.data.id);
-        if (idx >= 0) {
-          state.orders[idx] = mergeOrderRecord(state.orders[idx], row.data);
-        } else {
-          state.orders.push(row.data);
-        }
-      });
-      state.orders.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    }
-
-    if (!workersRes.error && Array.isArray(workersRes.data)) {
-      workersRes.data.forEach(row => {
-        if (!row?.data?.id) return;
-        const idx = state.workers.findIndex(w => w.id === row.data.id);
-        if (idx >= 0) {
-          state.workers[idx] = Object.assign({}, state.workers[idx], row.data);
-        } else {
-          state.workers.push(row.data);
-        }
-      });
-    }
-
-    if (!ledgerRes.error && Array.isArray(ledgerRes.data)) {
-      ledgerRes.data.forEach(row => {
-        if (!row?.data?.id) return;
-        const idx = state.walletLedger.findIndex(t => t.id === row.data.id);
-        if (idx >= 0) {
-          state.walletLedger[idx] = row.data;
-        } else {
-          state.walletLedger.push(row.data);
-        }
-      });
-      state.walletLedger.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    }
-
-    if (!settingsRes.error && settingsRes.data && typeof settingsRes.data.commission_rate === 'number') {
-      state.commissionRate = settingsRes.data.commission_rate;
-    }
-
-    saveState(false);
-    refreshCurrentView();
-  }
-
-  function subscribeToCloudRealtime() {
-    if (!supabaseClient) return;
-
-    supabaseRealtimeChannel = supabaseClient
-      .channel('iraq-workers-cloud-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
-        if (payload.eventType === 'DELETE' && payload.old?.id) {
-          state.orders = state.orders.filter(o => o.id !== payload.old.id);
-        } else if (payload.new?.data?.id) {
-          const incoming = payload.new.data;
-          const idx = state.orders.findIndex(o => o.id === incoming.id);
-          if (idx >= 0) {
-            const prevMsgsLen = (state.orders[idx].messages || []).length;
-            const prevOffersLen = (state.orders[idx].offers || []).length;
-            state.orders[idx] = mergeOrderRecord(state.orders[idx], incoming);
-            if (
-              (state.orders[idx].messages || []).length > prevMsgsLen ||
-              (state.orders[idx].offers || []).length > prevOffersLen
-            ) {
-              playAlertTone();
-            }
-          } else {
-            state.orders.unshift(incoming);
-            playAlertTone();
-          }
-        }
-        saveState(false);
-        refreshCurrentView();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'workers' }, payload => {
-        if (payload.eventType === 'DELETE' && payload.old?.id) {
-          state.workers = state.workers.filter(w => w.id !== payload.old.id);
-        } else if (payload.new?.data?.id) {
-          const incoming = payload.new.data;
-          const idx = state.workers.findIndex(w => w.id === incoming.id);
-          if (idx >= 0) state.workers[idx] = incoming;
-          else state.workers.unshift(incoming);
-        }
-        saveState(false);
-        refreshCurrentView();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'wallet_ledger' }, payload => {
-        if (payload.new?.data?.id) {
-          const incoming = payload.new.data;
-          const idx = state.walletLedger.findIndex(t => t.id === incoming.id);
-          if (idx >= 0) state.walletLedger[idx] = incoming;
-          else state.walletLedger.unshift(incoming);
-          saveState(false);
-          refreshCurrentView();
-        }
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, payload => {
-        if (payload.new && typeof payload.new.commission_rate === 'number') {
-          state.commissionRate = payload.new.commission_rate;
-          saveState(false);
-          refreshCurrentView();
-        }
-      })
-      .subscribe(status => {
-        if (status === 'SUBSCRIBED') {
-          ui.cloudConnected = true;
-          updateCloudSyncBadge('connected', '☁️ متصل سحابياً');
-        }
-      });
-  }
-
-  async function syncOrderToCloud(order) {
-    if (!supabaseClient || !ui.cloudConnected || !order) return;
-    try {
-      await supabaseClient.from('orders').upsert({
-        id: order.id,
-        data: order,
-        updated_at: new Date().toISOString()
-      });
-    } catch (_) {}
-  }
-
-  async function deleteOrderFromCloud(orderId) {
-    if (!supabaseClient || !ui.cloudConnected || !orderId) return;
-    try {
-      await supabaseClient.from('orders').delete().eq('id', orderId);
-    } catch (_) {}
-  }
-
-  async function syncWorkerToCloud(worker) {
-    if (!supabaseClient || !ui.cloudConnected || !worker) return;
-    try {
-      await supabaseClient.from('workers').upsert({
-        id: worker.id,
-        data: worker,
-        updated_at: new Date().toISOString()
-      });
-    } catch (_) {}
-  }
-
-  async function deleteWorkerFromCloud(workerId) {
-    if (!supabaseClient || !ui.cloudConnected || !workerId) return;
-    try {
-      await supabaseClient.from('workers').delete().eq('id', workerId);
-    } catch (_) {}
-  }
-
-  async function syncLedgerToCloud(tx) {
-    if (!supabaseClient || !ui.cloudConnected || !tx) return;
-    try {
-      await supabaseClient.from('wallet_ledger').upsert({
-        id: tx.id,
-        data: tx,
-        updated_at: new Date().toISOString()
-      });
-    } catch (_) {}
-  }
-
-  async function syncSettingsToCloud() {
-    if (!supabaseClient || !ui.cloudConnected) return;
-    try {
-      await supabaseClient.from('app_settings').upsert({
-        id: 'global',
-        commission_rate: Number(state.commissionRate) || 10,
-        updated_at: new Date().toISOString()
-      });
-    } catch (_) {}
-  }
-
-  window.pushAllLocalToCloud = async function () {
-    if (!supabaseClient || !ui.cloudConnected) {
-      showToast('يرجى ربط Supabase أولاً قبل رفع البيانات.');
-      return;
-    }
-    showToast('جاري مزامنة جميع البيانات للسحابة...');
-    try {
-      if (state.orders.length) {
-        await supabaseClient.from('orders').upsert(
-          state.orders.map(o => ({ id: o.id, data: o, updated_at: new Date().toISOString() }))
-        );
-      }
-      if (state.workers.length) {
-        await supabaseClient.from('workers').upsert(
-          state.workers.map(w => ({ id: w.id, data: w, updated_at: new Date().toISOString() }))
-        );
-      }
-      if (state.walletLedger.length) {
-        await supabaseClient.from('wallet_ledger').upsert(
-          state.walletLedger.map(t => ({ id: t.id, data: t, updated_at: new Date().toISOString() }))
-        );
-      }
-      await syncSettingsToCloud();
-      showToast('تمت مزامنة جميع البيانات المحلية مع السحابة بنجاح ☁️✔');
-    } catch (_) {
-      showToast('حدث خطأ أثناء رفع البيانات — تأكد من تنفيذ كود SQL في Supabase.');
-    }
-  };
-
-  window.saveSupabaseSettingsFromAdmin = async function () {
-    const url = document.getElementById('sbUrlInput')?.value.trim();
-    const anonKey = document.getElementById('sbKeyInput')?.value.trim();
-    if (!url || !anonKey) {
-      showToast('أدخل Project URL و anon public key أولاً.');
-      return;
-    }
-    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ url, anonKey }));
-    await initSupabaseCloud();
-    if (ui.cloudConnected) {
-      showToast('تم الربط السحابي بنجاح! البيانات تتزامن الآن بين الأجهزة ☁️✔');
-    } else {
-      showToast('تعذر الاتصال — تحقق من صحة الرابط والمفتاح.');
-    }
-  };
-
-  window.disconnectSupabaseCloud = async function () {
-    localStorage.removeItem(CLOUD_CFG_KEY);
-    if (supabaseRealtimeChannel && supabaseClient) {
-      await supabaseClient.removeChannel(supabaseRealtimeChannel);
-    }
-    supabaseClient = null;
-    supabaseRealtimeChannel = null;
-    ui.cloudConnected = false;
-    updateCloudSyncBadge('local', '📴 محلي');
-    showToast('تم فصل الربط السحابي والعودة للوضع المحلي.');
-  };
-
-  /* -------------------- تحميل خرائط Leaflet تلقائياً -------------------- */
-  let leafletPromise = null;
-  function ensureLeafletLoaded() {
-    if (window.L) return Promise.resolve(window.L);
-    if (leafletPromise) return leafletPromise;
-
-    leafletPromise = new Promise((resolve, reject) => {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      document.head.appendChild(link);
-
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      script.onload = () => resolve(window.L);
-      script.onerror = () => reject(new Error('Leaflet load failed'));
-      document.head.appendChild(script);
-    });
-    return leafletPromise;
-  }
-
-  function createTileLayer(L, isSatellite) {
-    if (isSatellite) {
-      return L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19, attribution: 'Esri Satellite' }
-      );
-    }
-    return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: 'OpenStreetMap'
-    });
-  }
-
-  /* -------------------- التنقل بين البوابات والأقسام -------------------- */
-  const ALL_VIEWS = [
-    'view-portal',
-    'view-customer-home',
-    'view-customer-orders',
-    'view-customer-account',
-    'view-worker-jobs',
-    'view-worker-profile',
-    'view-worker-earnings',
-    'view-admin'
-  ];
-
-  function hideAllViews() {
-    ALL_VIEWS.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    });
-  }
-
-  function updateHeaderAndNav() {
-    const modeBadge = document.getElementById('modeBadge');
-    const changeBtn = document.getElementById('changeModeBtn');
-    const navCust = document.getElementById('nav-customer');
-    const navWork = document.getElementById('nav-worker');
-
-    navCust.classList.add('hidden');
-    navWork.classList.add('hidden');
-
-    if (!ui.role) {
-      modeBadge.classList.add('hidden');
-      changeBtn.classList.add('hidden');
-      return;
-    }
-
-    modeBadge.classList.remove('hidden');
-    changeBtn.classList.remove('hidden');
-
-    if (ui.role === 'customer') {
-      modeBadge.textContent = 'وضع الزبون 🙋‍♂️';
-      navCust.classList.remove('hidden');
-    } else if (ui.role === 'worker') {
-      const aw = getActiveWorker();
-      modeBadge.textContent = aw ? `العامل: ${aw.name}` : 'وضع العامل 👷';
-      navWork.classList.remove('hidden');
-    } else if (ui.role === 'admin') {
-      modeBadge.textContent = 'الإدارة 🔒';
-    }
-
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === ui.activeTab);
-    });
-
-    updateBadges();
-  }
-
-  function updateBadges() {
-    const custBadge = document.getElementById('badge-customer-orders');
-    const workBadge = document.getElementById('badge-worker-jobs');
-
-    const custActionCount = state.orders.filter(o => {
-      const unread = (o.messages || []).filter(m => m.senderRole === 'worker' && !m.readByCustomer).length;
-      return (o.status === 'open' && (o.offers || []).length > 0) || unread > 0;
-    }).length;
-
-    if (custBadge) {
-      custBadge.textContent = String(custActionCount);
-      custBadge.classList.toggle('hidden', custActionCount === 0);
-    }
-
-    const aw = getActiveWorker();
-    const workActionCount = state.orders.filter(o => {
-      const unread = (o.messages || []).filter(m => m.senderRole === 'customer' && !m.readByWorker).length;
-      const relevantOpen = o.status === 'open' && (!aw || !aw.gov || o.gov === aw.gov);
-      const isMine = aw && o.assignedWorkerId === aw.id && ['assigned', 'in_progress'].includes(o.status);
-      return relevantOpen || isMine || unread > 0;
-    }).length;
-
-    if (workBadge) {
-      workBadge.textContent = String(workActionCount);
-      workBadge.classList.toggle('hidden', workActionCount === 0);
-    }
-  }
-
-  window.openPortalSelector = function () {
-    ui.role = null;
-    ui.activeTab = 'portal';
-    hideAllViews();
-    document.getElementById('view-portal').classList.remove('hidden');
-    updateHeaderAndNav();
-  };
-
-  window.enterPortal = function (role) {
-    ui.role = role;
-    if (role === 'customer') {
-      switchTab('customer-home');
-    } else if (role === 'worker') {
-      const aw = getActiveWorker();
-      switchTab(aw ? 'worker-jobs' : 'worker-profile');
-      if (!aw) showToast('أهلاً بك! أنشئ ملفك المهني أولاً لتتمكن من تقديم العروض.');
-    }
-  };
-
-  window.openAccountTab = function () {
+  const fail = e => toast((e && e.message) || 'حدث خطأ غير متوقع');
+  const show = id => $(id) && $(id).classList.remove('hidden');
+  const hide = id => $(id) && $(id).classList.add('hidden');
+
+  function requireLogin() {
+    if (S.user) return true;
+    toast('سجّل دخولك أولاً من تبويب «حسابي».');
+    ui.role = ui.role || 'customer';
     switchTab('customer-account');
-  };
+    return false;
+  }
+  function requireWorker() {
+    if (!requireLogin()) return false;
+    if (!S.me) { toast('أنشئ ملفك المهني أولاً.'); switchTab('worker-profile'); return false; }
+    if (S.me.suspended) { toast('ملفك المهني موقوف من الإدارة.'); return false; }
+    return true;
+  }
 
-  window.switchTab = function (tabName) {
-    ui.activeTab = tabName;
-    hideAllViews();
-    const target = document.getElementById('view-' + tabName);
-    if (target) target.classList.remove('hidden');
-    updateHeaderAndNav();
+  /* ------------------------------ تحميل البيانات ------------------------------ */
+  async function loadAll() {
+    if (!sb || !S.user) return;
+    const id = uid();
+    const q = t => sb.from(t);
+    const r = await Promise.all([
+      q('profiles').select('*').eq('id', id).maybeSingle(),
+      q('workers').select(WCOLS),
+      q('orders').select('*').order('created_at', { ascending: false }),
+      q('offers').select('*'),
+      q('messages').select('*').order('created_at'),
+      q('order_private').select('*'),
+      q('order_secrets').select('order_id,start_pin,complete_pin'),
+      q('wallet_ledger').select('*').order('created_at', { ascending: false }),
+      q('app_settings').select('commission_rate').eq('id', 'global').maybeSingle()
+    ]);
+    const bad = r.find(x => x.error);
+    if (bad) { toast('تعذر تحميل البيانات: ' + bad.error.message); return; }
+    S.profile = r[0].data;
+    S.workers = {}; (r[1].data || []).forEach(w => { S.workers[w.id] = w; });
+    S.me = (r[1].data || []).find(w => w.user_id === id) || null;
+    S.orders = r[2].data || []; S.offers = r[3].data || []; S.msgs = r[4].data || [];
+    S.priv = {}; (r[5].data || []).forEach(p => { S.priv[p.order_id] = p; });
+    S.secrets = {}; (r[6].data || []).forEach(p => { S.secrets[p.order_id] = p; });
+    S.ledger = r[7].data || [];
+    if (r[8].data) S.commission = r[8].data.commission_rate;
+    refresh();
+  }
+  const scheduleLoad = () => { clearTimeout(loadTimer); loadTimer = setTimeout(loadAll, 350); };
 
-    if (tabName === 'customer-home') {
-      renderSavedAddresses();
-      renderCategories();
-    } else if (tabName === 'customer-orders') {
-      renderCustomerOrders();
-    } else if (tabName === 'customer-account') {
-      renderAccountView();
-    } else if (tabName === 'worker-jobs') {
-      renderWorkerJobs();
-    } else if (tabName === 'worker-profile') {
-      renderWorkerProfileView();
-    } else if (tabName === 'worker-earnings') {
-      renderWorkerEarnings();
-    } else if (tabName === 'admin') {
-      renderAdminView();
+  function subscribe() {
+    if (chan || !sb) return;
+    chan = sb.channel('app-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, scheduleLoad)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, p => {
+        if (p.eventType === 'INSERT' && (!S.me || p.new.worker_id !== S.me.id)) toast('وصلك عرض سعر جديد 💰');
+        scheduleLoad();
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => {
+        if (p.new.sender_id !== uid() && p.new.sender_role !== 'system') toast('رسالة جديدة 💬');
+        scheduleLoad();
+      })
+      .subscribe(st => setBadge(st === 'SUBSCRIBED' ? '☁️ متصل' : '⏳ جاري الربط'));
+  }
+
+  function setBadge(t) { const b = $('cloudSyncBadge'); if (b) b.textContent = t; }
+
+  async function afterAuth() {
+    if (S.user) {
+      setBadge('⏳ جاري الربط');
+      await loadAll();
+      subscribe();
+    } else {
+      if (chan && sb) { sb.removeChannel(chan); chan = null; }
+      Object.assign(S, { profile: null, me: null, orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [] });
+      setBadge('🔒 غير مسجّل');
+      refresh();
     }
-  };
+  }
 
-  /* -------------------- واجهة الزبون: الرئيسية والعناوين -------------------- */
+  /* ------------------------------ التنقل ------------------------------ */
+  const VIEWS = ['view-portal', 'view-customer-home', 'view-customer-orders', 'view-customer-account', 'view-worker-jobs', 'view-worker-profile', 'view-worker-earnings'];
+
+  function header() {
+    const mb = $('modeBadge'), cb = $('changeModeBtn');
+    hide('nav-customer'); hide('nav-worker');
+    if (!ui.role) { mb.classList.add('hidden'); cb.classList.add('hidden'); return; }
+    mb.classList.remove('hidden'); cb.classList.remove('hidden');
+    if (ui.role === 'customer') { mb.textContent = 'وضع الزبون 🙋‍♂️'; show('nav-customer'); }
+    else { mb.textContent = S.me ? 'العامل: ' + S.me.name : 'وضع العامل 👷'; show('nav-worker'); }
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
+    badges();
+  }
+
+  function badges() {
+    const cb = $('badge-customer-orders'), wb = $('badge-worker-jobs');
+    const c = myOrders().filter(o => o.status === 'open' && offersOf(o.id).length).length;
+    if (cb) { cb.textContent = c; cb.classList.toggle('hidden', !c); }
+    const w = S.me ? S.orders.filter(o => o.customer_id !== uid() && (o.status === 'open' ? !offersOf(o.id).some(x => x.worker_id === S.me.id) : o.assigned_worker_id === S.me.id && ['assigned', 'in_progress'].includes(o.status))).length : 0;
+    if (wb) { wb.textContent = w; wb.classList.toggle('hidden', !w); }
+  }
+
+  function openPortalSelector() { ui.role = null; ui.tab = 'portal'; VIEWS.forEach(hide); show('view-portal'); header(); }
+  function enterPortal(role) {
+    ui.role = role;
+    switchTab(role === 'customer' ? 'customer-home' : (S.me ? 'worker-jobs' : 'worker-profile'));
+    if (role === 'worker' && !S.me) toast(S.user ? 'أنشئ ملفك المهني أولاً.' : 'سجّل دخولك من «حسابي» ثم أنشئ ملفك المهني.');
+  }
+  function switchTab(t) {
+    ui.tab = t; VIEWS.forEach(hide); show('view-' + t); header();
+    ({ 'customer-home': renderCategories, 'customer-orders': renderCustomerOrders, 'customer-account': renderAccount,
+       'worker-jobs': renderWorkerJobs, 'worker-profile': renderWorkerProfile, 'worker-earnings': renderEarnings }[t] || (() => {}))();
+  }
+  function refresh() {
+    header();
+    if (ui.chat) renderChat();
+    ({ 'customer-home': renderCategories, 'customer-orders': renderCustomerOrders, 'customer-account': renderAccount,
+       'worker-jobs': renderWorkerJobs, 'worker-profile': renderWorkerProfile, 'worker-earnings': renderEarnings }[ui.tab] || (() => {}))();
+  }
+
+  /* ------------------------------ عناصر الاختيار والتخصصات ------------------------------ */
   function populateSelects() {
-    const govSelectIds = ['filterGov', 'profGov', 'wGov', 'oGov', 'editOGov'];
-    govSelectIds.forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const keepFirst = id === 'filterGov';
-      el.innerHTML = keepFirst ? '<option value="">كل محافظات العراق (18 محافظة)</option>' : '';
-      GOVERNORATES.forEach(g => {
-        const opt = document.createElement('option');
-        opt.value = g.name;
-        opt.textContent = g.name;
-        el.appendChild(opt);
-      });
+    ['filterGov', 'profGov', 'wGov', 'oGov', 'editOGov'].forEach(id => {
+      const el = $(id); if (!el) return;
+      el.innerHTML = (id === 'filterGov' ? '<option value="">كل محافظات العراق (18 محافظة)</option>' : '') + GOVS.map(g => `<option value="${g.name}">${g.name}</option>`).join('');
     });
-
-    ['oSpecialty', 'editOSpecialty'].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.innerHTML = '';
-      SPECIALTIES.forEach(sp => {
-        const opt = document.createElement('option');
-        opt.value = sp.name;
-        opt.textContent = `${sp.icon} ${sp.name}`;
-        el.appendChild(opt);
-      });
-    });
-
-    const wSpecsBox = document.getElementById('wSpecialtiesCheckboxes');
-    if (wSpecsBox) {
-      wSpecsBox.innerHTML = SPECIALTIES.map(
-        sp => `
-        <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50/70 text-xs font-bold cursor-pointer">
-          <input type="checkbox" name="wSpec" value="${esc(sp.name)}" class="accent-teal-700 w-4 h-4" />
-          <span>${sp.icon} ${esc(sp.name)}</span>
-        </label>`
-      ).join('');
-    }
+    ['oSpecialty', 'editOSpecialty'].forEach(id => { const el = $(id); if (el) el.innerHTML = SPECS.map(s => `<option value="${s.name}">${s.icon} ${s.name}</option>`).join(''); });
+    const box = $('wSpecialtiesCheckboxes');
+    if (box) box.innerHTML = SPECS.map(s => `<label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-bold cursor-pointer"><input type="checkbox" name="wSpec" value="${esc(s.name)}" class="accent-teal-700 w-4 h-4" /><span>${s.icon} ${esc(s.name)}</span></label>`).join('');
   }
 
-  window.renderCategories = function () {
-    const q = (document.getElementById('searchSpecialty')?.value || '').trim().toLowerCase();
-    const gov = document.getElementById('filterGov')?.value || '';
-    const grid = document.getElementById('categoriesGrid');
-    const countEl = document.getElementById('catCount');
+  function renderCategories() {
+    const q = ($('searchSpecialty')?.value || '').trim(), g = $('filterGov')?.value || '', grid = $('categoriesGrid');
     if (!grid) return;
-
-    const filtered = SPECIALTIES.filter(sp => !q || sp.name.toLowerCase().includes(q));
-    if (countEl) countEl.textContent = `${filtered.length} تخصص`;
-
-    grid.innerHTML = filtered
-      .map(sp => {
-        const workersCount = state.workers.filter(
-          w => !w.suspended && (w.specialties || []).includes(sp.name) && (!gov || w.gov === gov)
-        ).length;
-        return `
-        <button type="button" onclick="openOrderModal('${esc(sp.name)}')"
-          class="bg-white hover:border-teal-600 border border-slate-200/90 rounded-2xl p-3.5 text-right shadow-sm hover:shadow transition flex flex-col justify-between gap-2">
-          <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center text-xl">
-            ${sp.icon}
-          </div>
-          <div>
-            <div class="font-extrabold text-xs sm:text-sm text-slate-900 leading-snug">${esc(sp.name)}</div>
-            <div class="text-[10px] text-slate-500 mt-0.5">
-              ${workersCount > 0 ? `${workersCount} عامل متاح` : 'اطلب واستقبل العروض'}
-            </div>
-          </div>
-        </button>`;
-      })
-      .join('');
-  };
-
-  function renderSavedAddresses() {
-    const bar = document.getElementById('savedAddressesBar');
-    const list = document.getElementById('savedAddressesList');
-    if (!bar || !list) return;
-
-    if (!state.savedAddresses.length) {
-      bar.classList.add('hidden');
-      return;
-    }
-
-    bar.classList.remove('hidden');
-    list.innerHTML = state.savedAddresses
-      .map(
-        (addr, idx) => `
-      <div class="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-200 text-teal-900 rounded-xl px-2.5 py-1.5 text-xs font-bold">
-        <button type="button" onclick="quickOrderFromSavedAddress(${idx})" class="hover:underline">
-          📍 ${esc(addr.gov)} - ${esc(addr.area)}
-        </button>
-        <button type="button" onclick="deleteSavedAddress(${idx})" aria-label="حذف" class="text-teal-600 hover:text-rose-600 px-1">&times;</button>
-      </div>`
-      )
-      .join('');
+    const list = SPECS.filter(s => !q || s.name.includes(q));
+    if ($('catCount')) $('catCount').textContent = list.length + ' تخصص';
+    grid.innerHTML = list.map(s => {
+      const n = Object.values(S.workers).filter(w => !w.suspended && w.specialties.includes(s.name) && (!g || w.gov === g)).length;
+      return `<button type="button" onclick="openOrderModal('${esc(s.name)}')" class="bg-white hover:border-teal-600 border border-slate-200/90 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2">
+        <div class="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center text-xl">${s.icon}</div>
+        <div><div class="font-extrabold text-xs sm:text-sm text-slate-900">${esc(s.name)}</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">${n ? n + ' عامل مسجّل' : 'اطلب واستقبل العروض'}</div></div></button>`;
+    }).join('');
   }
 
-  window.quickOrderFromSavedAddress = function (idx) {
-    const addr = state.savedAddresses[idx];
-    if (!addr) return;
-    openOrderModal();
-    document.getElementById('oGov').value = addr.gov;
-    document.getElementById('oArea').value = addr.area;
-    if (addr.lat && addr.lng) {
-      ui.pickerCoords = { lat: addr.lat, lng: addr.lng };
-      updatePickerMarker(addr.lat, addr.lng, true);
-    }
-  };
+  /* ------------------------------ إنشاء الطلب والخريطة ------------------------------ */
+  function openOrderModal(sp) {
+    if (!requireLogin()) return;
+    const p = S.profile || {}, g = $('filterGov')?.value || p.gov || 'بغداد';
+    $('oCustomer').value = p.name || ''; $('oPhone').value = p.phone || ''; $('oGov').value = g;
+    if (sp) $('oSpecialty').value = sp;
+    onOrderSpecialtyChange($('oSpecialty').value);
+    $('oTime').value = toLocalInput(Date.now() + 3600000); $('oDetails').value = ''; $('oArea').value = '';
+    show('orderModal');
+    const c = govOf(g); ui.pick = { lat: c.lat, lng: c.lng }; initPicker(c.lat, c.lng);
+  }
+  const closeOrderModal = () => hide('orderModal');
+  function onOrderSpecialtyChange(v) { const s = spec(v); $('priceGuideHint').textContent = `السعر الاسترشادي: ${iqd(s.min)} – ${iqd(s.max)}`; }
+  function onOrderGovChange(n) { const c = govOf(n); ui.pick = { lat: c.lat, lng: c.lng }; movePin(c.lat, c.lng, true); }
 
-  window.deleteSavedAddress = function (idx) {
-    state.savedAddresses.splice(idx, 1);
-    saveState();
-    renderSavedAddresses();
-  };
-
-  /* -------------------- نافذة إنشاء طلب جديد + الخريطة -------------------- */
-  window.openOrderModal = function (preselectedSpecialty) {
-    const modal = document.getElementById('orderModal');
-    if (!modal) return;
-
-    const prof = state.userAccount;
-    const filterGov = document.getElementById('filterGov')?.value;
-    document.getElementById('oCustomer').value = prof.name || '';
-    document.getElementById('oPhone').value = prof.phone || '';
-
-    const chosenGov = filterGov || prof.gov || 'بغداد';
-    document.getElementById('oGov').value = chosenGov;
-
-    if (preselectedSpecialty) {
-      document.getElementById('oSpecialty').value = preselectedSpecialty;
-    }
-    onOrderSpecialtyChange(document.getElementById('oSpecialty').value);
-
-    const nowPlus1h = new Date(Date.now() + 60 * 60 * 1000);
-    const localIso = new Date(nowPlus1h.getTime() - nowPlus1h.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 16);
-    document.getElementById('oTime').value = localIso;
-    document.getElementById('oDetails').value = '';
-    document.getElementById('oAttachment').value = '';
-
-    modal.classList.remove('hidden');
-
-    const govObj = getGovCoords(chosenGov);
-    ui.pickerCoords = { lat: govObj.lat, lng: govObj.lng };
-    initOrderPickerMap(govObj.lat, govObj.lng);
-  };
-
-  window.closeOrderModal = function () {
-    document.getElementById('orderModal')?.classList.add('hidden');
-  };
-
-  window.onOrderSpecialtyChange = function (val) {
-    const sp = getSpecialtyMeta(val);
-    const hint = document.getElementById('priceGuideHint');
-    if (hint) {
-      hint.textContent = `السعر الاسترشادي: ${formatIQD(sp.min)} – ${formatIQD(sp.max)}`;
-    }
-  };
-
-  window.onOrderGovChange = function (govName) {
-    const govObj = getGovCoords(govName);
-    ui.pickerCoords = { lat: govObj.lat, lng: govObj.lng };
-    updatePickerMarker(govObj.lat, govObj.lng, true);
-  };
-
-  function initOrderPickerMap(lat, lng) {
-    ensureLeafletLoaded()
-      .then(L => {
-        const container = document.getElementById('orderPickerMap');
-        if (!container) return;
-
-        if (!pickerMap) {
-          pickerMap = L.map('orderPickerMap', { zoomControl: true }).setView([lat, lng], 13);
-          pickerTileLayer = createTileLayer(L, ui.pickerSatellite).addTo(pickerMap);
-          pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
-
-          pickerMarker.on('dragend', () => {
-            const pos = pickerMarker.getLatLng();
-            ui.pickerCoords = { lat: pos.lat, lng: pos.lng };
-            updatePinStatusText(pos.lat, pos.lng);
-          });
-
-          pickerMap.on('click', e => {
-            ui.pickerCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
-            updatePickerMarker(e.latlng.lat, e.latlng.lng, false);
-          });
-        } else {
-          updatePickerMarker(lat, lng, true);
-        }
-
-        setTimeout(() => pickerMap && pickerMap.invalidateSize(), 180);
-      })
-      .catch(() => {
-        const status = document.getElementById('orderPinStatus');
-        if (status) status.textContent = 'تم حفظ المحافظة والمنطقة (تعذر تحميل الخريطة التفاعلية).';
-      });
+  function tiles() {
+    return ui.sat
+      ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' })
+      : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' });
+  }
+  function initPicker(lat, lng) {
+    if (!window.L) { $('orderPinStatus').textContent = 'تعذر تحميل الخريطة — سيُستخدم مركز المحافظة.'; return; }
+    if (!pickerMap) {
+      pickerMap = L.map('orderPickerMap').setView([lat, lng], 13);
+      pickerTiles = tiles().addTo(pickerMap);
+      pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
+      pickerMarker.on('dragend', () => { const p = pickerMarker.getLatLng(); ui.pick = { lat: p.lat, lng: p.lng }; pinText(p.lat, p.lng); });
+      pickerMap.on('click', e => { ui.pick = { lat: e.latlng.lat, lng: e.latlng.lng }; movePin(e.latlng.lat, e.latlng.lng, false); });
+    } else movePin(lat, lng, true);
+    setTimeout(() => pickerMap.invalidateSize(), 200);
+  }
+  function movePin(lat, lng, center) { if (pickerMarker) pickerMarker.setLatLng([lat, lng]); if (pickerMap && center) pickerMap.setView([lat, lng], 14); pinText(lat, lng); }
+  const pinText = (lat, lng) => { $('orderPinStatus').textContent = `تم تحديد الإحداثيات: ${lat.toFixed(5)}, ${lng.toFixed(5)} ✔`; };
+  function toggleOrderMapLayer() {
+    ui.sat = !ui.sat;
+    if (pickerMap && window.L) { pickerMap.removeLayer(pickerTiles); pickerTiles = tiles().addTo(pickerMap); }
+  }
+  function locateCustomerGPS() {
+    if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع.');
+    toast('جاري تحديد موقعك...');
+    navigator.geolocation.getCurrentPosition(p => { ui.pick = { lat: p.coords.latitude, lng: p.coords.longitude }; movePin(ui.pick.lat, ui.pick.lng, true); toast('تم التقاط موقعك ✔'); },
+      () => toast('تعذر الوصول إلى GPS — انقر على الخريطة مباشرة.'));
   }
 
-  function updatePickerMarker(lat, lng, recenter) {
-    if (pickerMarker) pickerMarker.setLatLng([lat, lng]);
-    if (pickerMap && recenter) pickerMap.setView([lat, lng], 14);
-    updatePinStatusText(lat, lng);
-  }
-
-  function updatePinStatusText(lat, lng) {
-    const status = document.getElementById('orderPinStatus');
-    if (status) {
-      status.textContent = `تم تحديد الإحداثيات: ${lat.toFixed(5)}, ${lng.toFixed(5)} ✔`;
-    }
-  }
-
-  window.toggleOrderMapLayer = function () {
-    ui.pickerSatellite = !ui.pickerSatellite;
-    if (pickerMap && window.L) {
-      if (pickerTileLayer) pickerMap.removeLayer(pickerTileLayer);
-      pickerTileLayer = createTileLayer(window.L, ui.pickerSatellite).addTo(pickerMap);
-    }
-  };
-
-  window.locateCustomerGPS = function () {
-    if (!navigator.geolocation) {
-      showToast('المتصفح لا يدعم تحديد الموقع التلقائي.');
-      return;
-    }
-    showToast('جاري تحديد موقعك بدقة...');
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        const { latitude, longitude } = pos.coords;
-        ui.pickerCoords = { lat: latitude, lng: longitude };
-        updatePickerMarker(latitude, longitude, true);
-        showToast('تم التقاط موقعك بنجاح ✔');
-      },
-      () => showToast('تعذر الوصول إلى GPS — يمكنك النقر مباشرة على الخريطة.')
-    );
-  };
-
-  window.submitOrder = function (e) {
+  async function submitOrder(e) {
     e.preventDefault();
-    const customerName = document.getElementById('oCustomer').value.trim();
-    const phone = document.getElementById('oPhone').value.trim();
-    const specialty = document.getElementById('oSpecialty').value;
-    const gov = document.getElementById('oGov').value;
-    const area = document.getElementById('oArea').value.trim();
-    const time = document.getElementById('oTime').value;
-    const paymentMethod = document.getElementById('oPaymentMethod').value;
-    const details = document.getElementById('oDetails').value.trim();
-    const fileInput = document.getElementById('oAttachment');
-
-    if (!isValidIraqiPhone(phone)) {
-      showToast('يرجى إدخال رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07).');
-      return;
-    }
-
-    const attachmentName = fileInput?.files?.[0]?.name || '';
-    const coords = ui.pickerCoords || getGovCoords(gov);
-
-    const newOrder = {
-      id: genId('ord'),
-      customerName,
-      phone,
-      specialty,
-      gov,
-      area,
-      time,
-      paymentMethod,
-      details,
-      attachmentName,
-      coords: { lat: coords.lat, lng: coords.lng },
-      status: 'open',
-      offers: [],
-      messages: [],
-      assignedWorkerId: null,
-      assignedWorkerName: '',
-      agreedPrice: 0,
-      escrowStatus: paymentMethod.includes('نقداً') ? 'cash' : 'unpaid',
-      startPin: genPin4(),
-      completePin: genPin4(),
-      rating: null,
-      dispute: null,
-      workerLiveCoords: null,
-      createdAt: new Date().toISOString()
-    };
-
-    state.orders.unshift(newOrder);
-
-    if (!state.userAccount.name) state.userAccount.name = customerName;
-    if (!state.userAccount.phone) state.userAccount.phone = phone;
-    state.userAccount.gov = gov;
-
-    const existsAddr = state.savedAddresses.some(a => a.gov === gov && a.area === area);
-    if (!existsAddr && area) {
-      state.savedAddresses.unshift({ gov, area, lat: coords.lat, lng: coords.lng });
-      state.savedAddresses = state.savedAddresses.slice(0, 5);
-    }
-
-    saveState();
-    syncOrderToCloud(newOrder);
-    closeOrderModal();
-    showToast('تم نشر طلبك بنجاح! ستصلك عروض العمال قريباً.');
-    switchTab('customer-orders');
-  };
-
-  /* -------------------- تعديل الطلب من قبل الزبون -------------------- */
-  window.openEditOrderModal = function (orderId) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order || order.status !== 'open') {
-      showToast('لا يمكن تعديل الطلب بعد اختيار العامل.');
-      return;
-    }
-
-    ui.editingOrderId = orderId;
-    document.getElementById('editOrderModalSub').textContent = `رقم الطلب: #${order.id.slice(-5)}`;
-    document.getElementById('editOSpecialty').value = order.specialty;
-    document.getElementById('editOGov').value = order.gov;
-    document.getElementById('editOArea').value = order.area;
-    document.getElementById('editOTime').value = order.time;
-    document.getElementById('editOPaymentMethod').value = order.paymentMethod;
-    document.getElementById('editODetails').value = order.details;
-
-    document.getElementById('editOrderModal').classList.remove('hidden');
-  };
-
-  window.closeEditOrderModal = function () {
-    ui.editingOrderId = null;
-    document.getElementById('editOrderModal')?.classList.add('hidden');
-  };
-
-  window.submitEditOrder = function (e) {
-    e.preventDefault();
-    const order = state.orders.find(o => o.id === ui.editingOrderId);
-    if (!order || order.status !== 'open') {
-      closeEditOrderModal();
-      return;
-    }
-
-    order.specialty = document.getElementById('editOSpecialty').value;
-    order.gov = document.getElementById('editOGov').value;
-    order.area = document.getElementById('editOArea').value.trim();
-    order.time = document.getElementById('editOTime').value;
-    order.paymentMethod = document.getElementById('editOPaymentMethod').value;
-    order.details = document.getElementById('editODetails').value.trim();
-    order.escrowStatus = order.paymentMethod.includes('نقداً') ? 'cash' : 'unpaid';
-    order.editedAt = new Date().toISOString();
-
-    order.messages = order.messages || [];
-    order.messages.push({
-      id: genId('msg'),
-      senderRole: 'system',
-      senderName: 'النظام',
-      text: 'قام الزبون بتحديث تفاصيل الطلب.',
-      createdAt: new Date().toISOString(),
-      readByCustomer: true,
-      readByWorker: false
+    if (!requireLogin()) return;
+    const phone = $('oPhone').value.trim();
+    if (!phoneOk(phone)) return toast('أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07).');
+    const g = $('oGov').value, c = ui.pick || govOf(g);
+    const btn = $('oSubmitBtn'); btn.disabled = true;
+    const { error } = await sb.rpc('create_order', {
+      p_name: $('oCustomer').value.trim(), p_phone: phone, p_specialty: $('oSpecialty').value, p_gov: g,
+      p_area: $('oArea').value.trim(), p_time: new Date($('oTime').value).toISOString(), p_payment: $('oPaymentMethod').value,
+      p_details: $('oDetails').value.trim(), p_lat: c.lat, p_lng: c.lng
     });
+    btn.disabled = false;
+    if (error) return fail(error);
+    closeOrderModal(); await loadAll(); switchTab('customer-orders'); toast('تم نشر طلبك! ستصلك عروض العمال قريباً.');
+  }
 
-    saveState();
-    syncOrderToCloud(order);
-    closeEditOrderModal();
-    renderCustomerOrders();
-    showToast('تم حفظ تعديلات الطلب بنجاح ✔');
-  };
+  /* ------------------------------ تعديل وإلغاء الطلب ------------------------------ */
+  function openEditOrderModal(id) {
+    const o = S.orders.find(x => x.id === id);
+    if (!o || o.status !== 'open') return toast('لا يمكن تعديل الطلب بعد اختيار العامل.');
+    ui.edit = id;
+    $('editOrderModalSub').textContent = '#' + id.slice(-5);
+    $('editOSpecialty').value = o.specialty; $('editOGov').value = o.gov; $('editOArea').value = o.area;
+    $('editOTime').value = toLocalInput(o.scheduled_at); $('editOPaymentMethod').value = o.payment_method; $('editODetails').value = o.details;
+    show('editOrderModal');
+  }
+  const closeEditOrderModal = () => { ui.edit = null; hide('editOrderModal'); };
+  async function submitEditOrder(e) {
+    e.preventDefault();
+    const { error } = await sb.from('orders').update({
+      specialty: $('editOSpecialty').value, gov: $('editOGov').value, area: $('editOArea').value.trim(),
+      scheduled_at: new Date($('editOTime').value).toISOString(), payment_method: $('editOPaymentMethod').value, details: $('editODetails').value.trim()
+    }).eq('id', ui.edit);
+    if (error) return fail(error);
+    closeEditOrderModal(); await loadAll(); toast('تم حفظ التعديلات ✔');
+  }
+  async function cancelCustomerOrder(id) {
+    const { error } = await sb.rpc('cancel_order', { p_order: id });
+    if (error) return fail(error);
+    await loadAll(); toast('تم إلغاء الطلب.');
+  }
 
-  window.cancelCustomerOrder = function (orderId) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order || order.status !== 'open') return;
-    order.status = 'cancelled';
-    saveState();
-    syncOrderToCloud(order);
-    renderCustomerOrders();
-    showToast('تم إلغاء الطلب.');
-  };
-
-  /* -------------------- عرض طلبات الزبون وقبول العروض -------------------- */
-  window.setCustomerStatusFilter = function (f) {
-    ui.customerFilter = f;
-    renderCustomerOrders();
-  };
+  /* ------------------------------ واجهة الزبون: طلباتي ------------------------------ */
+  function setCustomerStatusFilter(f) { ui.cFilter = f; renderCustomerOrders(); }
 
   function renderCustomerOrders() {
-    const filtersEl = document.getElementById('customerStatusFilters');
-    const listEl = document.getElementById('customerOrdersList');
-    if (!filtersEl || !listEl) return;
-
-    const tabs = [
-      { id: 'all', label: 'الكل' },
-      { id: 'open', label: 'بانتظار العروض' },
-      { id: 'active', label: 'قيد التنفيذ' },
-      { id: 'completed', label: 'المكتملة' }
-    ];
-
-    filtersEl.innerHTML = tabs
-      .map(t => {
-        const active = ui.customerFilter === t.id;
-        return `<button type="button" onclick="setCustomerStatusFilter('${t.id}')"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition ${
-            active ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-          }">${t.label}</button>`;
-      })
-      .join('');
-
-    const orders = state.orders.filter(o => {
-      if (ui.customerFilter === 'all') return true;
-      if (ui.customerFilter === 'open') return o.status === 'open';
-      if (ui.customerFilter === 'active') return ['assigned', 'in_progress', 'disputed'].includes(o.status);
-      if (ui.customerFilter === 'completed') return ['completed', 'cancelled'].includes(o.status);
-      return true;
-    });
-
-    if (!orders.length) {
-      listEl.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-2">
-          <div class="text-3xl">📋</div>
-          <p class="font-extrabold text-sm text-slate-800">لا توجد طلبات في هذا القسم حالياً</p>
-          <p class="text-xs text-slate-500">انشر طلبك الأول واستقبل عروض الأسعار من العمال.</p>
-        </div>`;
-      return;
-    }
-
-    listEl.innerHTML = orders
-      .map(order => {
-        const st = STATUS_META[order.status] || STATUS_META.open;
-        const offers = order.offers || [];
-        const unreadCount = (order.messages || []).filter(m => m.senderRole === 'worker' && !m.readByCustomer).length;
-
-        let offersHtml = '';
-        if (order.status === 'open') {
-          if (!offers.length) {
-            offersHtml = `
-              <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-900">
-                ⏳ بانتظار عروض الأسعار من العمال المتاحين في <b>${esc(order.gov)}</b>...
-              </div>`;
-          } else {
-            offersHtml = `
-              <div class="space-y-2 pt-1">
-                <div class="text-xs font-extrabold text-slate-800">عروض العمال المستلمة (${offers.length}):</div>
-                ${offers
-                  .map(off => {
-                    const worker = state.workers.find(w => w.id === off.workerId);
-                    const ratingStr = worker && worker.ratingCount ? `⭐ ${worker.ratingAvg.toFixed(1)}` : 'جديد';
-                    const verifiedBadge = worker?.verified
-                      ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">موثّق ✔</span>'
-                      : '';
-                    return `
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                      <div class="space-y-0.5">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="font-extrabold text-xs text-slate-900">👷 ${esc(off.workerName)}</span>
-                          <span class="text-[11px] font-bold text-amber-700">${ratingStr}</span>
-                          ${verifiedBadge}
-                        </div>
-                        <div class="text-sm font-extrabold text-teal-800">${formatIQD(off.price)}</div>
-                        ${off.note ? `<p class="text-[11px] text-slate-600">«${esc(off.note)}»</p>` : ''}
-                      </div>
-                      <button type="button" onclick="acceptWorkerOffer('${order.id}', '${off.id}')"
-                        class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl shrink-0 transition">
-                        قبول العرض ✔
-                      </button>
-                    </div>`;
-                  })
-                  .join('')}
-              </div>`;
-          }
-        }
-
-        let activeControlsHtml = '';
-        if (['assigned', 'in_progress'].includes(order.status)) {
-          const needsEscrow = !order.paymentMethod.includes('نقداً') && order.escrowStatus !== 'funded';
-          activeControlsHtml = `
-            <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2 text-xs">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-extrabold text-teal-950">العامل المختار: 👷 ${esc(order.assignedWorkerName)}</span>
-                <span class="font-extrabold text-emerald-800">السعر المتفق: ${formatIQD(order.agreedPrice)}</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <div class="bg-white rounded-lg p-2 border border-teal-100 text-center">
-                  <div class="text-[10px] text-slate-500">رمز بدء العمل</div>
-                  <div class="text-base font-extrabold tracking-widest text-teal-900">${esc(order.startPin)}</div>
-                </div>
-                <div class="bg-white rounded-lg p-2 border border-teal-100 text-center">
-                  <div class="text-[10px] text-slate-500">رمز الإنجاز النهائي</div>
-                  <div class="text-base font-extrabold tracking-widest text-emerald-800">${esc(order.completePin)}</div>
-                </div>
-              </div>
-              <p class="text-[11px] text-teal-800">
-                أعطِ <b>رمز الإنجاز</b> للعامل فقط بعد إتمام العمل بالكامل.
-              </p>
-              ${
-                needsEscrow
-                  ? `<button type="button" onclick="openEscrowPayModal('${order.id}')"
-                      class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 rounded-xl transition">
-                      💳 تأمين المبلغ عبر ${esc(order.paymentMethod)}
-                    </button>`
-                  : order.escrowStatus === 'funded'
-                  ? `<div class="text-[11px] font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-1.5 rounded-lg">✔ المبلغ مؤمّن في الضمان</div>`
-                  : ''
-              }
-            </div>`;
-        }
-
-        return `
-        <article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="font-extrabold text-sm sm:text-base text-slate-900">${esc(order.specialty)}</h3>
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(order.gov)} - ${esc(order.area)} • 🕒 ${formatDateTime(order.time)}</p>
-            </div>
-            <span class="text-[11px] text-slate-400 font-mono">#${order.id.slice(-5)}</span>
-          </div>
-
-          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl">${esc(order.details)}</p>
-
-          ${offersHtml}
-          ${activeControlsHtml}
-
-          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
-            <button type="button" onclick="openOrderChatModal('${order.id}')"
-              class="relative bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
-              💬 محادثة سريعة
-              ${
-                unreadCount > 0
-                  ? `<span class="mr-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">${unreadCount}</span>`
-                  : ''
-              }
-            </button>
-
-            ${
-              order.status === 'open'
-                ? `<button type="button" onclick="openEditOrderModal('${order.id}')"
-                    class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                    ✏️ تعديل الطلب
-                  </button>
-                  <button type="button" onclick="cancelCustomerOrder('${order.id}')"
-                    class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                    إلغاء الطلب
-                  </button>`
-                : ''
-            }
-
-            ${
-              ['assigned', 'in_progress'].includes(order.status)
-                ? `<button type="button" onclick="openLiveTrackingModal('${order.id}')"
-                    class="bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                    🗺️ تتبع العامل
-                  </button>
-                  <button type="button" onclick="openDisputeModal('${order.id}')"
-                    class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                    ⚠️ نزاع
-                  </button>`
-                : ''
-            }
-
-            ${
-              order.status === 'completed' && !order.rating
-                ? `<button type="button" onclick="openRatingModal('${order.id}')"
-                    class="bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
-                    ⭐ قيّم العامل
-                  </button>`
-                : order.rating
-                ? `<span class="text-xs font-bold text-amber-700">تقييمك: ${'⭐'.repeat(order.rating.stars)}</span>`
-                : ''
-            }
-          </div>
-        </article>`;
-      })
-      .join('');
+    const fe = $('customerStatusFilters'), le = $('customerOrdersList'); if (!fe || !le) return;
+    fe.innerHTML = [['all', 'الكل'], ['open', 'بانتظار العروض'], ['active', 'قيد التنفيذ'], ['completed', 'المكتملة']].map(([id, l]) =>
+      `<button type="button" onclick="setCustomerStatusFilter('${id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border ${ui.cFilter === id ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-slate-600 border-slate-200'}">${l}</button>`).join('');
+    if (!S.user) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-sm font-bold text-slate-700">سجّل دخولك من «حسابي» لعرض طلباتك.</div>'; return; }
+    const list = myOrders().filter(o => ({ all: true, open: o.status === 'open', active: ['assigned', 'in_progress', 'disputed'].includes(o.status), completed: ['completed', 'cancelled'].includes(o.status) }[ui.cFilter]));
+    if (!list.length) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center space-y-2"><div class="text-3xl">📋</div><p class="font-extrabold text-sm">لا توجد طلبات في هذا القسم</p></div>'; return; }
+    le.innerHTML = list.map(o => {
+      const st = STATUS[o.status] || STATUS.open, offs = offersOf(o.id), sec = S.secrets[o.id];
+      let offersHtml = '';
+      if (o.status === 'open') {
+        offersHtml = !offs.length
+          ? `<div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-900">⏳ بانتظار عروض الأسعار في <b>${esc(o.gov)}</b>...</div>`
+          : `<div class="space-y-2"><div class="text-xs font-extrabold">عروض العمال (${offs.length}):</div>${offs.map(f => {
+              const w = S.workers[f.worker_id], r = w && w.rating_count ? '⭐ ' + (w.rating_sum / w.rating_count).toFixed(1) : 'جديد';
+              return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div><div class="flex items-center gap-1.5 flex-wrap"><span class="font-extrabold text-xs">👷 ${esc(w ? w.name : 'عامل')}</span><span class="text-[11px] font-bold text-amber-700">${r}</span>${w && w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">موثّق ✔</span>' : ''}</div>
+                <div class="text-sm font-extrabold text-teal-800">${iqd(f.price)}</div>${f.note ? `<p class="text-[11px] text-slate-600">«${esc(f.note)}»</p>` : ''}</div>
+                <button type="button" onclick="acceptWorkerOffer('${o.id}','${f.id}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl shrink-0">قبول العرض ✔</button></div>`;
+            }).join('')}</div>`;
+      }
+      let active = '';
+      if (['assigned', 'in_progress'].includes(o.status)) {
+        const w = S.workers[o.assigned_worker_id];
+        active = `<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-extrabold">العامل: 👷 ${esc(w ? w.name : '')}</span><span class="font-extrabold text-emerald-800">${iqd(o.agreed_price)}</span></div>
+          ${sec ? `<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-lg p-2 border text-center"><div class="text-[10px] text-slate-500">رمز بدء العمل</div><div class="text-base font-extrabold tracking-widest">${esc(sec.start_pin)}</div></div>
+          <div class="bg-white rounded-lg p-2 border text-center"><div class="text-[10px] text-slate-500">رمز الإنجاز</div><div class="text-base font-extrabold tracking-widest text-emerald-800">${esc(sec.complete_pin)}</div></div></div>
+          <p class="text-[11px] text-teal-800">أعطِ <b>رمز الإنجاز</b> للعامل فقط بعد إتمام العمل بالكامل.</p>` : ''}
+          ${o.escrow_status === 'unpaid' ? '<div class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1.5 rounded-lg">⏳ بانتظار تأكيد الإدارة لوصول الدفع قبل بدء العمل</div>'
+            : o.escrow_status === 'funded' ? '<div class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1.5 rounded-lg">✔ المبلغ مؤكَّد في الضمان</div>' : ''}
+          <button type="button" onclick="callWorker('${o.id}')" class="w-full bg-white border border-teal-300 text-teal-900 font-bold py-2 rounded-xl">📞 الاتصال بالعامل</button></div>`;
+      }
+      const btns = [`<button type="button" onclick="openOrderChatModal('${o.id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">💬 محادثة</button>`];
+      if (o.status === 'open') btns.push(`<button type="button" onclick="openEditOrderModal('${o.id}')" class="bg-slate-100 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">✏️ تعديل</button>`,
+        `<button type="button" onclick="cancelCustomerOrder('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">إلغاء الطلب</button>`);
+      if (['assigned', 'in_progress'].includes(o.status)) btns.push(`<button type="button" onclick="openDisputeModal('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">⚠️ نزاع</button>`);
+      if (o.status === 'completed') btns.push(o.rating ? `<span class="text-xs font-bold text-amber-700">تقييمك: ${'⭐'.repeat(o.rating)}</span>`
+        : `<button type="button" onclick="openRatingModal('${o.id}')" class="bg-amber-400 text-teal-950 text-xs font-extrabold px-3.5 py-2 rounded-xl">⭐ قيّم العامل</button>`);
+      return `<article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-2"><div><div class="flex items-center gap-2 flex-wrap"><h3 class="font-extrabold text-sm sm:text-base">${esc(o.specialty)}</h3><span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st[1]}">${st[0]}</span></div>
+        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-mono">#${o.id.slice(-5)}</span></div>
+        <p class="text-xs sm:text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">${esc(o.details)}</p>${offersHtml}${active}
+        ${o.status === 'disputed' ? `<div class="text-xs bg-rose-50 border border-rose-200 rounded-xl p-3 text-rose-900">النزاع قيد مراجعة الإدارة: ${esc(o.dispute_reason)}</div>` : ''}
+        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">${btns.join('')}</div></article>`;
+    }).join('');
   }
 
-  window.acceptWorkerOffer = function (orderId, offerId) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order || order.status !== 'open') return;
-    const offer = (order.offers || []).find(of => of.id === offerId);
-    if (!offer) return;
+  async function acceptWorkerOffer(oid, fid) {
+    const { error } = await sb.rpc('accept_offer', { p_order: oid, p_offer: fid });
+    if (error) return fail(error);
+    await loadAll(); toast('تم اختيار العامل ✔');
+  }
+  async function callWorker(oid) {
+    const { data, error } = await sb.rpc('get_worker_contact', { p_order: oid });
+    if (error || !data) return toast('تعذر جلب رقم العامل.');
+    location.href = 'tel:' + data;
+  }
 
-    order.status = 'assigned';
-    order.assignedWorkerId = offer.workerId;
-    order.assignedWorkerName = offer.workerName;
-    order.agreedPrice = offer.price;
-
-    order.messages = order.messages || [];
-    order.messages.push({
-      id: genId('msg'),
-      senderRole: 'system',
-      senderName: 'النظام',
-      text: `تم اختيار العامل ${offer.workerName} بسعر ${formatIQD(offer.price)}. الموقع الدقيق متاح الآن للعامل.`,
-      createdAt: new Date().toISOString(),
-      readByCustomer: true,
-      readByWorker: false
-    });
-
-    saveState();
-    syncOrderToCloud(order);
-    playAlertTone();
-    renderCustomerOrders();
-    showToast(`تم اختيار العامل ${offer.workerName} بنجاح ✔`);
-  };
-
-  /* -------------------- واجهة العامل: الطلبات وتقديم/سحب العرض -------------------- */
-  window.setWorkerScope = function (scope) {
-    ui.workerScope = scope;
-    renderWorkerJobs();
-  };
-
-  window.setWorkerStatusFilter = function (f) {
-    ui.workerFilter = f;
-    renderWorkerJobs();
-  };
-
-  window.refreshWorkerProximity = function () {
-    if (!navigator.geolocation) {
-      showToast('المتصفح لا يدعم تحديد الموقع.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        ui.workerCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        renderWorkerJobs();
-        showToast('تم ترتيب الطلبات حسب الأقرب لموقعك 📍');
-      },
-      () => showToast('تعذر تحديد موقعك — تأكد من تفعيل GPS.')
-    );
-  };
-
-  window.toggleLiveLocationSharing = function () {
-    const btn = document.getElementById('liveShareToggleBtn');
-    if (ui.liveWatchId !== null) {
-      navigator.geolocation.clearWatch(ui.liveWatchId);
-      ui.liveWatchId = null;
-      if (btn) btn.textContent = '📡 بث موقعي';
-      showToast('تم إيقاف بث الموقع المباشر.');
-      return;
-    }
-
-    if (!navigator.geolocation) {
-      showToast('المتصفح لا يدعم البث المباشر للموقع.');
-      return;
-    }
-
-    ui.liveWatchId = navigator.geolocation.watchPosition(
-      pos => {
-        const aw = getActiveWorker();
-        if (!aw) return;
-        const now = Date.now();
-        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude, updatedAt: now };
-        ui.workerCoords = coords;
-
-        const shouldCloudPush = now - ui.lastGpsCloudPush > 5000;
-        if (shouldCloudPush) ui.lastGpsCloudPush = now;
-
-        state.orders.forEach(o => {
-          if (o.assignedWorkerId === aw.id && ['assigned', 'in_progress'].includes(o.status)) {
-            o.workerLiveCoords = coords;
-            if (shouldCloudPush) syncOrderToCloud(o);
-          }
-        });
-        saveState();
-      },
-      () => showToast('تعذر بث الموقع — يرجى السماح بصلاحية الموقع.')
-    );
-
-    if (btn) btn.textContent = '🟢 البث نشط';
-    showToast('تم تفعيل بث موقعك المباشر للزبائن الذين اختاروك.');
-  };
+  /* ------------------------------ واجهة العامل ------------------------------ */
+  function setWorkerScope(s) { ui.wScope = s; renderWorkerJobs(); }
+  function setWorkerStatusFilter(f) { ui.wFilter = f; renderWorkerJobs(); }
 
   function renderWorkerJobs() {
-    const banner = document.getElementById('activeWorkerBanner');
-    const scopeBar = document.getElementById('workerScopeBar');
-    const filtersEl = document.getElementById('workerStatusFilters');
-    const listEl = document.getElementById('workerOrdersList');
-    if (!listEl) return;
+    const le = $('workerOrdersList'); if (!le) return;
+    const me = S.me;
+    $('activeWorkerBanner').textContent = me ? `الملف: ${me.name} (${me.gov} - ${me.area})${me.verified ? ' • موثّق ✔' : ' • بانتظار التوثيق'}` : 'أنشئ ملفك المهني لتقديم العروض.';
+    $('workerScopeBar').innerHTML = [['available', '🆕 الطلبات المتاحة'], ['mine', '💼 أعمالي وعروضي']].map(([id, l]) =>
+      `<button type="button" onclick="setWorkerScope('${id}')" class="py-2 px-3 rounded-xl text-xs font-extrabold ${ui.wScope === id ? 'bg-teal-800 text-white' : 'text-slate-600'}">${l}</button>`).join('');
+    $('workerStatusFilters').innerHTML = [['all', 'الكل'], ['same_gov', 'محافظتي فقط'], ['my_spec', 'اختصاصاتي']].map(([id, l]) =>
+      `<button type="button" onclick="setWorkerStatusFilter('${id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border ${ui.wFilter === id ? 'bg-amber-400 text-teal-950 border-amber-400' : 'bg-white text-slate-600 border-slate-200'}">${l}</button>`).join('');
+    if (!S.user || !me) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-sm font-bold text-slate-700">سجّل دخولك وأنشئ ملفك المهني لعرض الطلبات.</div>'; return; }
 
-    const aw = getActiveWorker();
-    if (banner) {
-      banner.textContent = aw
-        ? `الملف النشط: ${aw.name} (${aw.gov} - ${aw.area})`
-        : 'لم تنشئ ملفاً مهنياً بعد — أنشئ ملفك لتقديم العروض.';
-    }
-
-    if (scopeBar) {
-      scopeBar.innerHTML = [
-        { id: 'available', label: '🆕 الطلبات المتاحة' },
-        { id: 'mine', label: '💼 أعمالي وعروضي' }
-      ]
-        .map(
-          s => `<button type="button" onclick="setWorkerScope('${s.id}')"
-          class="py-2 px-3 rounded-xl text-xs font-extrabold transition ${
-            ui.workerScope === s.id ? 'bg-teal-800 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }">${s.label}</button>`
-        )
-        .join('');
-    }
-
-    if (filtersEl) {
-      const fTabs = [
-        { id: 'all', label: 'الكل' },
-        { id: 'same_gov', label: 'محافظتي فقط' },
-        { id: 'my_spec', label: 'اختصاصاتي' }
-      ];
-      filtersEl.innerHTML = fTabs
-        .map(
-          t => `<button type="button" onclick="setWorkerStatusFilter('${t.id}')"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition ${
-            ui.workerFilter === t.id ? 'bg-amber-400 text-teal-950 border-amber-400' : 'bg-white text-slate-600 border-slate-200'
-          }">${t.label}</button>`
-        )
-        .join('');
-    }
-
-    let orders = state.orders.filter(o => {
-      if (ui.workerScope === 'available') {
-        if (o.status !== 'open') return false;
-      } else {
-        if (!aw) return false;
-        const offered = (o.offers || []).some(of => of.workerId === aw.id);
-        const assigned = o.assignedWorkerId === aw.id;
-        if (!offered && !assigned) return false;
-      }
-
-      if (aw && ui.workerFilter === 'same_gov' && o.gov !== aw.gov) return false;
-      if (aw && ui.workerFilter === 'my_spec' && !(aw.specialties || []).includes(o.specialty)) return false;
+    const list = S.orders.filter(o => {
+      if (o.customer_id === uid()) return false;
+      if (ui.wScope === 'available') { if (o.status !== 'open') return false; }
+      else if (!(o.assigned_worker_id === me.id || offersOf(o.id).some(f => f.worker_id === me.id))) return false;
+      if (ui.wFilter === 'same_gov' && o.gov !== me.gov) return false;
+      if (ui.wFilter === 'my_spec' && !me.specialties.includes(o.specialty)) return false;
       return true;
     });
+    if (!list.length) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center space-y-2"><div class="text-3xl">🛠️</div><p class="font-extrabold text-sm">لا توجد طلبات مطابقة حالياً</p></div>'; return; }
 
-    if (ui.workerCoords) {
-      orders = orders.slice().sort((a, b) => {
-        const da = a.coords ? calcDistanceKm(ui.workerCoords.lat, ui.workerCoords.lng, a.coords.lat, a.coords.lng) : 9999;
-        const db = b.coords ? calcDistanceKm(ui.workerCoords.lat, ui.workerCoords.lng, b.coords.lat, b.coords.lng) : 9999;
-        return da - db;
-      });
-    }
-
-    if (!orders.length) {
-      listEl.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-2">
-          <div class="text-3xl">🛠️</div>
-          <p class="font-extrabold text-sm text-slate-800">لا توجد طلبات مطابقة حالياً</p>
-          <p class="text-xs text-slate-500">جرّب تغيير الفلتر أو انتظر نشر طلبات جديدة من الزبائن.</p>
-        </div>`;
-      return;
-    }
-
-    listEl.innerHTML = orders
-      .map(order => {
-        const st = STATUS_META[order.status] || STATUS_META.open;
-        const isAssignedToMe = aw && order.assignedWorkerId === aw.id;
-        const myOffer = aw ? (order.offers || []).find(of => of.workerId === aw.id) : null;
-        const unreadCount = (order.messages || []).filter(m => m.senderRole === 'customer' && !m.readByWorker).length;
-
-        let distBadge = '';
-        if (ui.workerCoords && order.coords) {
-          const km = calcDistanceKm(ui.workerCoords.lat, ui.workerCoords.lng, order.coords.lat, order.coords.lng);
-          distBadge = `<span class="text-[11px] bg-teal-50 text-teal-800 px-2 py-0.5 rounded-lg font-bold">يبعد ~${km.toFixed(1)} كم</span>`;
-        }
-
-        const privateLocationBox = isAssignedToMe
-          ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1.5">
-              <div class="font-extrabold text-emerald-950">🔓 بيانات الزبون والموقع الدقيق (متاحة لك فقط):</div>
-              <div>الزبون: <b>${esc(order.customerName)}</b> • الهاتف: <a href="tel:${esc(order.phone)}" class="font-extrabold text-teal-800 underline">${esc(order.phone)}</a></div>
-              <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" onclick="openLiveTrackingModal('${order.id}')"
-                  class="bg-teal-800 hover:bg-teal-700 text-white font-bold px-3 py-1.5 rounded-lg">
-                  🗺️ فتح الخريطة والتوجه للزبون
-                </button>
-              </div>
-            </div>`
-          : `<div class="text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70">
-              🔒 يظهر الموقع الدقيق ورقم هاتف الزبون فور اختياره لعرضك.
-            </div>`;
-
-        let actionButtons = '';
-        if (order.status === 'open') {
-          if (myOffer) {
-            actionButtons = `
-              <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span>عرضك الحالي: <b class="text-teal-900">${formatIQD(myOffer.price)}</b></span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="openOfferModal('${order.id}')"
-                    class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold px-2.5 py-1 rounded-lg">
-                    تعديل السعر
-                  </button>
-                  <button type="button" onclick="withdrawWorkerOffer('${order.id}', '${myOffer.id}')"
-                    class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg">
-                    سحب العرض
-                  </button>
-                </div>
-              </div>`;
-          } else {
-            actionButtons = `
-              <button type="button" onclick="openOfferModal('${order.id}')"
-                class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition">
-                💰 قدّم عرض سعر
-              </button>`;
-          }
-        } else if (isAssignedToMe && order.status === 'assigned') {
-          actionButtons = `
-            <button type="button" onclick="openPinVerifyModal('${order.id}', 'start')"
-              class="bg-sky-700 hover:bg-sky-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition">
-              ▶️ وصلت للموقع — إدخال رمز البدء
-            </button>`;
-        } else if (isAssignedToMe && order.status === 'in_progress') {
-          actionButtons = `
-            <button type="button" onclick="openPinVerifyModal('${order.id}', 'complete')"
-              class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition">
-              ✅ إتمام العمل — إدخال رمز الإنجاز
-            </button>`;
-        }
-
-        return `
-        <article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="font-extrabold text-sm sm:text-base text-slate-900">${esc(order.specialty)}</h3>
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
-                ${distBadge}
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(order.gov)} - ${esc(order.area)} • 🕒 ${formatDateTime(order.time)}</p>
-            </div>
-            <span class="text-[11px] text-slate-400 font-bold">${(order.offers || []).length} عروض</span>
-          </div>
-
-          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl">${esc(order.details)}</p>
-
-          ${privateLocationBox}
-
-          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
-            ${actionButtons}
-            <button type="button" onclick="openOrderChatModal('${order.id}')"
-              class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition">
-              💬 محادثة سريعة
-              ${
-                unreadCount > 0
-                  ? `<span class="mr-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">${unreadCount}</span>`
-                  : ''
-              }
-            </button>
-          </div>
-        </article>`;
-      })
-      .join('');
+    le.innerHTML = list.map(o => {
+      const st = STATUS[o.status] || STATUS.open, mine = o.assigned_worker_id === me.id, my = offersOf(o.id).find(f => f.worker_id === me.id), pv = S.priv[o.id];
+      const box = mine && pv
+        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1.5"><div class="font-extrabold text-emerald-950">🔓 بيانات الزبون (لك فقط):</div>
+           <div>الزبون: <b>${esc(pv.customer_name)}</b> • <a href="tel:${esc(pv.phone)}" class="font-extrabold text-teal-800 underline">${esc(pv.phone)}</a></div>
+           ${pv.lat != null ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${pv.lat},${pv.lng}" target="_blank" rel="noopener noreferrer" class="inline-block bg-teal-800 text-white font-bold px-3 py-1.5 rounded-lg">🧭 فتح الموقع في خرائط Google</a>` : ''}</div>`
+        : '<div class="text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border">🔒 يظهر الموقع الدقيق ورقم الزبون فور اختياره لعرضك.</div>';
+      let act = '';
+      if (o.status === 'open') act = my
+        ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs w-full"><span>عرضك: <b>${iqd(my.price)}</b></span><div class="flex gap-1.5">
+           <button type="button" onclick="openOfferModal('${o.id}')" class="bg-white border border-slate-300 font-bold px-2.5 py-1 rounded-lg">تعديل</button>
+           <button type="button" onclick="withdrawWorkerOffer('${my.id}')" class="bg-rose-100 text-rose-800 font-bold px-2.5 py-1 rounded-lg">سحب</button></div></div>`
+        : `<button type="button" onclick="openOfferModal('${o.id}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">💰 قدّم عرض سعر</button>`;
+      else if (mine && o.status === 'assigned') act = o.escrow_status === 'unpaid'
+        ? '<span class="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-2 rounded-xl">⏳ بانتظار تأكيد الدفع من الإدارة</span>'
+        : `<button type="button" onclick="openPinVerifyModal('${o.id}','start')" class="bg-sky-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">▶️ وصلت — إدخال رمز البدء</button>`;
+      else if (mine && o.status === 'in_progress') act = `<button type="button" onclick="openPinVerifyModal('${o.id}','complete')" class="bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">✅ إتمام العمل — رمز الإنجاز</button>`;
+      if (mine && ['assigned', 'in_progress'].includes(o.status)) act += `<button type="button" onclick="openDisputeModal('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">⚠️ نزاع</button>`;
+      return `<article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-2"><div><div class="flex items-center gap-2 flex-wrap"><h3 class="font-extrabold text-sm sm:text-base">${esc(o.specialty)}</h3><span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st[1]}">${st[0]}</span></div>
+        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-bold">${offersOf(o.id).length ? '' : ''}#${o.id.slice(-5)}</span></div>
+        <p class="text-xs sm:text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">${esc(o.details)}</p>${box}
+        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">${act}
+        <button type="button" onclick="openOrderChatModal('${o.id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2.5 rounded-xl">💬 محادثة</button></div></article>`;
+    }).join('');
   }
 
-  /* -------------------- تقديم وسحب عرض السعر -------------------- */
-  window.openOfferModal = function (orderId) {
-    const aw = getActiveWorker();
-    if (!aw) {
-      showToast('أنشئ ملفك المهني أولاً من تبويب «ملفي المهني».');
-      switchTab('worker-profile');
-      return;
-    }
-    if (aw.suspended) {
-      showToast('هذا الملف المهني موقوف مؤقتاً من الإدارة.');
-      return;
-    }
-
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order || order.status !== 'open') return;
-
-    ui.offeringOrderId = orderId;
-    const sp = getSpecialtyMeta(order.specialty);
-    const existing = (order.offers || []).find(of => of.workerId === aw.id);
-
-    document.getElementById('offerModalSub').textContent = `${order.specialty} — ${order.gov}`;
-    document.getElementById('offerPriceInput').value = existing ? existing.price : sp.min;
-    document.getElementById('offerNoteInput').value = existing ? existing.note : '';
-    document.getElementById('offerGuideHint').textContent = `السعر المعتاد: ${formatIQD(sp.min)} – ${formatIQD(sp.max)}`;
-    document.getElementById('offerModal').classList.remove('hidden');
-  };
-
-  window.closeOfferModal = function () {
-    ui.offeringOrderId = null;
-    document.getElementById('offerModal')?.classList.add('hidden');
-  };
-
-  window.submitWorkerOffer = function (e) {
+  function openOfferModal(oid) {
+    if (!requireWorker()) return;
+    const o = S.orders.find(x => x.id === oid); if (!o || o.status !== 'open') return;
+    const sp = spec(o.specialty), ex = offersOf(oid).find(f => f.worker_id === S.me.id);
+    ui.offer = oid;
+    $('offerModalSub').textContent = `${o.specialty} — ${o.gov}`;
+    $('offerPriceInput').value = ex ? ex.price : sp.min; $('offerNoteInput').value = ex ? ex.note : '';
+    $('offerGuideHint').textContent = `السعر المعتاد: ${iqd(sp.min)} – ${iqd(sp.max)}`;
+    show('offerModal');
+  }
+  const closeOfferModal = () => { ui.offer = null; hide('offerModal'); };
+  async function submitWorkerOffer(e) {
     e.preventDefault();
-    const aw = getActiveWorker();
-    const order = state.orders.find(o => o.id === ui.offeringOrderId);
-    if (!aw || !order || order.status !== 'open') {
-      closeOfferModal();
-      return;
-    }
+    const price = Number($('offerPriceInput').value);
+    if (!Number.isFinite(price) || price < 5000) return toast('أدخل سعراً صحيحاً (5,000 د.ع فأكثر).');
+    const { error } = await sb.from('offers').upsert({ order_id: ui.offer, worker_id: S.me.id, price, note: $('offerNoteInput').value.trim() }, { onConflict: 'order_id,worker_id' });
+    if (error) return fail(error);
+    closeOfferModal(); await loadAll(); toast('تم إرسال عرض السعر ✔');
+  }
+  async function withdrawWorkerOffer(fid) {
+    const { error } = await sb.from('offers').delete().eq('id', fid);
+    if (error) return fail(error);
+    await loadAll(); toast('تم سحب عرضك.');
+  }
 
-    const price = Number(document.getElementById('offerPriceInput').value);
-    const note = document.getElementById('offerNoteInput').value.trim();
+  /* ------------------------------ رموز التحقق (بالسيرفر) ------------------------------ */
+  function openPinVerifyModal(oid, type) {
+    ui.pin = oid; ui.pinType = type;
+    $('pinVerifyTitle').textContent = type === 'start' ? 'تأكيد بدء العمل' : 'تأكيد إنجاز العمل';
+    $('pinVerifyDesc').textContent = type === 'start' ? 'اطلب رمز بدء العمل (4 أرقام) من الزبون عند وصولك:' : 'اطلب رمز الإنجاز (4 أرقام) من الزبون بعد فحص العمل:';
+    $('orderPinInput').value = ''; show('pinVerifyModal');
+  }
+  const closePinVerifyModal = () => { ui.pin = null; hide('pinVerifyModal'); };
+  async function submitOrderPinVerification(e) {
+    e.preventDefault();
+    const pin = $('orderPinInput').value.trim();
+    const { data, error } = await sb.rpc(ui.pinType === 'start' ? 'verify_start' : 'verify_complete', { p_order: ui.pin, p_pin: pin });
+    if (error) return fail(error);
+    if (data === 'wrong') return toast('الرمز غير صحيح.');
+    if (data === 'locked') return toast('تم تجاوز عدد المحاولات — تواصل مع الإدارة.');
+    const t = ui.pinType; closePinVerifyModal(); await loadAll();
+    toast(t === 'start' ? 'تم تأكيد الوصول وبدء العمل ✔' : 'تم إتمام العمل وإضافة الأرباح لمحفظتك 🎉');
+  }
 
-    if (!Number.isFinite(price) || price < 5000) {
-      showToast('يرجى إدخال سعر صحيح (5,000 د.ع فأكثر).');
-      return;
-    }
+  /* ------------------------------ التقييم والنزاعات ------------------------------ */
+  function openRatingModal(id) { ui.rate = id; ui.stars = 5; $('ratingCommentInput').value = ''; stars(); show('ratingModal'); }
+  const closeRatingModal = () => { ui.rate = null; hide('ratingModal'); };
+  function setRatingStars(n) { ui.stars = n; stars(); }
+  function stars() { $('starPickerRow').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" onclick="setRatingStars(${n})" class="text-2xl ${n <= ui.stars ? '' : 'opacity-30'}">⭐</button>`).join(''); }
+  async function submitWorkerRating(e) {
+    e.preventDefault();
+    const { error } = await sb.rpc('rate_order', { p_order: ui.rate, p_stars: ui.stars, p_comment: $('ratingCommentInput').value.trim() });
+    if (error) return fail(error);
+    closeRatingModal(); await loadAll(); toast('شكراً لتقييمك ⭐');
+  }
+  function openDisputeModal(id) { ui.dispute = id; $('disputeReasonInput').value = ''; show('disputeModal'); }
+  const closeDisputeModal = () => { ui.dispute = null; hide('disputeModal'); };
+  async function submitDisputeTicket(e) {
+    e.preventDefault();
+    const { error } = await sb.rpc('open_dispute', { p_order: ui.dispute, p_reason: $('disputeReasonInput').value.trim() });
+    if (error) return fail(error);
+    closeDisputeModal(); await loadAll(); toast('تم إرسال البلاغ للإدارة.');
+  }
 
-    order.offers = order.offers || [];
-    const idx = order.offers.findIndex(of => of.workerId === aw.id);
-    const offerPayload = {
-      id: idx >= 0 ? order.offers[idx].id : genId('off'),
-      workerId: aw.id,
-      workerName: aw.name,
-      price,
-      note,
-      createdAt: new Date().toISOString()
-    };
-
-    if (idx >= 0) {
-      order.offers[idx] = offerPayload;
-    } else {
-      order.offers.push(offerPayload);
-    }
-
-    saveState();
-    syncOrderToCloud(order);
-    closeOfferModal();
-    renderWorkerJobs();
-    showToast('تم إرسال عرض السعر للزبون ✔');
-  };
-
-  window.withdrawWorkerOffer = function (orderId, offerId) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order || order.status !== 'open') {
-      showToast('لا يمكن سحب العرض بعد قبول الزبون له.');
-      return;
-    }
-
-    order.offers = (order.offers || []).filter(of => of.id !== offerId);
-    saveState();
-    syncOrderToCloud(order);
-    renderWorkerJobs();
-    showToast('تم سحب عرضك بنجاح.');
-  };
-
-  /* -------------------- المحادثة السريعة داخل الطلب -------------------- */
-  window.openOrderChatModal = function (orderId) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order) return;
-
-    ui.activeChatOrderId = orderId;
-    order.messages = order.messages || [];
-
-    const isWorker = ui.role === 'worker';
-    let changedRead = false;
-    order.messages.forEach(m => {
-      if (isWorker && !m.readByWorker) {
-        m.readByWorker = true;
-        changedRead = true;
-      } else if (!isWorker && !m.readByCustomer) {
-        m.readByCustomer = true;
-        changedRead = true;
-      }
-    });
-    saveState();
-    if (changedRead) syncOrderToCloud(order);
-    updateBadges();
-
-    document.getElementById('orderChatTitle').textContent = `💬 محادثة: ${order.specialty}`;
-    document.getElementById('orderChatSub').textContent = `${order.gov} - ${order.area} (#${order.id.slice(-5)})`;
-
-    const quickReplies = isWorker
-      ? [
-          'أصل خلال 20 دقيقة بإذن الله',
-          'هل قطع الغيار والمواد متوفرة؟',
-          'ممكن توضيح أكثر لحجم العطل؟',
-          'أنا قريب من منطقتك وجاهز الآن'
-        ]
-      : [
-          'أهلاً بك، متى يمكنك الحضور؟',
-          'نعم، المواد متوفرة وجاهزة',
-          'يرجى إحضار المعدات اللازمة معك',
-          'تم إرسال الموقع، بانتظارك'
-        ];
-
-    const quickBox = document.getElementById('orderChatQuickReplies');
-    if (quickBox) {
-      quickBox.innerHTML = quickReplies
-        .map(
-          txt => `<button type="button" onclick="sendQuickChatReply('${esc(txt)}')"
-            class="shrink-0 text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 px-2.5 py-1 rounded-full transition">
-            ${esc(txt)}
-          </button>`
-        )
-        .join('');
-    }
-
-    renderOrderChatMessages();
-    document.getElementById('orderChatModal').classList.remove('hidden');
-    setTimeout(() => document.getElementById('orderChatInput')?.focus(), 100);
-  };
-
-  window.closeOrderChatModal = function () {
-    ui.activeChatOrderId = null;
-    document.getElementById('orderChatModal')?.classList.add('hidden');
-    if (ui.role === 'customer') renderCustomerOrders();
-    if (ui.role === 'worker') renderWorkerJobs();
-  };
-
-  function renderOrderChatMessages() {
-    const order = state.orders.find(o => o.id === ui.activeChatOrderId);
-    const box = document.getElementById('orderChatMessages');
-    if (!order || !box) return;
-
-    const msgs = order.messages || [];
-    if (!msgs.length) {
-      box.innerHTML = `
-        <div class="text-center text-xs text-slate-400 py-10 space-y-1">
-          <div class="text-2xl">💬</div>
-          <p>ابدأ المحادثة السريعة للاستفسار أو تأكيد الموعد.</p>
-        </div>`;
-      return;
-    }
-
-    const myRole = ui.role === 'worker' ? 'worker' : 'customer';
-
-    box.innerHTML = msgs
-      .map(m => {
-        if (m.senderRole === 'system') {
-          return `<div class="text-center text-[11px] text-slate-500 bg-slate-200/70 rounded-xl px-3 py-1.5 mx-auto max-w-[90%]">${esc(m.text)}</div>`;
-        }
-        const isMine = m.senderRole === myRole;
-        const roleTag = m.senderRole === 'worker' ? '👷 عامل' : '🙋‍♂️ زبون';
-        const timeStr = new Date(m.createdAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
-        return `
-        <div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
-          <div class="max-w-[84%] rounded-2xl px-3.5 py-2 text-xs shadow-sm ${
-            isMine ? 'bg-teal-800 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm'
-          }">
-            <div class="text-[10px] font-bold mb-0.5 ${isMine ? 'text-teal-200' : 'text-teal-700'}">
-              ${esc(m.senderName)} (${roleTag})
-            </div>
-            <p class="leading-relaxed break-words">${esc(m.text)}</p>
-            <div class="text-[9px] mt-1 text-left ${isMine ? 'text-teal-200/80' : 'text-slate-400'}">${timeStr}</div>
-          </div>
-        </div>`;
-      })
-      .join('');
-
+  /* ------------------------------ المحادثة ------------------------------ */
+  function openOrderChatModal(id) {
+    const o = S.orders.find(x => x.id === id); if (!o) return;
+    ui.chat = id;
+    $('orderChatTitle').textContent = '💬 محادثة: ' + o.specialty;
+    $('orderChatSub').textContent = `${o.gov} - ${o.area} (#${id.slice(-5)})`;
+    $('orderChatQuickReplies').innerHTML = '';
+    renderChat(); show('orderChatModal');
+    setTimeout(() => $('orderChatInput') && $('orderChatInput').focus(), 100);
+  }
+  function closeOrderChatModal() { ui.chat = null; hide('orderChatModal'); }
+  function renderChat() {
+    const box = $('orderChatMessages'); if (!box || !ui.chat) return;
+    const ms = S.msgs.filter(m => m.order_id === ui.chat);
+    if (!ms.length) { box.innerHTML = '<div class="text-center text-xs text-slate-400 py-10">ابدأ المحادثة للاستفسار أو تأكيد الموعد.</div>'; return; }
+    box.innerHTML = ms.map(m => {
+      if (m.sender_role === 'system') return `<div class="text-center text-[11px] text-slate-500 bg-slate-200/70 rounded-xl px-3 py-1.5 mx-auto max-w-[90%]">${esc(m.body)}</div>`;
+      const mine = m.sender_id === uid();
+      return `<div class="flex flex-col ${mine ? 'items-start' : 'items-end'}"><div class="max-w-[84%] rounded-2xl px-3.5 py-2 text-xs shadow-sm ${mine ? 'bg-teal-800 text-white' : 'bg-white text-slate-800 border border-slate-200'}">
+        <div class="text-[10px] font-bold mb-0.5 ${mine ? 'text-teal-200' : 'text-teal-700'}">${esc(m.sender_name)} (${m.sender_role === 'worker' ? '👷 عامل' : '🙋‍♂️ زبون'})</div>
+        <p class="leading-relaxed break-words">${esc(m.body)}</p>
+        <div class="text-[9px] mt-1 ${mine ? 'text-teal-200/80' : 'text-slate-400'}">${new Date(m.created_at).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}</div></div></div>`;
+    }).join('');
     box.scrollTop = box.scrollHeight;
   }
-
-  window.sendQuickChatReply = function (text) {
-    const input = document.getElementById('orderChatInput');
-    if (input) input.value = text;
-    sendOrderChatMessage(new Event('submit'));
-  };
-
-  window.sendOrderChatMessage = function (e) {
+  async function sendOrderChatMessage(e) {
     if (e && e.preventDefault) e.preventDefault();
-    const order = state.orders.find(o => o.id === ui.activeChatOrderId);
-    const input = document.getElementById('orderChatInput');
-    if (!order || !input) return;
-
-    const text = input.value.trim();
-    if (!text) return;
-
-    const isWorker = ui.role === 'worker';
-    const aw = getActiveWorker();
-    const senderName = isWorker
-      ? aw?.name || 'عامل'
-      : order.customerName || state.userAccount.name || 'الزبون';
-
-    order.messages = order.messages || [];
-    order.messages.push({
-      id: genId('msg'),
-      senderRole: isWorker ? 'worker' : 'customer',
-      senderName,
-      text,
-      createdAt: new Date().toISOString(),
-      readByCustomer: !isWorker,
-      readByWorker: isWorker
+    const o = S.orders.find(x => x.id === ui.chat), input = $('orderChatInput');
+    const body = input.value.trim(); if (!o || !body) return;
+    const asCustomer = o.customer_id === uid();
+    const { error } = await sb.from('messages').insert({
+      order_id: o.id, sender_id: uid(), sender_role: asCustomer ? 'customer' : 'worker',
+      sender_name: asCustomer ? ((S.profile && S.profile.name) || 'الزبون') : (S.me ? S.me.name : 'عامل'), body
     });
-
-    input.value = '';
-    saveState();
-    syncOrderToCloud(order);
-    renderOrderChatMessages();
-  };
-
-  /* -------------------- الضمان المالي، رموز PIN، التقييم، والنزاعات -------------------- */
-  window.openEscrowPayModal = function (orderId) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order) return;
-    ui.escrowOrderId = orderId;
-    document.getElementById('escrowPaySub').textContent = `الطلب #${order.id.slice(-5)}`;
-    document.getElementById('escrowGatewayName').textContent = order.paymentMethod;
-    document.getElementById('escrowAmountDisplay').textContent = formatIQD(order.agreedPrice);
-    document.getElementById('escrowPayModal').classList.remove('hidden');
-  };
-
-  window.closeEscrowPayModal = function () {
-    ui.escrowOrderId = null;
-    document.getElementById('escrowPayModal')?.classList.add('hidden');
-  };
-
-  window.confirmEscrowPayment = function (e) {
-    e.preventDefault();
-    const order = state.orders.find(o => o.id === ui.escrowOrderId);
-    if (!order) return;
-    order.escrowStatus = 'funded';
-    saveState();
-    syncOrderToCloud(order);
-    closeEscrowPayModal();
-    renderCustomerOrders();
-    showToast('تم تأمين المبلغ في الضمان بنجاح ✔');
-  };
-
-  window.openPinVerifyModal = function (orderId, actionType) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order) return;
-    ui.pinOrderId = orderId;
-    ui.pinActionType = actionType;
-    document.getElementById('pinVerifyTitle').textContent =
-      actionType === 'start' ? 'تأكيد بدء العمل' : 'تأكيد إنجاز العمل';
-    document.getElementById('pinVerifyDesc').textContent =
-      actionType === 'start'
-        ? 'اطلب رمز بدء العمل المكون من 4 أرقام من الزبون عند وصولك للموقع:'
-        : 'اطلب رمز الإنجاز النهائي المكون من 4 أرقام من الزبون بعد فحص العمل:';
-    document.getElementById('orderPinInput').value = '';
-    document.getElementById('pinVerifyModal').classList.remove('hidden');
-  };
-
-  window.closePinVerifyModal = function () {
-    ui.pinOrderId = null;
-    ui.pinActionType = null;
-    document.getElementById('pinVerifyModal')?.classList.add('hidden');
-  };
-
-  window.submitOrderPinVerification = function (e) {
-    e.preventDefault();
-    const order = state.orders.find(o => o.id === ui.pinOrderId);
-    if (!order) return;
-    const entered = document.getElementById('orderPinInput').value.trim();
-
-    if (ui.pinActionType === 'start') {
-      if (entered !== order.startPin) {
-        showToast('رمز بدء العمل غير صحيح — تأكد من الرقم لدى الزبون.');
-        return;
-      }
-      order.status = 'in_progress';
-      saveState();
-      syncOrderToCloud(order);
-      closePinVerifyModal();
-      renderWorkerJobs();
-      showToast('تم تأكيد الوصول وبدء العمل ✔');
-    } else if (ui.pinActionType === 'complete') {
-      if (entered !== order.completePin) {
-        showToast('رمز الإنجاز غير صحيح — تأكد من الرقم لدى الزبون.');
-        return;
-      }
-      completeOrderSettlement(order);
-      closePinVerifyModal();
-      renderWorkerJobs();
-      showToast('مبارك! تم إتمام العمل وإضافة الأرباح لمحفظتك 🎉');
-    }
-  };
-
-  function completeOrderSettlement(order) {
-    order.status = 'completed';
-    order.completedAt = new Date().toISOString();
-    const gross = Number(order.agreedPrice) || 0;
-    const commission = Math.round((gross * (Number(state.commissionRate) || 10)) / 100);
-    const net = Math.max(0, gross - commission);
-
-    const tx = {
-      id: genId('tx'),
-      orderId: order.id,
-      workerId: order.assignedWorkerId,
-      specialty: order.specialty,
-      gross,
-      commission,
-      net,
-      createdAt: new Date().toISOString()
-    };
-
-    state.walletLedger.unshift(tx);
-    saveState();
-    syncOrderToCloud(order);
-    syncLedgerToCloud(tx);
+    if (error) return fail(error);
+    input.value = ''; await loadAll();
   }
 
-  /* -------------------- التقييم والنزاعات -------------------- */
-  window.openRatingModal = function (orderId) {
-    ui.ratingOrderId = orderId;
-    ui.ratingStars = 5;
-    document.getElementById('ratingCommentInput').value = '';
-    renderStarPicker();
-    document.getElementById('ratingModal').classList.remove('hidden');
-  };
-
-  window.closeRatingModal = function () {
-    ui.ratingOrderId = null;
-    document.getElementById('ratingModal')?.classList.add('hidden');
-  };
-
-  window.setRatingStars = function (n) {
-    ui.ratingStars = n;
-    renderStarPicker();
-  };
-
-  function renderStarPicker() {
-    const row = document.getElementById('starPickerRow');
-    if (!row) return;
-    row.innerHTML = [1, 2, 3, 4, 5]
-      .map(
-        n => `<button type="button" onclick="setRatingStars(${n})"
-        class="text-2xl transition transform hover:scale-110 ${n <= ui.ratingStars ? 'opacity-100' : 'opacity-30'}">⭐</button>`
-      )
-      .join('');
-  }
-
-  window.submitWorkerRating = function (e) {
+  /* ------------------------------ ملف العامل والمحفظة ------------------------------ */
+  async function registerWorker(e) {
     e.preventDefault();
-    const order = state.orders.find(o => o.id === ui.ratingOrderId);
-    if (!order) return;
+    if (!requireLogin()) return;
+    const phone = $('wPhone').value.trim();
+    if (!phoneOk(phone)) return toast('أدخل رقم هاتف عراقي صحيح يبدأ بـ 07.');
+    const specs = [...document.querySelectorAll('input[name="wSpec"]:checked')].map(x => x.value);
+    if (!specs.length) return toast('اختر اختصاصاً واحداً على الأقل.');
+    const btn = $('wSubmitBtn'); btn.disabled = true;
+    try {
+      let doc_path;
+      const f = $('wDocFile').files[0];
+      if (f) {
+        if (f.size > 5 * 1024 * 1024) throw new Error('حجم الملف أكبر من 5 ميغابايت.');
+        doc_path = `${uid()}/${Date.now()}_${f.name.replace(/[^\w.\-]/g, '_')}`;
+        const up = await sb.storage.from('worker-docs').upload(doc_path, f);
+        if (up.error) throw up.error;
+      }
+      const row = { name: $('wName').value.trim(), phone, gov: $('wGov').value, area: $('wArea').value.trim(), specialties: specs };
+      if (doc_path) row.doc_path = doc_path;
+      const r = S.me ? await sb.from('workers').update(row).eq('id', S.me.id) : await sb.from('workers').insert({ ...row, user_id: uid() });
+      if (r.error) throw r.error;
+      e.target.reset(); await loadAll();
+      toast('تم حفظ ملفك المهني. التوثيق تتم مراجعته من الإدارة 👷');
+    } catch (err) { fail(err); }
+    btn.disabled = false;
+  }
+  function renderWorkerProfile() {
+    const l = $('workersList'); if (!l) return;
+    const w = S.me;
+    l.innerHTML = w ? `<div class="border-2 border-teal-600 bg-teal-50/40 rounded-2xl p-3.5 space-y-2 col-span-full">
+      <div class="flex items-center justify-between gap-2"><div><div class="font-extrabold text-sm">👷 ${esc(w.name)}</div><div class="text-[11px] text-slate-500">${esc(w.gov)} - ${esc(w.area)}</div></div>
+      ${w.suspended ? '<span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>' : w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : '<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">بانتظار التوثيق</span>'}</div>
+      <div class="flex flex-wrap gap-1">${w.specialties.map(s => `<span class="text-[10px] bg-white border px-2 py-0.5 rounded-lg">${esc(s)}</span>`).join('')}</div>
+      <p class="text-[11px] text-slate-500">لتعديل بياناتك املأ النموذج أدناه واحفظ.</p></div>`
+      : '<p class="text-xs text-slate-500 col-span-full">لا يوجد ملف مهني بعد — املأ النموذج أدناه.</p>';
+  }
+  function renderEarnings() {
+    const net = S.ledger.reduce((s, t) => s + (t.net || 0), 0), com = S.ledger.reduce((s, t) => s + (t.commission || 0), 0);
+    $('workerWalletBalance').textContent = iqd(net); $('workerNetTotal').textContent = iqd(net);
+    $('workerCommissionTotal').textContent = iqd(com); $('workerPaidCount').textContent = S.ledger.length + ' طلب';
+    $('walletLedgerList').innerHTML = S.ledger.length ? S.ledger.map(t => `<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border">
+      <div><div class="font-extrabold">${esc(t.specialty)}</div><div class="text-[10px] text-slate-500">${dt(t.created_at)} • عمولة: ${iqd(t.commission)}</div></div>
+      <div class="font-extrabold text-emerald-700">+${iqd(t.net)}</div></div>`).join('') : '<p class="text-slate-400 text-center py-4">لا توجد حركات مالية بعد.</p>';
+  }
 
-    const comment = document.getElementById('ratingCommentInput').value.trim();
-    order.rating = { stars: ui.ratingStars, comment, createdAt: new Date().toISOString() };
-
-    const worker = state.workers.find(w => w.id === order.assignedWorkerId);
-    if (worker) {
-      const prevTotal = (worker.ratingAvg || 0) * (worker.ratingCount || 0);
-      worker.ratingCount = (worker.ratingCount || 0) + 1;
-      worker.ratingAvg = (prevTotal + ui.ratingStars) / worker.ratingCount;
-      syncWorkerToCloud(worker);
-    }
-
-    saveState();
-    syncOrderToCloud(order);
-    closeRatingModal();
-    renderCustomerOrders();
-    showToast('شكراً لتقييمك! تم تحديث تقييم العامل ⭐');
-  };
-
-  window.openDisputeModal = function (orderId) {
-    ui.disputeOrderId = orderId;
-    document.getElementById('disputeReasonInput').value = '';
-    document.getElementById('disputeModal').classList.remove('hidden');
-  };
-
-  window.closeDisputeModal = function () {
-    ui.disputeOrderId = null;
-    document.getElementById('disputeModal')?.classList.add('hidden');
-  };
-
-  window.submitDisputeTicket = function (e) {
+  /* ------------------------------ الحساب (Supabase Auth) ------------------------------ */
+  function renderAccount() {
+    const p = S.profile || {};
+    if ($('profName')) { $('profName').value = p.name || ''; $('profPhone').value = p.phone || ''; $('profGov').value = p.gov || 'بغداد'; }
+    $('authLoggedOutBox').classList.toggle('hidden', !!S.user);
+    $('authLoggedInBox').classList.toggle('hidden', !S.user);
+    if (S.user) $('authLoggedInLabel').textContent = 'مسجّل الدخول: ' + S.user.email + ' ✔';
+  }
+  function creds() {
+    const email = $('authEmail').value.trim(), password = $('authPassword').value;
+    if (!sb) { toast('التطبيق غير مربوط بالسحابة بعد.'); return null; }
+    if (!email || password.length < 6) { toast('أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.'); return null; }
+    return { email, password };
+  }
+  async function signInCloud() { const c = creds(); if (!c) return; const { error } = await sb.auth.signInWithPassword(c); if (error) return fail(error); toast('تم تسجيل الدخول ✔'); }
+  async function signUpCloud() {
+    const c = creds(); if (!c) return;
+    const { data, error } = await sb.auth.signUp(c); if (error) return fail(error);
+    toast(data.session ? 'تم إنشاء الحساب ✔' : 'تم إنشاء الحساب — فعّله من الرابط المرسل لبريدك ثم سجّل الدخول.');
+  }
+  async function sendMagicLinkCloud() {
+    const email = $('authEmail').value.trim();
+    if (!sb || !email) return toast('اكتب بريدك الإلكتروني أولاً.');
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) return fail(error); toast('تم إرسال رابط الدخول إلى ' + email + ' ✉️');
+  }
+  async function signOutCloud() { if (sb) await sb.auth.signOut(); toast('تم تسجيل الخروج.'); }
+  async function saveAccountProfile(e) {
     e.preventDefault();
-    const order = state.orders.find(o => o.id === ui.disputeOrderId);
-    if (!order) return;
-    const reason = document.getElementById('disputeReasonInput').value.trim();
-    order.status = 'disputed';
-    order.dispute = {
-      reason,
-      openedBy: ui.role || 'customer',
-      createdAt: new Date().toISOString()
-    };
-    saveState();
-    syncOrderToCloud(order);
-    closeDisputeModal();
-    renderCustomerOrders();
-    showToast('تم إرسال البلاغ للإدارة وسيتم مراجعته فوراً.');
-  };
-
-  /* -------------------- التتبع المباشر على الخريطة -------------------- */
-  window.openLiveTrackingModal = function (orderId) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order) return;
-
-    const aw = getActiveWorker();
-    const isCustomer = ui.role === 'customer';
-    const isAssignedWorker = ui.role === 'worker' && aw && order.assignedWorkerId === aw.id;
-
-    if (!isCustomer && !isAssignedWorker && ui.role !== 'admin') {
-      showToast('الموقع الدقيق متاح فقط للزبون والعامل المختار.');
-      return;
-    }
-
-    ui.trackingOrderId = orderId;
-    document.getElementById('liveTrackSubtitle').textContent = `${order.specialty} — ${order.gov} (${order.area})`;
-    document.getElementById('liveTrackingModal').classList.remove('hidden');
-
-    renderLiveTrackingMap(order);
-  };
-
-  window.closeLiveTrackingModal = function () {
-    ui.trackingOrderId = null;
-    document.getElementById('liveTrackingModal')?.classList.add('hidden');
-  };
-
-  window.toggleTrackingMapLayer = function () {
-    ui.trackingSatellite = !ui.trackingSatellite;
-    if (trackingMap && window.L) {
-      if (trackingTileLayer) trackingMap.removeLayer(trackingTileLayer);
-      trackingTileLayer = createTileLayer(window.L, ui.trackingSatellite).addTo(trackingMap);
-    }
-  };
-
-  function renderLiveTrackingMap(order) {
-    const cCoords = order.coords || getGovCoords(order.gov);
-    const wCoords = order.workerLiveCoords;
-    const metricsEl = document.getElementById('liveTrackMetrics');
-    const actionsEl = document.getElementById('liveTrackActions');
-
-    if (metricsEl) {
-      if (wCoords) {
-        const km = calcDistanceKm(wCoords.lat, wCoords.lng, cCoords.lat, cCoords.lng);
-        const mins = Math.max(2, Math.round(km * 2.5));
-        metricsEl.textContent = `المسافة بين العامل والزبون: ${km.toFixed(1)} كم (~${mins} دقيقة)`;
-      } else {
-        metricsEl.textContent = 'موقع الزبون محدد بدقة (العامل لم يفعّل البث المباشر بعد)';
-      }
-    }
-
-    if (actionsEl) {
-      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${cCoords.lat},${cCoords.lng}`;
-      actionsEl.innerHTML = `
-        <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer"
-          class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl">
-          🧭 فتح المسار في خرائط Google
-        </a>
-        <span class="text-[11px] text-slate-500">إحداثيات: ${cCoords.lat.toFixed(4)}, ${cCoords.lng.toFixed(4)}</span>`;
-    }
-
-    ensureLeafletLoaded().then(L => {
-      if (!trackingMap) {
-        trackingMap = L.map('liveTrackingMap').setView([cCoords.lat, cCoords.lng], 14);
-        trackingTileLayer = createTileLayer(L, ui.trackingSatellite).addTo(trackingMap);
-      }
-
-      trackingLayers.forEach(layer => trackingMap.removeLayer(layer));
-      trackingLayers = [];
-
-      const custMarker = L.marker([cCoords.lat, cCoords.lng])
-        .addTo(trackingMap)
-        .bindPopup('📍 موقع الزبون');
-      trackingLayers.push(custMarker);
-
-      if (wCoords) {
-        const workMarker = L.marker([wCoords.lat, wCoords.lng])
-          .addTo(trackingMap)
-          .bindPopup('👷 موقع العامل المباشر');
-        const line = L.polyline(
-          [
-            [wCoords.lat, wCoords.lng],
-            [cCoords.lat, cCoords.lng]
-          ],
-          { color: '#0f766e', weight: 4, dashArray: '6,6' }
-        ).addTo(trackingMap);
-        trackingLayers.push(workMarker, line);
-        trackingMap.fitBounds(line.getBounds(), { padding: [35, 35] });
-      } else {
-        trackingMap.setView([cCoords.lat, cCoords.lng], 15);
-      }
-
-      setTimeout(() => trackingMap && trackingMap.invalidateSize(), 180);
-    });
+    if (!requireLogin()) return;
+    const phone = $('profPhone').value.trim();
+    if (phone && !phoneOk(phone)) return toast('أدخل رقم هاتف عراقي صحيح يبدأ بـ 07.');
+    const { error } = await sb.from('profiles').update({ name: $('profName').value.trim(), phone, gov: $('profGov').value }).eq('id', uid());
+    if (error) return fail(error);
+    await loadAll(); toast('تم حفظ معلوماتك ✔');
   }
 
-  /* -------------------- ملف العامل والمحفظة -------------------- */
-  window.registerWorker = function (e) {
-    e.preventDefault();
-    const name = document.getElementById('wName').value.trim();
-    const phone = document.getElementById('wPhone').value.trim();
-    const gov = document.getElementById('wGov').value;
-    const area = document.getElementById('wArea').value.trim();
-    const docName = document.getElementById('wDocFile')?.files?.[0]?.name || '';
-    const specs = Array.from(document.querySelectorAll('input[name="wSpec"]:checked')).map(el => el.value);
-
-    if (!isValidIraqiPhone(phone)) {
-      showToast('يرجى إدخال رقم هاتف عراقي صحيح يبدأ بـ 07.');
-      return;
-    }
-    if (!specs.length) {
-      showToast('اختر اختصاصاً واحداً على الأقل.');
-      return;
-    }
-
-    const newWorker = {
-      id: genId('wrk'),
-      name,
-      phone,
-      gov,
-      area,
-      docName,
-      specialties: specs,
-      verified: Boolean(docName),
-      suspended: false,
-      ratingAvg: 0,
-      ratingCount: 0,
-      createdAt: new Date().toISOString()
-    };
-
-    state.workers.unshift(newWorker);
-    state.activeWorkerId = newWorker.id;
-    saveState();
-    syncWorkerToCloud(newWorker);
-
-    e.target.reset();
-    renderWorkerProfileView();
-    updateHeaderAndNav();
-    showToast('تم حفظ ملفك المهني بنجاح! يمكنك الآن تقديم العروض 👷');
-  };
-
-  window.selectActiveWorker = function (workerId) {
-    state.activeWorkerId = workerId;
-    saveState();
-    renderWorkerProfileView();
-    updateHeaderAndNav();
-    showToast('تم تفعيل الملف المهني.');
-  };
-
-  window.deleteWorkerProfile = function (workerId) {
-    state.workers = state.workers.filter(w => w.id !== workerId);
-    if (state.activeWorkerId === workerId) {
-      state.activeWorkerId = state.workers[0]?.id || null;
-    }
-    saveState();
-    deleteWorkerFromCloud(workerId);
-    renderWorkerProfileView();
-    updateHeaderAndNav();
-    showToast('تم حذف الملف المهني.');
-  };
-
-  function renderWorkerProfileView() {
-    const list = document.getElementById('workersList');
-    if (!list) return;
-
-    if (!state.workers.length) {
-      list.innerHTML = `<p class="text-xs text-slate-500 col-span-full">لا يوجد ملف مهني محفوظ بعد — املأ النموذج أدناه للبدء.</p>`;
-      return;
-    }
-
-    const activeId = getActiveWorker()?.id;
-    list.innerHTML = state.workers
-      .map(w => {
-        const isActive = w.id === activeId;
-        return `
-        <div class="border-2 rounded-2xl p-3.5 space-y-2 ${isActive ? 'border-teal-600 bg-teal-50/40' : 'border-slate-200 bg-white'}">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="font-extrabold text-sm text-slate-900">👷 ${esc(w.name)}</div>
-              <div class="text-[11px] text-slate-500">${esc(w.gov)} - ${esc(w.area)} • ${esc(w.phone)}</div>
-            </div>
-            ${
-              w.verified
-                ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>'
-                : '<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">قيد المراجعة</span>'
-            }
-          </div>
-          <div class="flex flex-wrap gap-1">
-            ${(w.specialties || []).map(s => `<span class="text-[10px] bg-white border border-slate-200 px-2 py-0.5 rounded-lg">${esc(s)}</span>`).join('')}
-          </div>
-          <div class="flex items-center justify-between pt-1">
-            <button type="button" onclick="selectActiveWorker('${w.id}')"
-              class="text-xs font-bold px-3 py-1.5 rounded-xl ${isActive ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}">
-              ${isActive ? 'نشط حالياً ✔' : 'تفعيل هذا الملف'}
-            </button>
-            <button type="button" onclick="deleteWorkerProfile('${w.id}')"
-              class="text-xs text-rose-600 hover:underline font-bold">
-              حذف
-            </button>
-          </div>
-        </div>`;
-      })
-      .join('');
-  }
-
-  function renderWorkerEarnings() {
-    const aw = getActiveWorker();
-    const txs = aw ? state.walletLedger.filter(t => t.workerId === aw.id) : state.walletLedger;
-
-    const totalNet = txs.reduce((s, t) => s + (t.net || 0), 0);
-    const totalComm = txs.reduce((s, t) => s + (t.commission || 0), 0);
-
-    document.getElementById('workerWalletBalance').textContent = formatIQD(totalNet);
-    document.getElementById('workerNetTotal').textContent = formatIQD(totalNet);
-    document.getElementById('workerCommissionTotal').textContent = formatIQD(totalComm);
-    document.getElementById('workerPaidCount').textContent = `${txs.length} طلب`;
-
-    const list = document.getElementById('walletLedgerList');
-    if (!list) return;
-    if (!txs.length) {
-      list.innerHTML = '<p class="text-slate-400 text-center py-4">لا توجد حركات مالية مسجلة بعد.</p>';
-      return;
-    }
-
-    list.innerHTML = txs
-      .map(
-        t => `
-      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-        <div>
-          <div class="font-extrabold text-slate-800">${esc(t.specialty)}</div>
-          <div class="text-[10px] text-slate-500">${formatDateTime(t.createdAt)} • عمولة: ${formatIQD(t.commission)}</div>
-        </div>
-        <div class="font-extrabold text-emerald-700">+${formatIQD(t.net)}</div>
-      </div>`
-      )
-      .join('');
-  }
-
-  /* -------------------- حسابي (يدعم Supabase Auth الحقيقي + المحلي) -------------------- */
-  function renderAccountView() {
-    const acc = state.userAccount;
-    document.getElementById('profName').value = acc.name || '';
-    document.getElementById('profPhone').value = acc.phone || '';
-    document.getElementById('profGov').value = acc.gov || 'بغداد';
-
-    const outBox = document.getElementById('authLoggedOutBox');
-    const inBox = document.getElementById('authLoggedInBox');
-    const inLabel = document.getElementById('authLoggedInLabel');
-
-    if (acc.loggedIn && acc.email) {
-      outBox?.classList.add('hidden');
-      inBox?.classList.remove('hidden');
-      if (inLabel) {
-        inLabel.textContent = ui.cloudConnected
-          ? `مسجّل الدخول سحابياً: ${acc.email} ☁️✔`
-          : `مسجّل الدخول محلياً: ${acc.email} ✔`;
-      }
-    } else {
-      outBox?.classList.remove('hidden');
-      inBox?.classList.add('hidden');
-    }
-  }
-
-  window.signInCloud = async function () {
-    const email = document.getElementById('authEmail')?.value.trim();
-    const pass = document.getElementById('authPassword')?.value || '';
-    if (!email || pass.length < 6) {
-      showToast('أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 6 أحرف على الأقل.');
-      return;
-    }
-
-    if (supabaseClient && ui.cloudConnected) {
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
-      if (error) {
-        showToast('تعذر تسجيل الدخول: ' + error.message);
-        return;
-      }
-    }
-
-    state.userAccount.email = email;
-    state.userAccount.loggedIn = true;
-    saveState();
-    renderAccountView();
-    showToast('تم تسجيل الدخول بنجاح ✔');
-  };
-
-  window.signUpCloud = async function () {
-    const email = document.getElementById('authEmail')?.value.trim();
-    const pass = document.getElementById('authPassword')?.value || '';
-    if (!email || pass.length < 6) {
-      showToast('أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 6 أحرف على الأقل.');
-      return;
-    }
-
-    if (supabaseClient && ui.cloudConnected) {
-      const { error } = await supabaseClient.auth.signUp({ email, password: pass });
-      if (error) {
-        showToast('تعذر إنشاء الحساب: ' + error.message);
-        return;
-      }
-    }
-
-    state.userAccount.email = email;
-    state.userAccount.loggedIn = true;
-    saveState();
-    renderAccountView();
-    showToast('تم إنشاء الحساب وتفعيله بنجاح ✔');
-  };
-
-  window.sendMagicLinkCloud = async function () {
-    const email = document.getElementById('authEmail')?.value.trim();
-    if (!email) {
-      showToast('اكتب بريدك الإلكتروني أولاً.');
-      return;
-    }
-
-    if (supabaseClient && ui.cloudConnected) {
-      const { error } = await supabaseClient.auth.signInWithOtp({ email });
-      if (error) {
-        showToast('تعذر إرسال الرابط: ' + error.message);
-        return;
-      }
-      showToast(`تم إرسال رابط الدخول السريع إلى ${email} ✉️`);
-      return;
-    }
-
-    state.userAccount.email = email;
-    state.userAccount.loggedIn = true;
-    saveState();
-    renderAccountView();
-    showToast(`تم تفعيل الدخول السريع للبريد ${email} ✔`);
-  };
-
-  window.signOutCloud = async function () {
-    if (supabaseClient && ui.cloudConnected) {
-      await supabaseClient.auth.signOut().catch(() => {});
-    }
-    state.userAccount.loggedIn = false;
-    saveState();
-    renderAccountView();
-    showToast('تم تسجيل الخروج.');
-  };
-
-  window.saveAccountProfile = function (e) {
-    e.preventDefault();
-    const name = document.getElementById('profName').value.trim();
-    const phone = document.getElementById('profPhone').value.trim();
-    const gov = document.getElementById('profGov').value;
-
-    if (phone && !isValidIraqiPhone(phone)) {
-      showToast('يرجى إدخال رقم هاتف عراقي صحيح يبدأ بـ 07.');
-      return;
-    }
-
-    state.userAccount.name = name;
-    state.userAccount.phone = phone;
-    state.userAccount.gov = gov;
-    saveState();
-    showToast('تم حفظ معلوماتك الشخصية ✔');
-  };
-
-  /* -------------------- لوحة الإدارة والنسخ الاحتياطي -------------------- */
-  window.openAdminPinModal = function () {
-    if (ui.adminUnlocked) {
-      ui.role = 'admin';
-      switchTab('admin');
-      return;
-    }
-    document.getElementById('adminPinInput').value = '';
-    document.getElementById('adminPinModal').classList.remove('hidden');
-  };
-
-  window.closeAdminPinModal = function () {
-    document.getElementById('adminPinModal')?.classList.add('hidden');
-  };
-
-  window.verifyAdminPin = function (e) {
-    e.preventDefault();
-    const pin = document.getElementById('adminPinInput').value.trim();
-    if (!ADMIN_PIN_CODES.includes(pin)) {
-      showToast('الرمز السري غير صحيح (الرمز الافتراضي: 2026).');
-      return;
-    }
-    ui.adminUnlocked = true;
-    ui.role = 'admin';
-    closeAdminPinModal();
-    switchTab('admin');
-  };
-
-  window.lockAdminSession = function () {
-    ui.adminUnlocked = false;
-    openPortalSelector();
-    showToast('تم قفل جلسة الإدارة.');
-  };
-
-  window.updateCommissionRate = function (val) {
-    const num = Math.max(0, Math.min(50, Number(val) || 0));
-    state.commissionRate = num;
-    saveState();
-    syncSettingsToCloud();
-    showToast(`تم تحديث نسبة العمولة إلى ${num}%`);
-  };
-
-  function renderAdminView() {
-    document.getElementById('commissionRateInput').value = state.commissionRate;
-
-    const cfg = getCloudConfig();
-    const urlInput = document.getElementById('sbUrlInput');
-    const keyInput = document.getElementById('sbKeyInput');
-    if (urlInput && cfg && !urlInput.value) urlInput.value = cfg.url;
-    if (keyInput && cfg && !keyInput.value) keyInput.value = cfg.anonKey;
-
-    const totalOrders = state.orders.length;
-    const openOrders = state.orders.filter(o => o.status === 'open').length;
-    const completedOrders = state.orders.filter(o => o.status === 'completed').length;
-    const totalRevenue = state.walletLedger.reduce((s, t) => s + (t.commission || 0), 0);
-
-    document.getElementById('adminSummary').innerHTML = `
-      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-        <div class="text-[11px] text-slate-500">إجمالي الطلبات</div>
-        <div class="text-lg font-extrabold text-slate-900">${totalOrders}</div>
-      </div>
-      <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
-        <div class="text-[11px] text-amber-800">طلبات مفتوحة</div>
-        <div class="text-lg font-extrabold text-amber-900">${openOrders}</div>
-      </div>
-      <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
-        <div class="text-[11px] text-emerald-800">طلبات مكتملة</div>
-        <div class="text-lg font-extrabold text-emerald-900">${completedOrders}</div>
-      </div>
-      <div class="bg-teal-50 p-3 rounded-xl border border-teal-200">
-        <div class="text-[11px] text-teal-800">أرباح العمولات</div>
-        <div class="text-lg font-extrabold text-teal-900">${formatIQD(totalRevenue)}</div>
-      </div>`;
-
-    const disputes = state.orders.filter(o => o.status === 'disputed');
-    document.getElementById('adminDisputesList').innerHTML = disputes.length
-      ? disputes
-          .map(
-            d => `
-          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs space-y-2">
-            <div class="font-extrabold text-rose-900">طلب #${d.id.slice(-5)} — ${esc(d.specialty)}</div>
-            <p class="text-rose-800">السبب: ${esc(d.dispute?.reason || 'غير محدد')}</p>
-            <div class="flex gap-2">
-              <button type="button" onclick="resolveAdminDispute('${d.id}', 'worker')"
-                class="bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg">إتمام لصالح العامل</button>
-              <button type="button" onclick="resolveAdminDispute('${d.id}', 'customer')"
-                class="bg-slate-700 text-white font-bold px-3 py-1.5 rounded-lg">إلغاء لصالح الزبون</button>
-            </div>
-          </div>`
-          )
-          .join('')
-      : '<p class="text-xs text-slate-400">لا توجد نزاعات مفتوحة حالياً.</p>';
-
-    document.getElementById('adminOrdersList').innerHTML = state.orders.length
-      ? state.orders
-          .map(
-            o => `
-          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-            <div>
-              <b>#${o.id.slice(-5)} ${esc(o.specialty)}</b> • ${esc(o.gov)} (${STATUS_META[o.status]?.label || o.status})
-            </div>
-            <button type="button" onclick="adminDeleteOrder('${o.id}')" class="text-rose-600 font-bold hover:underline">حذف</button>
-          </div>`
-          )
-          .join('')
-      : '<p class="text-xs text-slate-400">لا توجد طلبات مسجلة.</p>';
-
-    document.getElementById('adminWorkersList').innerHTML = state.workers.length
-      ? state.workers
-          .map(
-            w => `
-          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-            <div>
-              <b>${esc(w.name)}</b> (${esc(w.gov)}) • ${w.verified ? 'موثّق ✔' : 'غير موثّق'} ${w.suspended ? '• موقوف ⛔' : ''}
-            </div>
-            <div class="flex gap-1.5">
-              <button type="button" onclick="toggleWorkerVerified('${w.id}')"
-                class="px-2.5 py-1 rounded-lg bg-teal-100 text-teal-900 font-bold">
-                ${w.verified ? 'إلغاء التوثيق' : 'توثيق'}
-              </button>
-              <button type="button" onclick="toggleWorkerSuspended('${w.id}')"
-                class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">
-                ${w.suspended ? 'رفع الإيقاف' : 'إيقاف'}
-              </button>
-            </div>
-          </div>`
-          )
-          .join('')
-      : '<p class="text-xs text-slate-400">لا يوجد عمال مسجلون.</p>';
-  }
-
-  window.resolveAdminDispute = function (orderId, winner) {
-    const order = state.orders.find(o => o.id === orderId);
-    if (!order) return;
-    if (winner === 'worker') {
-      completeOrderSettlement(order);
-    } else {
-      order.status = 'cancelled';
-      saveState();
-      syncOrderToCloud(order);
-    }
-    renderAdminView();
-    showToast('تم حسم النزاع بنجاح ✔');
-  };
-
-  window.adminDeleteOrder = function (orderId) {
-    state.orders = state.orders.filter(o => o.id !== orderId);
-    saveState();
-    deleteOrderFromCloud(orderId);
-    renderAdminView();
-    showToast('تم حذف الطلب.');
-  };
-
-  window.toggleWorkerVerified = function (workerId) {
-    const w = state.workers.find(x => x.id === workerId);
-    if (!w) return;
-    w.verified = !w.verified;
-    saveState();
-    syncWorkerToCloud(w);
-    renderAdminView();
-  };
-
-  window.toggleWorkerSuspended = function (workerId) {
-    const w = state.workers.find(x => x.id === workerId);
-    if (!w) return;
-    w.suspended = !w.suspended;
-    saveState();
-    syncWorkerToCloud(w);
-    renderAdminView();
-  };
-
-  window.exportBackupJSON = function () {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `omal-iraq-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  window.importBackupJSON = function (e) {
-    const file = e.target?.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        state = Object.assign(defaultState(), parsed);
-        saveState();
-        renderAdminView();
-        showToast('تم استيراد النسخة الاحتياطية بنجاح ✔');
-      } catch (_) {
-        showToast('ملف النسخة الاحتياطية غير صالح.');
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  window.clearAllAppData = function () {
-    localStorage.removeItem(STORAGE_KEY);
-    state = defaultState();
-    renderAdminView();
-    showToast('تم مسح جميع البيانات المحلية.');
-  };
-
-  /* -------------------- التهيئة والمزامنة الفورية -------------------- */
-  function initRealtimeSync() {
-    if ('BroadcastChannel' in window) {
-      syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
-      syncChannel.onmessage = () => {
-        state = loadState();
-        refreshCurrentView();
-      };
-    }
-
-    window.addEventListener('storage', ev => {
-      if (ev.key === STORAGE_KEY) {
-        state = loadState();
-        refreshCurrentView();
-      }
-    });
-
-    window.addEventListener('online', () => {
-      document.getElementById('networkBanner')?.classList.add('hidden');
-      initSupabaseCloud();
-    });
-    window.addEventListener('offline', () => {
-      document.getElementById('networkBanner')?.classList.remove('hidden');
-      updateCloudSyncBadge('local', '📴 غير متصل');
-    });
-
+  /* ------------------------------ التهيئة ------------------------------ */
+  async function init() {
+    populateSelects(); renderCategories(); header();
+    window.addEventListener('online', () => hide('networkBanner'));
+    window.addEventListener('offline', () => show('networkBanner'));
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        closeOrderChatModal();
-        closeEditOrderModal();
-        closeOfferModal();
-        closeEscrowPayModal();
-        closeRatingModal();
-        closeAdminPinModal();
-        closePinVerifyModal();
-        closeDisputeModal();
-        closeOrderModal();
-        closeLiveTrackingModal();
-      }
+      if (e.key !== 'Escape') return;
+      closeOrderChatModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
     });
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) { setBadge('⚠️ غير مهيأ'); toast('ضع SUPABASE_URL و SUPABASE_ANON_KEY في أول ملف app.js'); return; }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb.auth.onAuthStateChange((_ev, session) => { S.user = session ? session.user : null; setTimeout(afterAuth, 0); });
+    const { data } = await sb.auth.getSession();
+    S.user = data.session ? data.session.user : null;
+    await afterAuth();
   }
 
-  function refreshCurrentView() {
-    updateBadges();
-    if (ui.activeChatOrderId) renderOrderChatMessages();
-    if (ui.trackingOrderId) {
-      const trOrder = state.orders.find(o => o.id === ui.trackingOrderId);
-      if (trOrder) renderLiveTrackingMap(trOrder);
-    }
-    if (ui.activeTab === 'customer-orders') renderCustomerOrders();
-    if (ui.activeTab === 'worker-jobs') renderWorkerJobs();
-    if (ui.activeTab === 'worker-profile') renderWorkerProfileView();
-    if (ui.activeTab === 'worker-earnings') renderWorkerEarnings();
-    if (ui.activeTab === 'admin') renderAdminView();
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    populateSelects();
-    renderCategories();
-    renderSavedAddresses();
-    initRealtimeSync();
-    updateHeaderAndNav();
-    initSupabaseCloud();
+  Object.assign(window, {
+    openPortalSelector, enterPortal, openAccountTab: () => switchTab('customer-account'), switchTab, renderCategories,
+    openOrderModal, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, locateCustomerGPS, submitOrder,
+    openEditOrderModal, closeEditOrderModal, submitEditOrder, cancelCustomerOrder, setCustomerStatusFilter, acceptWorkerOffer, callWorker,
+    setWorkerScope, setWorkerStatusFilter, openOfferModal, closeOfferModal, submitWorkerOffer, withdrawWorkerOffer,
+    openPinVerifyModal, closePinVerifyModal, submitOrderPinVerification,
+    openRatingModal, closeRatingModal, setRatingStars, submitWorkerRating, openDisputeModal, closeDisputeModal, submitDisputeTicket,
+    openOrderChatModal, closeOrderChatModal, sendOrderChatMessage, registerWorker,
+    signInCloud, signUpCloud, sendMagicLinkCloud, signOutCloud, saveAccountProfile
   });
+
+  document.addEventListener('DOMContentLoaded', init);
 })();
