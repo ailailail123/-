@@ -6,7 +6,7 @@
   const SUPABASE_URL = 'https://iprkevhpfunqtfhxubot.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz';
 
-  const WCOLS = 'id,user_id,name,gov,area,specialties,verified,suspended,is_available,rating_sum,rating_count';
+  const WCOLS = 'id,user_id,name,gov,area,specialties,doc_path,verified,suspended,is_available,rating_sum,rating_count';
   const GOVS = ['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','بابل','كربلاء','النجف','ديالى','واسط','صلاح الدين','ذي قار','ميسان','الديوانية','المثنى']
     .map((n, i) => ({ name: n, lat: [33.3152,30.5085,36.3489,36.1911,35.5613,36.8669,35.4681,33.4258,32.4637,32.616,32.0,33.754,32.5128,34.5978,31.0439,31.8356,31.9879,31.3188][i], lng: [44.3661,47.7804,43.1577,44.0092,45.4309,42.9503,44.3922,43.2992,44.4196,44.0249,44.336,44.6052,45.8182,43.6793,46.2573,47.1448,44.9247,45.2806][i] }));
   const SPECS = [
@@ -444,7 +444,7 @@
     const le = $('workerOrdersList'); if (!le) return;
     const me = S.me;
     $('activeWorkerBanner').textContent = me
-      ? `الملف: ${me.name} (${me.gov} - ${me.area})${me.verified ? ' • موثّق ✔' : ' • بانتظار التوثيق'}`
+      ? `الملف: ${me.name} (${me.gov} - ${me.area}) • ${me.suspended ? 'موقوف' : me.verified ? 'موثّق ✔' : 'نشط وظاهر للزبائن'}`
       : 'أنشئ ملفك المهني لتقديم العروض.';
     const qBox = $('workerAvailabilityQuickBox');
     if (qBox) {
@@ -636,7 +636,9 @@
       if (r.error) throw r.error;
       $('wDocFile').value = '';
       await loadAll();
-      toast('تم حفظ ملفك المهني. التوثيق تتم مراجعته من الإدارة 👷');
+      toast(doc_path
+        ? 'تم حفظ ملفك المهني وهو ظاهر للزبائن الآن، وستُراجع الإدارة وثيقة التوثيق قريباً 👷'
+        : 'تم حفظ ملفك المهني وأصبح نشطاً وظاهراً للزبائن فوراً 👷');
     } catch (err) { fail(err); }
     btn.disabled = false;
   }
@@ -650,11 +652,17 @@
           <div class="font-extrabold text-sm">👷 ${esc(w.name)}</div>
           <div class="text-[11px] text-slate-500">${esc(w.gov)} - ${esc(w.area)} ${w.rating_count ? '• ⭐ ' + (w.rating_sum / w.rating_count).toFixed(1) + ' (' + w.rating_count + ')' : ''}</div>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" onclick="toggleWorkerAvailability()" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${w.is_available ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'}">
             ${w.is_available ? '🟢 متاح' : '🔴 غير متاح'}
           </button>
-          ${w.suspended ? '<span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>' : w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : '<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">بانتظار التوثيق</span>'}
+          ${w.suspended
+            ? '<span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>'
+            : w.verified
+              ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>'
+              : w.doc_path
+                ? '<span class="text-[10px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full font-bold">نشط وظاهر • بانتظار شارة التوثيق</span>'
+                : '<span class="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">نشط وظاهر للزبائن ✔</span>'}
         </div>
       </div>
       <div class="flex flex-wrap gap-1">${w.specialties.map(s => `<span class="text-[10px] bg-white border px-2 py-0.5 rounded-lg">${esc(s)}</span>`).join('')}</div>
