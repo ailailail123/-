@@ -89,6 +89,10 @@
       </button>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="soundToggleBtn" onclick="toggleSoundNotifications()" title="تفعيل أو كتم التنبيهات الصوتية"
+          class="text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition">
+          🔔
+        </button>
         <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-3 py-1 rounded-full font-bold"></span>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
           class="hidden text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg transition">
@@ -384,6 +388,9 @@
           </button>
         </div>
       </div>
+
+      <!-- شريط فلترة طلبات العامل حسب المحافظة والاختصاص -->
+      <div id="workerScopeBar" class="grid grid-cols-2 gap-2 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm"></div>
 
       <div class="flex gap-2 overflow-x-auto pb-1" id="workerStatusFilters"></div>
       <div id="workerOrdersList" class="space-y-3"></div>
@@ -894,7 +901,10 @@
 
       <button type="button" onclick="switchTab('customer-orders')" data-tab="customer-orders"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">📋</span>
+        <span class="relative inline-flex items-center justify-center">
+          <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">📋</span>
+          <span id="badge-customer-orders" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+        </span>
         <span>طلباتي</span>
       </button>
 
@@ -912,7 +922,10 @@
     <div class="max-w-md mx-auto px-2 py-1.5 flex items-center justify-between text-center">
       <button type="button" onclick="switchTab('worker-jobs')" data-tab="worker-jobs"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🛠️</span>
+        <span class="relative inline-flex items-center justify-center">
+          <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🛠️</span>
+          <span id="badge-worker-jobs" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+        </span>
         <span>الطلبات</span>
       </button>
 
@@ -973,6 +986,60 @@
     function isValidUUID(val) {
       return typeof val === "string" && UUID_REGEX.test(val);
     }
+
+    /* ================= محرك الصوت والتنبيهات الفورية ================= */
+    const SoundNotifier = {
+      ctx: null,
+      unlocked: false,
+
+      unlock() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!this.ctx) {
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          this.unlocked = true;
+        } catch (_) {}
+      },
+
+      playChime(kind = "default") {
+        if (!state || state.soundEnabled === false) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!this.ctx) this.ctx = new AudioCtx();
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+
+          const now = this.ctx.currentTime;
+          const notes = kind === "accepted" ? [523.25, 659.25, 783.99] : [587.33, 880];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.13);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.13 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.13 + 0.28);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.13);
+            osc.stop(now + idx * 0.13 + 0.3);
+          });
+        } catch (_) {}
+      }
+    };
+
+    ["pointerdown", "touchstart", "keydown"].forEach(evtName => {
+      window.addEventListener(evtName, () => SoundNotifier.unlock(), { once: true, passive: true });
+    });
 
     /* ================= محرك المزامنة الخلفية الصامتة ================= */
     const BackendSync = {
@@ -1378,6 +1445,7 @@
     let isBackendAdmin = false;
     let isSyncing = false;
     let syncPendingTrigger = false;
+    let hasInitialSyncCompleted = false;
     let isSubmitting = false;
     let adminUnlocked = false;
     let autoSyncTimer = null;
@@ -1441,6 +1509,8 @@
         commissionRate: 10,
         customerStatus: "الكل",
         workerStatus: "الكل",
+        workerOnlyMatching: false,
+        soundEnabled: true,
         activeWorkerId: null,
         workerWalletBalance: 0,
         walletLedger: [],
@@ -1509,6 +1579,8 @@
         portal,
         activeTab,
         commissionRate,
+        workerOnlyMatching: Boolean(rawObj.workerOnlyMatching),
+        soundEnabled: rawObj.soundEnabled !== false,
         workerWalletBalance,
         walletLedger,
         profile,
@@ -1536,6 +1608,27 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
+    }
+
+    function toggleSoundNotifications() {
+      SoundNotifier.unlock();
+      state.soundEnabled = state.soundEnabled === false ? true : false;
+      saveState();
+      updateSoundToggleUI();
+      if (state.soundEnabled) {
+        SoundNotifier.playChime("default");
+        showToast("تم تفعيل التنبيهات الصوتية 🔔");
+      } else {
+        showToast("تم كتم التنبيهات الصوتية 🔕");
+      }
+    }
+
+    function updateSoundToggleUI() {
+      const btn = document.getElementById("soundToggleBtn");
+      if (!btn) return;
+      const enabled = state.soundEnabled !== false;
+      btn.textContent = enabled ? "🔔" : "🔕";
+      btn.title = enabled ? "التنبيهات الصوتية مفعّلة (انقر للكتم)" : "التنبيهات الصوتية مكتومة (انقر للتفعيل)";
     }
 
     function enqueueOperation(opType, payload) {
@@ -2194,6 +2287,52 @@
       saveState();
     }
 
+    function detectAndNotifyChanges(prevOrders, nextOrders) {
+      if (!hasInitialSyncCompleted) return;
+      const prevMap = new Map(prevOrders.map(o => [o.id, o]));
+      const activeWorker = getActiveWorker();
+      const myCustomerOrderIds = new Set(
+        (currentUser && isValidUUID(currentUser.id)
+          ? nextOrders.filter(o => o.customerId === currentUser.id || !o.customerId)
+          : nextOrders
+        ).map(o => o.id)
+      );
+
+      for (const nextO of nextOrders) {
+        const prevO = prevMap.get(nextO.id);
+
+        // 1. وصول عرض سعر جديد لطلب الزبون
+        if (prevO && nextO.status === "بانتظار عامل" && myCustomerOrderIds.has(nextO.id)) {
+          const prevWorkerIds = new Set((prevO.offers || []).map(of => of.workerId));
+          const brandNewOffers = (nextO.offers || []).filter(of => !prevWorkerIds.has(of.workerId));
+          if (brandNewOffers.length > 0) {
+            const latestOffer = brandNewOffers[brandNewOffers.length - 1];
+            SoundNotifier.playChime("default");
+            showToast(`🔔 عرض جديد من ${latestOffer.workerName} (${formatIQD(latestOffer.price)}) لطلب ${nextO.specialty}`);
+            return;
+          }
+        }
+
+        // 2. قبول الزبون لعرض العامل
+        if (prevO && prevO.status === "بانتظار عامل" && nextO.status === "قيد التنفيذ" && isOrderAssignedToActiveWorker(nextO)) {
+          SoundNotifier.playChime("accepted");
+          showToast(`🎉 وافق الزبون على عرضك لطلب (${nextO.specialty}) في ${nextO.area}!`);
+          return;
+        }
+
+        // 3. نزول طلب جديد في محافظة واختصاص العامل
+        if (!prevO && nextO.status === "بانتظار عامل" && activeWorker && state.portal === "worker") {
+          const matchesGov = nextO.gov === activeWorker.gov;
+          const matchesSpec = (activeWorker.specialties || []).includes(nextO.specialty);
+          if (matchesGov && matchesSpec) {
+            SoundNotifier.playChime("default");
+            showToast(`🔔 طلب جديد في ${nextO.gov}: ${nextO.specialty} (${nextO.area})`);
+            return;
+          }
+        }
+      }
+    }
+
     async function syncAllData() {
       if (!navigator.onLine) return;
       if (isSyncing) {
@@ -2224,8 +2363,12 @@
           }
         }
 
+        const previousOrdersSnapshot = [...state.orders];
+
         if (Array.isArray(ordersData)) {
           state.orders = mergeOrders(ordersData.map(parseOrderRowToState));
+          detectAndNotifyChanges(previousOrdersSnapshot, state.orders);
+          hasInitialSyncCompleted = true;
         }
 
         if (Array.isArray(workersData)) {
@@ -3393,13 +3536,11 @@
         ? `${escapeHTML(order.gov)} — ${escapeHTML(order.area)}`
         : `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 🔒 الموقع الدقيق يظهر للعامل المختار`;
 
-      // عرض السعر أو عدد العروض
       const offersCount = Array.isArray(order.offers) ? order.offers.length : 0;
       const priceHeaderHtml = Number(order.price) > 0
         ? `<div class="font-extrabold text-sm text-teal-800">${formatIQD(order.price)}</div>`
         : `<div class="font-extrabold text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">${offersCount > 0 ? `${offersCount} عروض أسعار` : "بانتظار العروض"}</div>`;
 
-      // صندوق عرض العامل الحالي على هذا الطلب (في واجهة العامل)
       const workerOwnOfferBanner = (mode === "worker" && order.status === "بانتظار عامل" && myExistingOffer)
         ? `
           <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between text-xs text-emerald-900">
@@ -3409,7 +3550,6 @@
         `
         : "";
 
-      // قائمة عروض العمال للزبون لاختيار العامل الأنسب
       let customerOffersListHtml = "";
       if (mode === "customer" && order.status === "بانتظار عامل") {
         if (offersCount === 0) {
@@ -3556,6 +3696,18 @@
       items.forEach(order => listEl.appendChild(buildOrderCard(order, "customer")));
     }
 
+    function isOrderMatchingWorkerScope(order, worker) {
+      if (isOrderAssignedToActiveWorker(order)) return true;
+      if (!worker) return false;
+      return order.gov === worker.gov && (worker.specialties || []).includes(order.specialty);
+    }
+
+    function setWorkerScopeFilter(onlyMatching) {
+      state.workerOnlyMatching = Boolean(onlyMatching);
+      saveState();
+      renderWorkerOrders();
+    }
+
     function renderWorkerOrders() {
       const activeWorker = getActiveWorker();
       const banner = document.getElementById("activeWorkerBanner");
@@ -3563,6 +3715,33 @@
         banner.textContent = activeWorker
           ? `الملف النشط: ${activeWorker.name} (${activeWorker.gov}) — ${(activeWorker.specialties || []).join("، ")}`
           : "أنشئ ملفاً مهنياً من تبويب «ملفي المهني» لتقديم عروض الأسعار.";
+      }
+
+      const allVisibleForWorker = state.orders.filter(o => {
+        if (o.status === "ملغي") return false;
+        if (o.status === "بانتظار عامل") return true;
+        return isOrderAssignedToActiveWorker(o);
+      });
+
+      const matchingOnlyOrders = allVisibleForWorker.filter(o => isOrderMatchingWorkerScope(o, activeWorker));
+
+      const scopeBar = document.getElementById("workerScopeBar");
+      if (scopeBar) {
+        const isMatchMode = Boolean(state.workerOnlyMatching);
+        scopeBar.innerHTML = `
+          <button type="button" onclick="setWorkerScopeFilter(false)"
+            class="py-2 px-3 rounded-xl text-xs font-extrabold transition ${
+              !isMatchMode ? "bg-teal-800 text-white shadow-sm" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+            }">
+            🌍 كل الطلبات (${allVisibleForWorker.length})
+          </button>
+          <button type="button" onclick="setWorkerScopeFilter(true)"
+            class="py-2 px-3 rounded-xl text-xs font-extrabold transition ${
+              isMatchMode ? "bg-teal-800 text-white shadow-sm" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+            }">
+            🎯 محافظتي واختصاصي (${matchingOnlyOrders.length})
+          </button>
+        `;
       }
 
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "مدفوع", "نزاع مفتوح"];
@@ -3589,13 +3768,21 @@
       const listEl = document.getElementById("workerOrdersList");
       if (!listEl) return;
 
-      const visibleForWorker = state.orders.filter(o => {
-        if (o.status === "ملغي") return false;
-        if (o.status === "بانتظار عامل") return true;
-        return isOrderAssignedToActiveWorker(o);
-      });
+      if (state.workerOnlyMatching && !activeWorker) {
+        listEl.innerHTML = `
+          <div class="bg-white p-7 rounded-2xl border border-slate-100 text-center space-y-2.5">
+            <p class="text-sm font-bold text-slate-700">أنشئ ملفك المهني أولاً لعرض طلبات محافظتك واختصاصك.</p>
+            <button type="button" onclick="switchTab('worker-profile')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">
+              الذهاب إلى ملفي المهني ←
+            </button>
+          </div>
+        `;
+        return;
+      }
 
-      const items = visibleForWorker
+      const baseScopedOrders = state.workerOnlyMatching ? matchingOnlyOrders : allVisibleForWorker;
+
+      const items = baseScopedOrders
         .filter(o => state.workerStatus === "الكل" || o.status === state.workerStatus)
         .sort((a, b) => {
           if (!currentWorkerCoords) return 0;
@@ -3605,12 +3792,64 @@
         });
 
       if (items.length === 0) {
-        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات متاحة حالياً.</div>`;
+        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">${
+          state.workerOnlyMatching
+            ? "لا توجد طلبات مطابقة لمحافظتك واختصاصك حالياً. جرّب «كل الطلبات»."
+            : "لا توجد طلبات متاحة حالياً."
+        }</div>`;
         return;
       }
 
       listEl.innerHTML = "";
       items.forEach(order => listEl.appendChild(buildOrderCard(order, "worker")));
+    }
+
+    function updateNotificationBadges() {
+      // 1. عدّاد تنبيه الزبون: مجموع العروض الجديدة على طلباته المفتوحة + طلباته قيد التنفيذ
+      const custOrders = getCustomerVisibleOrders();
+      const incomingOffersCount = custOrders
+        .filter(o => o.status === "بانتظار عامل")
+        .reduce((sum, o) => sum + (Array.isArray(o.offers) ? o.offers.length : 0), 0);
+      const activeCustOrdersCount = custOrders.filter(o => o.status === "قيد التنفيذ").length;
+      const custTotalBadge = incomingOffersCount + activeCustOrdersCount;
+
+      const custBadgeEl = document.getElementById("badge-customer-orders");
+      if (custBadgeEl) {
+        if (custTotalBadge > 0) {
+          custBadgeEl.textContent = custTotalBadge > 99 ? "99+" : String(custTotalBadge);
+          custBadgeEl.classList.remove("hidden");
+        } else {
+          custBadgeEl.classList.add("hidden");
+        }
+      }
+
+      // 2. عدّاد تنبيه العامل: الطلبات المفتوحة المطابقة (التي لم يقدّم عليها عرضاً بعد) + أعماله قيد التنفيذ
+      const activeWorker = getActiveWorker();
+      let workerBadgeCount = 0;
+      if (activeWorker) {
+        const matchingNewOpen = state.orders.filter(o =>
+          o.status === "بانتظار عامل" &&
+          o.gov === activeWorker.gov &&
+          (activeWorker.specialties || []).includes(o.specialty) &&
+          !(o.offers || []).some(of => of.workerId === activeWorker.id)
+        ).length;
+        const myInProgress = state.orders.filter(o =>
+          o.status === "قيد التنفيذ" && isOrderAssignedToActiveWorker(o)
+        ).length;
+        workerBadgeCount = matchingNewOpen + myInProgress;
+      } else {
+        workerBadgeCount = state.orders.filter(o => o.status === "بانتظار عامل").length;
+      }
+
+      const workerBadgeEl = document.getElementById("badge-worker-jobs");
+      if (workerBadgeEl) {
+        if (workerBadgeCount > 0) {
+          workerBadgeEl.textContent = workerBadgeCount > 99 ? "99+" : String(workerBadgeCount);
+          workerBadgeEl.classList.remove("hidden");
+        } else {
+          workerBadgeEl.classList.add("hidden");
+        }
+      }
     }
 
     async function persistOrderChange(order) {
@@ -3754,8 +3993,7 @@
     function selectActiveWorker(id) {
       state.activeWorkerId = id;
       saveState();
-      renderWorkers();
-      renderWorkerOrders();
+      renderAll();
       showToast("تم تفعيل الملف المهني");
     }
 
@@ -4068,6 +4306,7 @@
     }
 
     function renderAll() {
+      updateSoundToggleUI();
       updateAccountUI();
       renderSavedAddresses();
       renderCategories();
@@ -4076,6 +4315,7 @@
       renderWorkers();
       renderEarnings();
       renderAdmin();
+      updateNotificationBadges();
     }
 
     window.addEventListener("online", () => {
