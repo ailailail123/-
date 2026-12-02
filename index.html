@@ -130,7 +130,6 @@
             </div>
           </div>
 
-          <!-- رسم توضيحي يمثل واجهة عمل التطبيق -->
           <div class="md:col-span-5 flex justify-center">
             <svg viewBox="0 0 320 220" class="w-full max-w-[290px] drop-shadow-lg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="عرض توضيحي لتطبيق عمّال العراق">
               <defs>
@@ -139,14 +138,11 @@
                   <stop offset="100%" stop-color="#f0fdfa" stop-opacity="0.95"/>
                 </linearGradient>
               </defs>
-              <!-- إطار هاتف التطبيق -->
               <rect x="35" y="10" width="250" height="200" rx="24" fill="#042f2e" stroke="#5eead4" stroke-width="2" stroke-opacity="0.4"/>
               <rect x="45" y="20" width="230" height="180" rx="18" fill="url(#cardGrad)"/>
-              <!-- شريط علوي مصغر -->
               <rect x="45" y="20" width="230" height="32" rx="14" fill="#115e59"/>
               <circle cx="255" cy="36" r="8" fill="#fbbf24"/>
               <rect x="155" y="32" width="85" height="8" rx="4" fill="#ffffff" fill-opacity="0.9"/>
-              <!-- بطاقة طلب نشط -->
               <rect x="58" y="62" width="204" height="54" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
               <circle cx="240" cy="89" r="14" fill="#ccfbf1"/>
               <text x="240" y="94" text-anchor="middle" font-size="14">⚡</text>
@@ -154,7 +150,6 @@
               <rect x="155" y="88" width="62" height="6" rx="3" fill="#64748b"/>
               <rect x="68" y="76" width="52" height="22" rx="8" fill="#fef3c7"/>
               <text x="94" y="90" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">3 عروض</text>
-              <!-- بطاقة عرض عامل -->
               <rect x="58" y="124" width="204" height="64" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
               <circle cx="240" cy="150" r="14" fill="#0f766e"/>
               <text x="240" y="155" text-anchor="middle" font-size="13" fill="#fff">👷</text>
@@ -167,7 +162,6 @@
         </div>
       </div>
 
-      <!-- بطاقتا الدخول -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button type="button" onclick="enterPortal('customer')"
           class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5">
@@ -204,7 +198,6 @@
         </button>
       </div>
 
-      <!-- شريط سفلي مبسط للإدارة -->
       <div class="flex items-center justify-between px-2 pt-1 text-xs text-slate-500">
         <span>جميع الحقوق محفوظة © عمّال العراق</span>
         <button type="button" onclick="openAdminPinModal()"
@@ -216,7 +209,6 @@
 
     <!-- ================= واجهة الزبون: الرئيسية ================= -->
     <section id="view-customer-home" class="hidden space-y-5 animate-fade">
-      <!-- بطاقة الترحيب والطلب السريع -->
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-5 shadow-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
@@ -231,7 +223,6 @@
           </button>
         </div>
 
-        <!-- خطوات العمل الثلاث -->
         <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/15 text-center text-[11px]">
           <div class="bg-white/10 rounded-xl p-2">
             <div class="font-extrabold text-amber-300">1. انشر طلبك</div>
@@ -248,7 +239,6 @@
         </div>
       </div>
 
-      <!-- العناوين المحفوظة -->
       <div id="savedAddressesBar" class="hidden bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-slate-800">📌 عناويني المحفوظة</span>
@@ -257,7 +247,6 @@
         <div id="savedAddressesList" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- البحث واختيار المحافظة -->
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="searchSpecialty" oninput="renderCategories()" type="text"
@@ -271,7 +260,6 @@
         </div>
       </div>
 
-      <!-- شبكة التخصصات -->
       <div>
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات المتاحة</h3>
@@ -298,7 +286,7 @@
       <div id="customerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- ================= حسابي (مشترك للزبون والعامل بدون أي مصطلحات تقنية) ================= -->
+    <!-- ================= حسابي ================= -->
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="border-b border-slate-100 pb-3">
@@ -541,6 +529,74 @@
 
   </main>
 
+  <!-- نافذة تعديل الطلب من قبل الزبون -->
+  <div id="editOrderModal" role="dialog" aria-modal="true" aria-labelledby="editOrderModalTitle"
+    onclick="if(event.target === this) closeEditOrderModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 id="editOrderModalTitle" class="font-extrabold text-sm sm:text-base">تعديل بيانات الطلب</h3>
+          <p id="editOrderModalSub" class="text-[11px] text-teal-200"></p>
+        </div>
+        <button type="button" onclick="closeEditOrderModal()" aria-label="إغلاق"
+          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="submitEditOrder(event)" class="p-5 space-y-3.5 overflow-y-auto text-xs sm:text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editOSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label>
+            <select id="editOSpecialty" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+          </div>
+          <div>
+            <label for="editOGov" class="block text-xs font-bold mb-1">المحافظة</label>
+            <select id="editOGov" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editOArea" class="block text-xs font-bold mb-1">المنطقة أو أقرب نقطة دالة</label>
+            <input id="editOArea" required minlength="2" maxlength="80" type="text"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label for="editOTime" class="block text-xs font-bold mb-1">الموعد المناسب</label>
+            <input id="editOTime" required type="datetime-local"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+        </div>
+
+        <div>
+          <label for="editOPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع المفضلة</label>
+          <select id="editOPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+            <option value="نقداً عند الإنجاز">نقداً عند الإنجاز</option>
+            <option value="ZainCash v2 (ضمان مالي)">ZainCash (محفظة زين كاش)</option>
+            <option value="مصرف العراق الأول FIB (ضمان مالي)">مصرف العراق الأول FIB</option>
+            <option value="مجمّع Wayl (بطاقات ومحافظ)">Wayl (ماستركارد / كي كارد)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="editODetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label>
+          <textarea id="editODetails" rows="3" required minlength="4" maxlength="400"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeEditOrderModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
+            إلغاء
+          </button>
+          <button type="submit" id="editOSubmitBtn"
+            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs">
+            حفظ التعديلات ✔
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- نافذة تقديم عرض سعر من قبل العامل -->
   <div id="offerModal" role="dialog" aria-modal="true" aria-labelledby="offerModalTitle"
     onclick="if(event.target === this) closeOfferModal()"
@@ -745,7 +801,7 @@
     </div>
   </div>
 
-  <!-- نافذة إنشاء طلب جديد (العمال هم من يحددون السعر) -->
+  <!-- نافذة إنشاء طلب جديد -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
@@ -1469,6 +1525,7 @@
     let liveWorkerCoords = null;
     let currentWorkerCoords = null;
 
+    let pendingEditOrderId = null;
     let pendingOfferOrderId = null;
     let pendingPinContext = null;
     let pendingDisputeOrderId = null;
@@ -2239,6 +2296,11 @@
           } else if (op.type === "update_order") {
             const o = op.payload;
             const patch = {
+              specialty: o.specialty,
+              gov: o.gov,
+              area: o.area,
+              scheduled_time: o.time,
+              payment_method: o.paymentMethod,
               status: o.status,
               price: Number(o.price || 0),
               worker_id: o.workerId,
@@ -2301,7 +2363,6 @@
       for (const nextO of nextOrders) {
         const prevO = prevMap.get(nextO.id);
 
-        // 1. وصول عرض سعر جديد لطلب الزبون
         if (prevO && nextO.status === "بانتظار عامل" && myCustomerOrderIds.has(nextO.id)) {
           const prevWorkerIds = new Set((prevO.offers || []).map(of => of.workerId));
           const brandNewOffers = (nextO.offers || []).filter(of => !prevWorkerIds.has(of.workerId));
@@ -2313,14 +2374,12 @@
           }
         }
 
-        // 2. قبول الزبون لعرض العامل
         if (prevO && prevO.status === "بانتظار عامل" && nextO.status === "قيد التنفيذ" && isOrderAssignedToActiveWorker(nextO)) {
           SoundNotifier.playChime("accepted");
           showToast(`🎉 وافق الزبون على عرضك لطلب (${nextO.specialty}) في ${nextO.area}!`);
           return;
         }
 
-        // 3. نزول طلب جديد في محافظة واختصاص العامل
         if (!prevO && nextO.status === "بانتظار عامل" && activeWorker && state.portal === "worker") {
           const matchesGov = nextO.gov === activeWorker.gov;
           const matchesSpec = (activeWorker.specialties || []).includes(nextO.specialty);
@@ -2427,7 +2486,103 @@
       }
     }
 
-    /* ================= نظام العروض المتعددة وتحديد السعر من قبل العامل ================= */
+    /* ================= تعديل الطلب للزبون ================= */
+
+    function openEditOrderModal(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order || order.status !== "بانتظار عامل") {
+        return showToast("يمكن تعديل الطلبات التي لا تزال بانتظار عامل فقط");
+      }
+
+      pendingEditOrderId = order.id;
+      document.getElementById("editOrderModalSub").textContent = `الطلب #${order.id}`;
+
+      const specEl = document.getElementById("editOSpecialty");
+      const govEl = document.getElementById("editOGov");
+      const areaEl = document.getElementById("editOArea");
+      const timeEl = document.getElementById("editOTime");
+      const payEl = document.getElementById("editOPaymentMethod");
+      const detEl = document.getElementById("editODetails");
+
+      if (specEl) specEl.value = order.specialty;
+      if (govEl) govEl.value = order.gov;
+      if (areaEl) areaEl.value = order.area || "";
+      if (timeEl) timeEl.value = order.time || "";
+      if (payEl) payEl.value = order.paymentMethod || "نقداً عند الإنجاز";
+      if (detEl) detEl.value = order.details || "";
+
+      document.getElementById("editOrderModal").classList.remove("hidden");
+    }
+
+    function closeEditOrderModal() {
+      pendingEditOrderId = null;
+      document.getElementById("editOrderModal").classList.add("hidden");
+    }
+
+    async function submitEditOrder(e) {
+      e.preventDefault();
+      if (!pendingEditOrderId || isSubmitting) return;
+
+      const order = state.orders.find(o => o.id === pendingEditOrderId);
+      if (!order || order.status !== "بانتظار عامل") {
+        closeEditOrderModal();
+        return showToast("لم يعد بالإمكان تعديل هذا الطلب");
+      }
+
+      const specialty = document.getElementById("editOSpecialty").value;
+      const gov = document.getElementById("editOGov").value;
+      const area = document.getElementById("editOArea").value.trim();
+      const time = document.getElementById("editOTime").value;
+      const paymentMethod = document.getElementById("editOPaymentMethod").value;
+      const details = document.getElementById("editODetails").value.trim();
+
+      if (!area || area.length < 2) return showToast("أدخل المنطقة أو أقرب نقطة دالة");
+      if (!details || details.length < 4) return showToast("اكتب وصف العمل المطلوب");
+
+      isSubmitting = true;
+      const btn = document.getElementById("editOSubmitBtn");
+      if (btn) btn.disabled = true;
+
+      try {
+        // جلب أحدث نسخة من الطلب أولاً للحفاظ على أي عروض وصلت للتو
+        if (navigator.onLine) {
+          try {
+            const latestRows = await BackendSync.select("orders", `id=eq.${encodeURIComponent(order.id)}&select=*`);
+            if (Array.isArray(latestRows) && latestRows[0]) {
+              const latestOrder = parseOrderRowToState(latestRows[0]);
+              if (latestOrder.status !== "بانتظار عامل") {
+                closeEditOrderModal();
+                triggerImmediateSync();
+                return showToast("تم اختيار عامل لهذا الطلب مسبقاً");
+              }
+              order.offers = Array.isArray(latestOrder.offers) ? latestOrder.offers : [];
+            }
+          } catch (_) {}
+        }
+
+        if (order.gov !== gov && !order.hasExactPin) {
+          const newCoords = GOV_COORDS[gov] || [33.3152, 44.3661];
+          order.lat = newCoords[0];
+          order.lng = newCoords[1];
+        }
+
+        order.specialty = specialty;
+        order.gov = gov;
+        order.area = area;
+        order.time = time;
+        order.paymentMethod = paymentMethod;
+        order.details = details;
+
+        closeEditOrderModal();
+        showToast("تم حفظ تعديلات الطلب بنجاح ✔");
+        await persistOrderChange(order);
+      } finally {
+        isSubmitting = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    /* ================= نظام العروض المتعددة وسحب العرض ================= */
 
     function getActiveWorker() {
       const activeWorkers = state.workers.filter(w => w.active !== false);
@@ -2503,7 +2658,6 @@
         createdAt: new Date().toISOString()
       };
 
-      // جلب أحدث نسخة من الطلب أولاً لتجنب مسح عروض العمال الآخرين
       if (navigator.onLine) {
         try {
           const latestRows = await BackendSync.select("orders", `id=eq.${encodeURIComponent(order.id)}&select=*`);
@@ -2524,6 +2678,40 @@
 
       closeOfferModal();
       showToast(`تم إرسال عرضك (${formatIQD(proposedPrice)}) للزبون ✔`);
+      await persistOrderChange(order);
+    }
+
+    async function withdrawWorkerOffer(orderId) {
+      const worker = getActiveWorker();
+      if (!worker) return;
+
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order || order.status !== "بانتظار عامل") {
+        return showToast("تعذر سحب العرض — الطلب لم يعد في مرحلة العروض");
+      }
+
+      if (navigator.onLine) {
+        try {
+          const latestRows = await BackendSync.select("orders", `id=eq.${encodeURIComponent(order.id)}&select=*`);
+          if (Array.isArray(latestRows) && latestRows[0]) {
+            const latestOrder = parseOrderRowToState(latestRows[0]);
+            if (latestOrder.status !== "بانتظار عامل") {
+              triggerImmediateSync();
+              return showToast("تعذر سحب العرض — تم اختيار عامل للطلب مسبقاً");
+            }
+            order.offers = Array.isArray(latestOrder.offers) ? latestOrder.offers : [];
+          }
+        } catch (_) {}
+      }
+
+      const beforeLen = (order.offers || []).length;
+      order.offers = (order.offers || []).filter(of => of.workerId !== worker.id);
+
+      if (order.offers.length === beforeLen) {
+        return showToast("لا يوجد عرض مسجل لك على هذا الطلب");
+      }
+
+      showToast("تم سحب عرضك من الطلب ✔");
       await persistOrderChange(order);
     }
 
@@ -3224,22 +3412,26 @@
     function initSelectors() {
       const filterGov = document.getElementById("filterGov");
       const oGov = document.getElementById("oGov");
+      const editOGov = document.getElementById("editOGov");
       const wGov = document.getElementById("wGov");
       const profGov = document.getElementById("profGov");
 
-      [filterGov, oGov, wGov, profGov].forEach((sel, idx) => {
+      [filterGov, oGov, editOGov, wGov, profGov].forEach((sel, idx) => {
         if (!sel) return;
         sel.length = idx === 0 ? 1 : 0;
         GOVERNORATES.forEach(gov => sel.add(new Option(gov, gov)));
       });
 
       const oSpec = document.getElementById("oSpecialty");
+      const editOSpec = document.getElementById("editOSpecialty");
       const wBox = document.getElementById("wSpecialtiesCheckboxes");
       if (oSpec) oSpec.length = 0;
+      if (editOSpec) editOSpec.length = 0;
       if (wBox) wBox.innerHTML = "";
 
       SPECIALTIES.forEach(sp => {
         if (oSpec) oSpec.add(new Option(sp.name, sp.name));
+        if (editOSpec) editOSpec.add(new Option(sp.name, sp.name));
         if (wBox) {
           const label = document.createElement("label");
           label.className = "flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-teal-50/60 cursor-pointer text-xs";
@@ -3482,9 +3674,16 @@
         if (order.status === "بانتظار عامل") {
           actions.push(
             `<button type="button" onclick="openOfferModal('${escapeHTML(order.id)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold">
-              ${myExistingOffer ? "✏️ تعديل عرض السعر" : "💰 قدّم عرض سعر"}
+              ${myExistingOffer ? "✏️ تعديل العرض" : "💰 قدّم عرض سعر"}
             </button>`
           );
+          if (myExistingOffer) {
+            actions.push(
+              `<button type="button" onclick="withdrawWorkerOffer('${escapeHTML(order.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+                🗑️ سحب العرض
+              </button>`
+            );
+          }
         } else if (isMyAssignedJob) {
           if (order.status !== "نزاع مفتوح" && order.status !== "مدفوع") {
             actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'worker')" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold">🗺️ موقع الزبون</button>`);
@@ -3508,6 +3707,7 @@
           actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">⚠️ إبلاغ</button>`);
         }
         if (order.status === "بانتظار عامل") {
+          actions.push(`<button type="button" onclick="openEditOrderModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold">✏️ تعديل الطلب</button>`);
           actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">إلغاء الطلب</button>`);
         }
         if (order.status === "مدفوع" && !order.rating && order.workerId) {
@@ -3543,7 +3743,7 @@
 
       const workerOwnOfferBanner = (mode === "worker" && order.status === "بانتظار عامل" && myExistingOffer)
         ? `
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between text-xs text-emerald-900">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
             <span>✔ عرضك المقدم: <b>${formatIQD(myExistingOffer.price)}</b> ${myExistingOffer.note ? `(${escapeHTML(myExistingOffer.note)})` : ""}</span>
             <span class="text-[11px] text-emerald-700">بانتظار اختيار الزبون</span>
           </div>
@@ -3805,7 +4005,6 @@
     }
 
     function updateNotificationBadges() {
-      // 1. عدّاد تنبيه الزبون: مجموع العروض الجديدة على طلباته المفتوحة + طلباته قيد التنفيذ
       const custOrders = getCustomerVisibleOrders();
       const incomingOffersCount = custOrders
         .filter(o => o.status === "بانتظار عامل")
@@ -3823,7 +4022,6 @@
         }
       }
 
-      // 2. عدّاد تنبيه العامل: الطلبات المفتوحة المطابقة (التي لم يقدّم عليها عرضاً بعد) + أعماله قيد التنفيذ
       const activeWorker = getActiveWorker();
       let workerBadgeCount = 0;
       if (activeWorker) {
@@ -4331,6 +4529,7 @@
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
         closeOrderModal();
+        closeEditOrderModal();
         closeOfferModal();
         closeAdminPinModal();
         closeLiveTrackingModal();
