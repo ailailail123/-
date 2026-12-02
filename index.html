@@ -88,11 +88,12 @@
         </div>
       </button>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
         <button type="button" id="soundToggleBtn" onclick="toggleSoundNotifications()" title="تفعيل أو كتم التنبيهات الصوتية"
           class="text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition">
           🔔
         </button>
+        <span id="cloudSyncBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-bold">📴 محلي</span>
         <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-3 py-1 rounded-full font-bold"></span>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
           class="hidden text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg transition">
@@ -507,6 +508,34 @@
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
           <h3 class="font-extrabold text-sm text-slate-900">توثيق وإدارة العمال</h3>
           <div id="adminWorkersList" class="space-y-2"></div>
+        </div>
+
+        <!-- إعدادات الربط السحابي المباشر (Supabase) -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm text-teal-900">☁️ الربط السحابي المباشر (Supabase)</h3>
+            <span id="adminCloudStatusText" class="text-[11px] font-bold text-slate-500">غير متصل</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="sbUrlInput" type="url" dir="ltr" placeholder="https://xxxx.supabase.co"
+              class="px-3 py-2 text-xs rounded-xl border border-slate-200" />
+            <input id="sbKeyInput" type="text" dir="ltr" placeholder="anon public key"
+              class="px-3 py-2 text-xs rounded-xl border border-slate-200" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveSupabaseSettingsFromAdmin()"
+              class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold">
+              حفظ وربط السحابة ✔
+            </button>
+            <button type="button" onclick="pushAllLocalToCloud()"
+              class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold">
+              رفع البيانات المحلية للسحابة ⬆️
+            </button>
+            <button type="button" onclick="disconnectSupabaseCloud()"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 text-xs font-bold">
+              فصل الربط
+            </button>
+          </div>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
