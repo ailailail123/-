@@ -1,4 +1,4 @@
-/* عمّال العراق 🇮🇶 — app.js (نسخة محدثة بخرائط ذكية وتحديد موقع تلقائي ووضع بدون إنترنت)
+/* عمّال العراق 🇮🇶 — app.js (خريطة تفاعلية كاملة داخل التطبيق بدون أي تحويل خارجي)
    الإدارة تتم من لوحة Supabase فقط — لا توجد لوحة إدارة داخل التطبيق. */
 (function () {
   'use strict';
@@ -50,6 +50,8 @@
   const QUICK_REPLIES_WORKER = ['أصل خلال 30 دقيقة', 'السعر أجور عمل فقط', 'ممكن صورة للعطل؟', 'تم، بالخدمة'];
 
   let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null, tileErrorCount = 0;
+  let inAppMap = null, inAppTiles = null, inAppTargetMarker = null, inAppMyMarker = null, inAppRouteLine = null, inAppWatchId = null;
+
   const S = {
     user: null, profile: null, me: null, myWorkerPhone: '',
     orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [],
@@ -58,7 +60,9 @@
   const ui = {
     role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all',
     chat: null, chatWorkerId: null, edit: null, offer: null,
-    rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null, sat: false, offlineMap: false
+    rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null,
+    sat: false, offlineMap: false, pickerExpanded: false,
+    inAppTarget: null, inAppMyPos: null
   };
 
   const $ = id => document.getElementById(id);
@@ -76,6 +80,15 @@
   const uid = () => S.user && S.user.id;
   const myOrders = () => S.orders.filter(o => o.customer_id === uid());
   const offersOf = id => S.offers.filter(o => o.order_id === id);
+
+  function calcDistanceMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const rad = d => (d * Math.PI) / 180;
+    const dLat = rad(lat2 - lat1);
+    const dLng = rad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
 
   let toastT;
   function toast(msg) {
@@ -255,13 +268,22 @@
     }).join('');
   }
 
-  /* ------------------------------ الخريطة الذكية (بلي + تحديد تلقائي + بدون نت) ------------------------------ */
+  /* ------------------------------ الخريطة الذكية (تبقى مفتوحة داخل التطبيق دائماً) ------------------------------ */
   function balyPinIcon() {
     return L.divIcon({
       className: '',
       html: '<div class="baly-pin-wrap"><div class="baly-pin-pulse"></div><div class="baly-pin-core"></div></div>',
       iconSize: [38, 38],
       iconAnchor: [19, 19]
+    });
+  }
+
+  function workerLiveIcon() {
+    return L.divIcon({
+      className: '',
+      html: '<div class="worker-live-wrap"><div class="worker-live-pulse"></div><div class="worker-live-core"></div></div>',
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
     });
   }
 
@@ -282,7 +304,6 @@
         ctx.fillStyle = '#f1f5f9';
         ctx.fillRect(0, 0, size.x, size.y);
 
-        // شبكة طرق وتخطيط حضري محلي
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 1;
         for (let i = 0; i <= size.x; i += 64) {
@@ -294,7 +315,6 @@
         ctx.beginPath(); ctx.moveTo(0, 128); ctx.lineTo(size.x, 128); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(128, 0); ctx.lineTo(128, size.y); ctx.stroke();
 
-        // رسم المحافظات والأقضية العراقية ضمن نطاق البلاطة
         OFFLINE_PLACES.forEach(p => {
           if (p.lng < west - 0.8 || p.lng > east + 0.8 || p.lat < south - 0.8 || p.lat > north + 0.8) return;
           if (!p.major && coords.z < 10) return;
@@ -327,32 +347,36 @@
     return new OfflineLayer({ maxZoom: 19 });
   }
 
-  function updateMapBadge() {
-    const badge = $('mapLayerBadge');
-    const toggleBtn = $('mapLayerToggleBtn');
-    if (!badge) return;
-    if (ui.offlineMap) {
-      badge.textContent = '📴 خريطة بدون نت (GPS يعمل)';
-      badge.className = 'text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full';
-      if (toggleBtn) toggleBtn.textContent = '🌐 محاولة الاتصال';
-    } else if (ui.sat) {
-      badge.textContent = '🛰️ تصوير فضائي مباشر';
-      badge.className = 'text-[10px] font-extrabold bg-slate-800 text-white px-2.5 py-1 rounded-full';
-      if (toggleBtn) toggleBtn.textContent = '🗺️ خريطة الشوارع';
-    } else {
-      badge.textContent = '🗺️ خريطة شوارع عالية الدقة';
-      badge.className = 'text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full';
-      if (toggleBtn) toggleBtn.textContent = '🛰️ ستلايت / شوارع';
-    }
+  function updateMapBadges() {
+    const pairs = [
+      [$('mapLayerBadge'), $('mapLayerToggleBtn')],
+      [$('inAppMapBadge'), $('inAppMapToggleLayerBtn')]
+    ];
+    pairs.forEach(([badge, btn]) => {
+      if (!badge) return;
+      if (ui.offlineMap) {
+        badge.textContent = '📴 خريطة بدون نت (GPS يعمل)';
+        badge.className = 'text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full';
+        if (btn) btn.textContent = '🌐 محاولة الاتصال';
+      } else if (ui.sat) {
+        badge.textContent = '🛰️ تصوير فضائي مباشر';
+        badge.className = 'text-[10px] font-extrabold bg-slate-800 text-white px-2.5 py-1 rounded-full';
+        if (btn) btn.textContent = '🗺️ خريطة الشوارع';
+      } else {
+        badge.textContent = '🗺️ خريطة شوارع عالية الدقة';
+        badge.className = 'text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full';
+        if (btn) btn.textContent = '🛰️ ستلايت / شوارع';
+      }
+    });
   }
 
   function buildTileLayer() {
     if (ui.offlineMap || !navigator.onLine) {
       ui.offlineMap = true;
-      updateMapBadge();
+      updateMapBadges();
       return createOfflineIraqLayer();
     }
-    updateMapBadge();
+    updateMapBadges();
     const layer = ui.sat
       ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
       : L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19 });
@@ -373,11 +397,15 @@
     if (pickerMap && window.L) {
       if (pickerTiles) pickerMap.removeLayer(pickerTiles);
       pickerTiles = buildTileLayer().addTo(pickerMap);
-    } else {
-      updateMapBadge();
     }
+    if (inAppMap && window.L) {
+      if (inAppTiles) inAppMap.removeLayer(inAppTiles);
+      inAppTiles = buildTileLayer().addTo(inAppMap);
+    }
+    updateMapBadges();
   }
 
+  /* ---- خريطة تحديد موقع الطلب داخل نافذة الطلب ---- */
   function initPicker(lat, lng) {
     if (!window.L) { $('orderPinStatus').textContent = 'تعذر تحميل الخريطة — سيُستخدم مركز المحافظة.'; return; }
     ui.offlineMap = !navigator.onLine;
@@ -399,6 +427,20 @@
       movePin(lat, lng, true);
     }
     setTimeout(() => pickerMap.invalidateSize(), 200);
+  }
+
+  function toggleExpandPickerMap() {
+    ui.pickerExpanded = !ui.pickerExpanded;
+    const mapEl = $('orderPickerMap');
+    const btn = $('expandPickerMapBtn');
+    if (mapEl) mapEl.classList.toggle('map-expanded', ui.pickerExpanded);
+    if (btn) btn.textContent = ui.pickerExpanded ? '✓ تصغير الخريطة' : '⛶ تكبير الخريطة';
+    if (pickerMap) {
+      setTimeout(() => {
+        pickerMap.invalidateSize();
+        if (ui.pick) pickerMap.panTo([ui.pick.lat, ui.pick.lng]);
+      }, 240);
+    }
   }
 
   function movePin(lat, lng, center, label) {
@@ -452,6 +494,110 @@
     );
   }
 
+  /* ---- نافذة الخريطة التفاعلية الكاملة داخل التطبيق (للعامل والزبون بدون مغادرة التطبيق) ---- */
+  function openInAppMapModal(lat, lng, title, subtitle) {
+    if (!window.L) return toast('تعذر تحميل الخريطة حالياً.');
+    ui.inAppTarget = { lat: Number(lat), lng: Number(lng) };
+    ui.inAppMyPos = null;
+    ui.offlineMap = !navigator.onLine;
+
+    $('inAppMapTitle').textContent = '🗺️ موقع الطلب: ' + (title || 'الزبون');
+    $('inAppMapSub').textContent = subtitle || `${ui.inAppTarget.lat.toFixed(5)}, ${ui.inAppTarget.lng.toFixed(5)}`;
+    $('inAppMapDistance').textContent = '📡 جاري تحديد موقعك وحساب المسافة...';
+    show('inAppMapModal');
+
+    if (!inAppMap) {
+      inAppMap = L.map('inAppMapCanvas', { zoomControl: true, attributionControl: false }).setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 16);
+      inAppTiles = buildTileLayer().addTo(inAppMap);
+      inAppTargetMarker = L.marker([ui.inAppTarget.lat, ui.inAppTarget.lng], { icon: balyPinIcon() }).addTo(inAppMap);
+    } else {
+      if (inAppTiles) inAppMap.removeLayer(inAppTiles);
+      inAppTiles = buildTileLayer().addTo(inAppMap);
+      inAppTargetMarker.setLatLng([ui.inAppTarget.lat, ui.inAppTarget.lng]);
+      if (inAppMyMarker) { inAppMap.removeLayer(inAppMyMarker); inAppMyMarker = null; }
+      if (inAppRouteLine) { inAppMap.removeLayer(inAppRouteLine); inAppRouteLine = null; }
+      inAppMap.setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 16);
+    }
+
+    setTimeout(() => inAppMap.invalidateSize(), 180);
+
+    if (navigator.geolocation) {
+      if (inAppWatchId != null) navigator.geolocation.clearWatch(inAppWatchId);
+      inAppWatchId = navigator.geolocation.watchPosition(
+        pos => {
+          if (!ui.inAppTarget || !inAppMap) return;
+          const myLat = pos.coords.latitude;
+          const myLng = pos.coords.longitude;
+          const firstFix = !ui.inAppMyPos;
+          ui.inAppMyPos = { lat: myLat, lng: myLng };
+
+          if (!inAppMyMarker) {
+            inAppMyMarker = L.marker([myLat, myLng], { icon: workerLiveIcon() }).addTo(inAppMap);
+          } else {
+            inAppMyMarker.setLatLng([myLat, myLng]);
+          }
+
+          const lineCoords = [[myLat, myLng], [ui.inAppTarget.lat, ui.inAppTarget.lng]];
+          if (!inAppRouteLine) {
+            inAppRouteLine = L.polyline(lineCoords, { color: '#0f766e', weight: 4, dashArray: '8, 8' }).addTo(inAppMap);
+          } else {
+            inAppRouteLine.setLatLngs(lineCoords);
+          }
+
+          const meters = calcDistanceMeters(myLat, myLng, ui.inAppTarget.lat, ui.inAppTarget.lng);
+          const distLabel = meters >= 1000 ? `${(meters / 1000).toFixed(2)} كم` : `${Math.round(meters)} متر`;
+          $('inAppMapDistance').textContent = `📏 المسافة المباشرة: ${distLabel}`;
+
+          if (firstFix) {
+            inAppMap.fitBounds(L.latLngBounds(lineCoords), { padding: [55, 55], maxZoom: 16 });
+          }
+        },
+        () => {
+          $('inAppMapDistance').textContent = '📍 موقع الطلب محدّد على الخريطة';
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
+    } else {
+      $('inAppMapDistance').textContent = '📍 موقع الطلب محدّد على الخريطة';
+    }
+  }
+
+  function closeInAppMapModal() {
+    if (inAppWatchId != null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(inAppWatchId);
+      inAppWatchId = null;
+    }
+    ui.inAppTarget = null;
+    hide('inAppMapModal');
+  }
+
+  function focusInAppTarget() {
+    if (inAppMap && ui.inAppTarget) {
+      inAppMap.flyTo([ui.inAppTarget.lat, ui.inAppTarget.lng], 17, { duration: 0.6 });
+    }
+  }
+
+  function focusInAppMyLocation() {
+    if (inAppMap && ui.inAppMyPos) {
+      inAppMap.flyTo([ui.inAppMyPos.lat, ui.inAppMyPos.lng], 17, { duration: 0.6 });
+    } else {
+      toast('جاري التقاط موقعك الحالي عبر GPS...');
+    }
+  }
+
+  function toggleInAppMapLayer() {
+    if (ui.offlineMap) {
+      if (!navigator.onLine) return toast('أنت بدون إنترنت حالياً — الخريطة تعمل بوضع بدون نت.');
+      ui.offlineMap = false;
+    } else {
+      ui.sat = !ui.sat;
+    }
+    if (inAppMap && window.L) {
+      if (inAppTiles) inAppMap.removeLayer(inAppTiles);
+      inAppTiles = buildTileLayer().addTo(inAppMap);
+    }
+  }
+
   function openOrderModal(sp) {
     if (!requireLogin()) return;
     const p = S.profile || {}, g = $('filterGov')?.value || p.gov || 'بغداد';
@@ -459,6 +605,9 @@
     if (sp) $('oSpecialty').value = sp;
     onOrderSpecialtyChange($('oSpecialty').value);
     $('oTime').value = toLocalInput(Date.now() + 3600000); $('oDetails').value = ''; $('oArea').value = '';
+    ui.pickerExpanded = false;
+    if ($('orderPickerMap')) $('orderPickerMap').classList.remove('map-expanded');
+    if ($('expandPickerMapBtn')) $('expandPickerMapBtn').textContent = '⛶ تكبير الخريطة';
     show('orderModal');
     const c = govOf(g);
     ui.pick = { lat: c.lat, lng: c.lng };
@@ -550,7 +699,8 @@
     const list = myOrders().filter(o => ({ all: true, open: o.status === 'open', active: ['assigned', 'in_progress', 'disputed'].includes(o.status), completed: ['completed', 'cancelled'].includes(o.status) }[ui.cFilter]));
     if (!list.length) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center space-y-2"><div class="text-3xl">📋</div><p class="font-extrabold text-sm">لا توجد طلبات في هذا القسم</p></div>'; return; }
     le.innerHTML = list.map(o => {
-      const st = STATUS[o.status] || STATUS.open, offs = offersOf(o.id), sec = S.secrets[o.id];
+      const st = STATUS[o.status] || STATUS.open, offs = offersOf(o.id), sec = S.secrets[o.id], pv = S.priv[o.id];
+      const loc = (pv && pv.lat != null) ? pv : (o.lat != null ? o : null);
       let offersHtml = '';
       if (o.status === 'open') {
         offersHtml = !offs.length
@@ -593,6 +743,9 @@
           <button type="button" onclick="callWorker('${o.id}')" class="w-full bg-white border border-teal-300 text-teal-900 font-bold py-2 rounded-xl">📞 الاتصال بالعامل</button></div>`;
       }
       const btns = [];
+      if (loc) {
+        btns.push(`<button type="button" onclick="openInAppMapModal(${loc.lat}, ${loc.lng}, '${esc(o.specialty)}', '${esc(o.gov + ' - ' + o.area)}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">🗺️ موقع الطلب</button>`);
+      }
       if (o.assigned_worker_id) {
         btns.push(`<button type="button" onclick="openOrderChatModal('${o.id}','${o.assigned_worker_id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">💬 محادثة العامل</button>`);
       }
@@ -666,9 +819,9 @@
       const st = STATUS[o.status] || STATUS.open, mine = o.assigned_worker_id === me.id, my = offersOf(o.id).find(f => f.worker_id === me.id), pv = S.priv[o.id];
       const canChat = mine || (o.status === 'open' && !!my);
       const box = mine && pv
-        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1.5"><div class="font-extrabold text-emerald-950">🔓 بيانات الزبون (لك فقط):</div>
+        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-2"><div class="font-extrabold text-emerald-950">🔓 بيانات الزبون (لك فقط):</div>
            <div>الزبون: <b>${esc(pv.customer_name)}</b> • <a href="tel:${esc(pv.phone)}" class="font-extrabold text-teal-800 underline">${esc(pv.phone)}</a></div>
-           ${pv.lat != null ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${pv.lat},${pv.lng}" target="_blank" rel="noopener noreferrer" class="inline-block bg-teal-800 text-white font-bold px-3 py-1.5 rounded-lg">🧭 فتح الموقع في خرائط Google</a>` : ''}</div>`
+           ${pv.lat != null ? `<button type="button" onclick="openInAppMapModal(${pv.lat}, ${pv.lng}, '${esc(pv.customer_name)}', '${esc(o.gov + ' - ' + o.area)}')" class="inline-flex items-center gap-1.5 bg-teal-800 hover:bg-teal-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">🗺️ فتح الخريطة داخل التطبيق</button>` : ''}</div>`
         : '<div class="text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border">🔒 يظهر الموقع الدقيق ورقم الزبون فور اختياره لعرضك.</div>';
       let act = '';
       if (o.status === 'open') act = my
@@ -942,7 +1095,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
+      closeInAppMapModal(); closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
     });
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) { setBadge('⚠️ غير مهيأ'); toast('ضع SUPABASE_URL و SUPABASE_ANON_KEY في أول ملف app.js'); return; }
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -954,7 +1107,8 @@
 
   Object.assign(window, {
     openPortalSelector, enterPortal, openAccountTab: () => switchTab('customer-account'), switchTab, renderCategories,
-    openOrderModal, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, locateCustomerGPS, submitOrder,
+    openOrderModal, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, toggleExpandPickerMap, locateCustomerGPS, submitOrder,
+    openInAppMapModal, closeInAppMapModal, focusInAppTarget, focusInAppMyLocation, toggleInAppMapLayer,
     openEditOrderModal, closeEditOrderModal, submitEditOrder, cancelCustomerOrder, setCustomerStatusFilter, acceptWorkerOffer, callWorker,
     openWorkerReviewsModal, closeWorkerReviewsModal, toggleWorkerAvailability,
     setWorkerScope, setWorkerStatusFilter, openOfferModal, closeOfferModal, submitWorkerOffer, withdrawWorkerOffer,
