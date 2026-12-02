@@ -7,7 +7,7 @@
   <title>عمّال العراق 🇮🇶</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇮🇶</text></svg>">
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%23115e59'/><rect x='86' y='86' width='340' height='340' rx='80' fill='%23fbbf24'/><text x='256' y='330' text-anchor='middle' font-size='220' font-weight='bold' font-family='sans-serif' fill='%23042f2e'>ع</text></svg>" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="عمّال العراق" />
@@ -50,13 +50,6 @@
       z-index: 10;
       background: #e2e8f0;
     }
-    #liveTrackingMap {
-      height: 290px;
-      width: 100%;
-      border-radius: 1rem;
-      z-index: 10;
-      background: #e2e8f0;
-    }
     @keyframes gentleFade {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -88,10 +81,6 @@
       </button>
 
       <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-        <button type="button" id="soundToggleBtn" onclick="toggleSoundNotifications()" title="تفعيل أو كتم التنبيهات الصوتية"
-          class="text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition">
-          🔔
-        </button>
         <span id="cloudSyncBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-bold">📴 محلي</span>
         <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-3 py-1 rounded-full font-bold"></span>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
@@ -200,10 +189,6 @@
 
       <div class="flex items-center justify-between px-2 pt-1 text-xs text-slate-500">
         <span>جميع الحقوق محفوظة © عمّال العراق</span>
-        <button type="button" onclick="openAdminPinModal()"
-          class="font-bold text-slate-600 hover:text-teal-800 bg-slate-200/70 hover:bg-teal-50 px-3 py-1.5 rounded-xl transition">
-          الإدارة 🔒
-        </button>
       </div>
     </section>
 
@@ -237,14 +222,6 @@
             <div class="text-teal-100 mt-0.5">حسب السعر والتقييم</div>
           </div>
         </div>
-      </div>
-
-      <div id="savedAddressesBar" class="hidden bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-slate-800">📌 عناويني المحفوظة</span>
-          <span class="text-[10px] text-slate-400">انقر للطلب السريع</span>
-        </div>
-        <div id="savedAddressesList" class="flex flex-wrap gap-2"></div>
       </div>
 
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
@@ -313,10 +290,13 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <span class="text-xs text-slate-600">دخول سريع بدون كلمة مرور عبر رابط يُرسل لبريدك:</span>
             <button type="button" onclick="sendMagicLinkCloud()"
               class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">
-              ✉️ إرسال رابط الدخول
+              ✉️ إرسال رابط دخول سريع
+            </button>
+            <button type="button" onclick="resetPasswordCloud()"
+              class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
+              🔑 نسيت كلمة المرور؟
             </button>
           </div>
         </div>
@@ -366,16 +346,7 @@
           <h2 class="text-xl font-extrabold mt-1">الطلبات المتاحة وأعمالك</h2>
           <p id="activeWorkerBanner" class="text-xs text-teal-950/85 mt-0.5">أنشئ ملفك المهني لتقديم عروض الأسعار.</p>
         </div>
-        <div class="flex flex-wrap gap-2 shrink-0">
-          <button type="button" onclick="refreshWorkerProximity()"
-            class="bg-white/90 hover:bg-white text-teal-950 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition">
-            📍 ترتيب بالأقرب
-          </button>
-          <button type="button" id="liveShareToggleBtn" onclick="toggleLiveLocationSharing()"
-            class="bg-teal-900 hover:bg-teal-800 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition">
-            📡 بث موقعي
-          </button>
-        </div>
+        <div id="workerAvailabilityQuickBox" class="shrink-0"></div>
       </div>
 
       <div id="workerScopeBar" class="grid grid-cols-2 gap-2 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm"></div>
@@ -388,15 +359,15 @@
     <section id="view-worker-profile" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div>
-          <h2 class="font-extrabold text-base text-slate-900">ملفاتي المهنية</h2>
-          <p class="text-xs text-slate-500">اختر الملف النشط لتقديم العروض واستقبال الأعمال</p>
+          <h2 class="font-extrabold text-base text-slate-900">ملفي المهني</h2>
+          <p class="text-xs text-slate-500">حالة توثيق حسابك واستقبالك للطلبات</p>
         </div>
-        <div id="workersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        <div id="workersList" class="grid grid-cols-1 gap-3"></div>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="border-b border-slate-100 pb-3">
-          <h2 class="font-extrabold text-lg text-slate-900">إضافة ملف مهني جديد</h2>
+          <h2 id="wFormTitle" class="font-extrabold text-lg text-slate-900">إعداد الملف المهني</h2>
           <p class="text-xs text-slate-500">أدخل بياناتك واختر اختصاصاتك ليظهر ملفك للزبائن</p>
         </div>
 
@@ -473,98 +444,33 @@
       </div>
     </section>
 
-    <!-- ================= لوحة تحكم الإدارة ================= -->
-    <section id="view-admin" class="hidden space-y-4 animate-fade">
-      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div>
-            <h2 class="font-extrabold text-lg text-slate-900">لوحة الإدارة</h2>
-            <p class="text-xs text-slate-500">متابعة الطلبات، العمال، النزاعات، ونسبة العمولة</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <label for="commissionRateInput" class="text-xs font-bold">العمولة (%):</label>
-            <input id="commissionRateInput" type="number" min="0" max="50" value="10"
-              onchange="updateCommissionRate(this.value)"
-              class="w-20 px-2.5 py-1.5 text-sm font-bold border border-slate-300 rounded-lg text-center" />
-            <button type="button" onclick="lockAdminSession()"
-              class="text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 px-3 py-1.5 rounded-lg transition">
-              قفل الإدارة
-            </button>
-          </div>
-        </div>
-
-        <div id="adminSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>
-
-        <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-rose-800">النزاعات المفتوحة</h3>
-          <div id="adminDisputesList" class="space-y-2"></div>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-slate-900">جميع الطلبات</h3>
-          <div id="adminOrdersList" class="space-y-2.5"></div>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-slate-900">توثيق وإدارة العمال</h3>
-          <div id="adminWorkersList" class="space-y-2"></div>
-        </div>
-
-        <!-- إعدادات الربط السحابي المباشر (Supabase) -->
-        <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="font-extrabold text-sm text-teal-900">☁️ الربط السحابي المباشر (Supabase)</h3>
-            <span id="adminCloudStatusText" class="text-[11px] font-bold text-slate-500">غير متصل</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="sbUrlInput" type="url" dir="ltr" placeholder="https://xxxx.supabase.co"
-              class="px-3 py-2 text-xs rounded-xl border border-slate-200" />
-            <input id="sbKeyInput" type="text" dir="ltr" placeholder="anon public key"
-              class="px-3 py-2 text-xs rounded-xl border border-slate-200" />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="saveSupabaseSettingsFromAdmin()"
-              class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold">
-              حفظ وربط السحابة ✔
-            </button>
-            <button type="button" onclick="pushAllLocalToCloud()"
-              class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold">
-              رفع البيانات المحلية للسحابة ⬆️
-            </button>
-            <button type="button" onclick="disconnectSupabaseCloud()"
-              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 text-xs font-bold">
-              فصل الربط
-            </button>
-          </div>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-          <button type="button" onclick="exportBackupJSON()"
-            class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold">
-            تصدير نسخة احتياطية
-          </button>
-          <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-            استيراد نسخة احتياطية
-            <input id="importBackupInput" type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden" />
-          </label>
-          <button type="button" onclick="clearAllAppData()"
-            class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
-            مسح البيانات
-          </button>
-        </div>
-      </div>
-    </section>
-
   </main>
 
-  <!-- نافذة المحادثة السريعة داخل الطلب -->
+  <!-- نافذة تقييمات العامل السابقة -->
+  <div id="workerReviewsModal" role="dialog" aria-modal="true" aria-labelledby="workerReviewsTitle"
+    onclick="if(event.target === this) closeWorkerReviewsModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+      <div class="bg-amber-500 text-teal-950 px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="workerReviewsTitle" class="font-extrabold text-sm">تقييمات الزبائن السابقين</h3>
+          <p id="workerReviewsSub" class="text-[11px] text-teal-950/80"></p>
+        </div>
+        <button type="button" onclick="closeWorkerReviewsModal()" aria-label="إغلاق"
+          class="text-teal-950 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="workerReviewsList" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- نافذة المحادثة الخاصة داخل الطلب -->
   <div id="orderChatModal" role="dialog" aria-modal="true" aria-labelledby="orderChatTitle"
     onclick="if(event.target === this) closeOrderChatModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
       <div class="bg-teal-900 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
         <div>
-          <h3 id="orderChatTitle" class="font-extrabold text-sm sm:text-base">💬 المحادثة السريعة</h3>
+          <h3 id="orderChatTitle" class="font-extrabold text-sm sm:text-base">💬 المحادثة الخاصة</h3>
           <p id="orderChatSub" class="text-[11px] text-teal-200"></p>
         </div>
         <button type="button" onclick="closeOrderChatModal()" aria-label="إغلاق"
@@ -603,6 +509,10 @@
           class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="submitEditOrder(event)" class="p-5 space-y-3.5 overflow-y-auto text-xs sm:text-sm">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 font-bold">
+          ⚠️ ملاحظة: تعديل تفاصيل الطلب سيحذف عروض الأسعار السابقة ليقدّم العمال عروضاً تناسب التعديل الجديد.
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="editOSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label>
@@ -698,49 +608,6 @@
     </div>
   </div>
 
-  <!-- نافذة الدفع وتأمين المبلغ في الضمان -->
-  <div id="escrowPayModal" role="dialog" aria-modal="true" aria-labelledby="escrowPayTitle"
-    onclick="if(event.target === this) closeEscrowPayModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <div>
-          <h3 id="escrowPayTitle" class="font-extrabold text-sm sm:text-base">تأمين المبلغ عبر بوابة الدفع</h3>
-          <p id="escrowPaySub" class="text-[11px] text-teal-200"></p>
-        </div>
-        <button type="button" onclick="closeEscrowPayModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-      <form onsubmit="confirmEscrowPayment(event)" class="p-5 space-y-3.5 text-xs">
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
-          <div class="flex justify-between">
-            <span class="text-slate-500">بوابة الدفع:</span>
-            <span id="escrowGatewayName" class="font-extrabold text-teal-800"></span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-500">المبلغ المتفق عليه:</span>
-            <span id="escrowAmountDisplay" class="font-extrabold text-sm text-emerald-700"></span>
-          </div>
-        </div>
-
-        <p class="text-[11px] text-slate-500 leading-relaxed">
-          يُحفظ المبلغ في الضمان ولا يُسلّم للعامل إلا بعد إتمام العمل وإعطائه <b>رمز الإنجاز</b> الخاص بك.
-        </p>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeEscrowPayModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold">
-            لاحقاً
-          </button>
-          <button type="submit"
-            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">
-            تأكيد الدفع ✔
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- نافذة تقييم العامل -->
   <div id="ratingModal" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle"
     onclick="if(event.target === this) closeRatingModal()"
@@ -766,34 +633,6 @@
           <button type="submit"
             class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
             إرسال التقييم
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- نافذة رمز دخول الإدارة -->
-  <div id="adminPinModal" role="dialog" aria-modal="true" aria-labelledby="adminPinTitle"
-    onclick="if(event.target === this) closeAdminPinModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="adminPinTitle" class="font-extrabold text-sm">دخول الإدارة</h3>
-        <button type="button" onclick="closeAdminPinModal()" aria-label="إغلاق"
-          class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-      <form onsubmit="verifyAdminPin(event)" class="p-5 space-y-3">
-        <label for="adminPinInput" class="block text-xs font-bold text-slate-700">أدخل الرمز السري للإدارة</label>
-        <input id="adminPinInput" type="password" required autocomplete="off" placeholder="الرمز السري"
-          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeAdminPinModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit"
-            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
-            دخول
           </button>
         </div>
       </form>
@@ -946,11 +785,6 @@
               <option value="مجمّع Wayl (بطاقات ومحافظ)">Wayl (ماستركارد / كي كارد)</option>
             </select>
           </div>
-          <div>
-            <label for="oAttachment" class="block text-xs font-bold mb-1">صورة للعطل أو المكان (اختياري)</label>
-            <input id="oAttachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
-              class="w-full text-xs text-slate-600 file:ml-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
-          </div>
         </div>
 
         <div>
@@ -975,33 +809,6 @@
           </button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- نافذة التتبع المباشر -->
-  <div id="liveTrackingModal" role="dialog" aria-modal="true" aria-labelledby="liveTrackTitle"
-    onclick="if(event.target === this) closeLiveTrackingModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <div>
-          <h3 id="liveTrackTitle" class="font-extrabold text-sm sm:text-base">الخريطة والتتبع</h3>
-          <p id="liveTrackSubtitle" class="text-[11px] text-teal-200"></p>
-        </div>
-        <button type="button" onclick="closeLiveTrackingModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-      <div class="p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
-          <span id="liveTrackMetrics" class="text-xs font-extrabold text-slate-800"></span>
-          <button type="button" onclick="toggleTrackingMapLayer()"
-            class="text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg">
-            🛰️ ستلايت / شوارع
-          </button>
-        </div>
-        <div id="liveTrackingMap"></div>
-        <div id="liveTrackActions" class="flex flex-wrap items-center justify-between gap-2 pt-1"></div>
-      </div>
     </div>
   </div>
 
@@ -1066,6 +873,7 @@
   </nav>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
