@@ -44,11 +44,53 @@
       transition: transform 0.2s ease, background-color 0.2s ease;
     }
     #orderPickerMap {
-      height: 210px;
+      height: 245px;
       width: 100%;
-      border-radius: 0.9rem;
+      border-radius: 1rem;
       z-index: 10;
       background: #e2e8f0;
+    }
+    .leaflet-control-attribution {
+      display: none !important;
+    }
+    .baly-pin-wrap {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .baly-pin-pulse {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: rgba(13, 148, 136, 0.28);
+      animation: balyPulse 1.8s infinite ease-out;
+    }
+    .baly-pin-core {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #0f766e;
+      border: 3.5px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .baly-pin-core::after {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #fbbf24;
+    }
+    @keyframes balyPulse {
+      0% { transform: scale(0.65); opacity: 0.9; }
+      100% { transform: scale(1.75); opacity: 0; }
     }
     @keyframes gentleFade {
       from { opacity: 0; transform: translateY(4px); }
@@ -64,7 +106,7 @@
 
   <!-- تنبيه انقطاع الإنترنت -->
   <div id="networkBanner" class="hidden bg-amber-900 text-amber-50 text-xs px-4 py-2 text-center">
-    لا يوجد اتصال بالإنترنت حالياً — سيتم إرسال التحديثات تلقائياً فور عودة الشبكة.
+    لا يوجد اتصال بالإنترنت حالياً — تم تحويل الخريطة تلقائياً إلى وضع بدون نت (GPS يعمل).
   </div>
 
   <!-- الشريط العلوي -->
@@ -360,7 +402,7 @@
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div>
           <h2 class="font-extrabold text-base text-slate-900">ملفي المهني</h2>
-          <p class="text-xs text-slate-500">حالة توثيق حسابك واستقبالك للطلبات</p>
+          <p class="text-xs text-slate-500">حالة نشاط حسابك واستقبالك للطلبات</p>
         </div>
         <div id="workersList" class="grid grid-cols-1 gap-3"></div>
       </div>
@@ -399,7 +441,7 @@
           </div>
 
           <div>
-            <label for="wDocFile" class="block text-xs font-bold mb-1">البطاقة الوطنية أو وثيقة مهنية (اختياري للتوثيق)</label>
+            <label for="wDocFile" class="block text-xs font-bold mb-1">البطاقة الوطنية أو وثيقة مهنية (اختياري لشارة التوثيق الإضافية)</label>
             <input id="wDocFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
               class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
           </div>
@@ -751,27 +793,35 @@
           </div>
         </div>
 
+        <!-- خريطة تحديد الموقع الحديثة شبيهة ببلي مع دعم بدون إنترنت -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-extrabold text-slate-900">📍 حدد موقعك على الخريطة</span>
-              <p class="text-[11px] text-slate-500">يظهر فقط للعامل الذي تختاره بنفسك</p>
+              <span class="text-xs font-extrabold text-slate-900">📍 موقعك التلقائي على الخريطة</span>
+              <p class="text-[11px] text-slate-500">يتم التقاط موقعك تلقائياً ويظهر فقط للعامل الذي تختاره</p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="toggleOrderMapLayer()"
-                class="text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg">
-                🛰️ ستلايت / شوارع
+            <span id="mapLayerBadge" class="text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full">
+              🗺️ خريطة عالية الدقة
+            </span>
+          </div>
+
+          <div class="relative">
+            <div id="orderPickerMap"></div>
+
+            <div class="absolute bottom-2.5 inset-x-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
+              <button type="button" onclick="locateCustomerGPS(false)"
+                class="pointer-events-auto text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl shadow-md border border-white/20">
+                🎯 تحديد موقعي
               </button>
-              <button type="button" onclick="locateCustomerGPS()"
-                class="text-[11px] font-bold bg-teal-700 hover:bg-teal-600 text-white px-2.5 py-1.5 rounded-lg">
-                موقعي (GPS)
+              <button type="button" id="mapLayerToggleBtn" onclick="toggleOrderMapLayer()"
+                class="pointer-events-auto text-[11px] font-extrabold bg-white/95 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl shadow-md border border-slate-200">
+                🛰️ ستلايت / شوارع
               </button>
             </div>
           </div>
 
-          <div id="orderPickerMap"></div>
           <div id="orderPinStatus" class="text-[11px] font-bold text-teal-800">
-            انقر على الخريطة أو اسحب الدبوس لتحديد موقعك.
+            📡 جاري تحديد موقعك تلقائياً...
           </div>
         </div>
 
