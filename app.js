@@ -1,4 +1,4 @@
-/* عمّال العراق 🇮🇶 — app.js (نسخة محدثة وآمنة ومربوطة بالسحابة)
+/* عمّال العراق 🇮🇶 — app.js (نسخة محدثة بخرائط ذكية وتحديد موقع تلقائي ووضع بدون إنترنت)
    الإدارة تتم من لوحة Supabase فقط — لا توجد لوحة إدارة داخل التطبيق. */
 (function () {
   'use strict';
@@ -9,6 +9,24 @@
   const WCOLS = 'id,user_id,name,gov,area,specialties,doc_path,verified,suspended,is_available,rating_sum,rating_count';
   const GOVS = ['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','بابل','كربلاء','النجف','ديالى','واسط','صلاح الدين','ذي قار','ميسان','الديوانية','المثنى']
     .map((n, i) => ({ name: n, lat: [33.3152,30.5085,36.3489,36.1911,35.5613,36.8669,35.4681,33.4258,32.4637,32.616,32.0,33.754,32.5128,34.5978,31.0439,31.8356,31.9879,31.3188][i], lng: [44.3661,47.7804,43.1577,44.0092,45.4309,42.9503,44.3922,43.2992,44.4196,44.0249,44.336,44.6052,45.8182,43.6793,46.2573,47.1448,44.9247,45.2806][i] }));
+
+  /* نقاط ومعالم عراقية للخريطة المدمجة عند انقطاع الإنترنت */
+  const OFFLINE_PLACES = [
+    ...GOVS.map(g => ({ name: g.name, lat: g.lat, lng: g.lng, major: true })),
+    { name: 'الكرادة', lat: 33.3033, lng: 44.4267 },
+    { name: 'المنصور', lat: 33.3175, lng: 44.3422 },
+    { name: 'الأعظمية', lat: 33.3719, lng: 44.3622 },
+    { name: 'الكاظمية', lat: 33.3792, lng: 44.3389 },
+    { name: 'مدينة الصدر', lat: 33.3894, lng: 44.4564 },
+    { name: 'الدورة', lat: 33.2439, lng: 44.3931 },
+    { name: 'الزبير', lat: 30.3917, lng: 47.7019 },
+    { name: 'الفلوجة', lat: 33.3491, lng: 43.7859 },
+    { name: 'سامراء', lat: 34.1983, lng: 43.8742 },
+    { name: 'الكوفة', lat: 32.0297, lng: 44.4008 },
+    { name: 'الفاو', lat: 29.9744, lng: 48.4731 },
+    { name: 'زاخو', lat: 37.1444, lng: 42.6819 }
+  ];
+
   const SPECS = [
     ['electric','كهربائي منازل','⚡',15000,50000],['plumbing','سباك وتأسيسات صحية','🚰',15000,60000],
     ['ac','تبريد وتكييف (سبلت)','❄️',20000,75000],['cleaning','تنظيف منازل ومكاتب','🧹',25000,80000],
@@ -19,6 +37,7 @@
     ['garden','تنسيق حدائق','🌿',20000,70000],['tech','صيانة حاسبات وشبكات','💻',15000,50000],
     ['general','أعمال يدوية ومساعدة','🛠️',15000,45000]
   ].map(a => ({ id: a[0], name: a[1], icon: a[2], min: a[3], max: a[4] }));
+
   const STATUS = {
     open: ['بانتظار العروض', 'bg-amber-100 text-amber-900 border-amber-200'],
     assigned: ['تم اختيار العامل', 'bg-sky-100 text-sky-900 border-sky-200'],
@@ -30,7 +49,7 @@
   const QUICK_REPLIES_CUSTOMER = ['متى تكدر توصل؟', 'السعر شامل المواد؟', 'أني جاهز حالياً', 'ممكن تفاصيل أكثر؟'];
   const QUICK_REPLIES_WORKER = ['أصل خلال 30 دقيقة', 'السعر أجور عمل فقط', 'ممكن صورة للعطل؟', 'تم، بالخدمة'];
 
-  let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null;
+  let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null, tileErrorCount = 0;
   const S = {
     user: null, profile: null, me: null, myWorkerPhone: '',
     orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [],
@@ -39,7 +58,7 @@
   const ui = {
     role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all',
     chat: null, chatWorkerId: null, edit: null, offer: null,
-    rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null, sat: false
+    rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null, sat: false, offlineMap: false
   };
 
   const $ = id => document.getElementById(id);
@@ -49,6 +68,10 @@
   const phoneOk = p => /^07[3-9]\d{8}$/.test(String(p || '').trim());
   const spec = n => SPECS.find(s => s.name === n) || SPECS[SPECS.length - 1];
   const govOf = n => GOVS.find(g => g.name === n) || GOVS[0];
+  const nearestGov = (lat, lng) => GOVS.reduce((best, g) => {
+    const d = Math.hypot(g.lat - lat, g.lng - lng);
+    return d < best.d ? { g, d } : best;
+  }, { g: GOVS[0], d: Infinity }).g;
   const toLocalInput = v => { const d = new Date(v); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   const uid = () => S.user && S.user.id;
   const myOrders = () => S.orders.filter(o => o.customer_id === uid());
@@ -232,7 +255,203 @@
     }).join('');
   }
 
-  /* ------------------------------ إنشاء الطلب والخريطة ------------------------------ */
+  /* ------------------------------ الخريطة الذكية (بلي + تحديد تلقائي + بدون نت) ------------------------------ */
+  function balyPinIcon() {
+    return L.divIcon({
+      className: '',
+      html: '<div class="baly-pin-wrap"><div class="baly-pin-pulse"></div><div class="baly-pin-core"></div></div>',
+      iconSize: [38, 38],
+      iconAnchor: [19, 19]
+    });
+  }
+
+  function createOfflineIraqLayer() {
+    const OfflineLayer = L.GridLayer.extend({
+      createTile: function (coords) {
+        const tile = document.createElement('canvas');
+        const size = this.getTileSize();
+        tile.width = size.x;
+        tile.height = size.y;
+        const ctx = tile.getContext('2d');
+        const n = Math.pow(2, coords.z);
+        const west = (coords.x / n) * 360 - 180;
+        const east = ((coords.x + 1) / n) * 360 - 180;
+        const north = Math.atan(Math.sinh(Math.PI * (1 - (2 * coords.y) / n))) * (180 / Math.PI);
+        const south = Math.atan(Math.sinh(Math.PI * (1 - (2 * (coords.y + 1)) / n))) * (180 / Math.PI);
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(0, 0, size.x, size.y);
+
+        // شبكة طرق وتخطيط حضري محلي
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= size.x; i += 64) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size.x, i); ctx.stroke();
+        }
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, 128); ctx.lineTo(size.x, 128); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(128, 0); ctx.lineTo(128, size.y); ctx.stroke();
+
+        // رسم المحافظات والأقضية العراقية ضمن نطاق البلاطة
+        OFFLINE_PLACES.forEach(p => {
+          if (p.lng < west - 0.8 || p.lng > east + 0.8 || p.lat < south - 0.8 || p.lat > north + 0.8) return;
+          if (!p.major && coords.z < 10) return;
+          const px = ((p.lng - west) / (east - west)) * size.x;
+          const py = ((north - p.lat) / (north - south)) * size.y;
+
+          ctx.fillStyle = p.major ? '#0f766e' : '#64748b';
+          ctx.beginPath();
+          ctx.arc(px, py, p.major ? 5 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(px, py, p.major ? 2 : 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = p.major ? 'bold 12px Cairo, sans-serif' : '600 11px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(p.name, px, py - 9);
+        });
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${north.toFixed(2)}°, ${west.toFixed(2)}°`, 8, size.y - 8);
+        return tile;
+      }
+    });
+    return new OfflineLayer({ maxZoom: 19 });
+  }
+
+  function updateMapBadge() {
+    const badge = $('mapLayerBadge');
+    const toggleBtn = $('mapLayerToggleBtn');
+    if (!badge) return;
+    if (ui.offlineMap) {
+      badge.textContent = '📴 خريطة بدون نت (GPS يعمل)';
+      badge.className = 'text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full';
+      if (toggleBtn) toggleBtn.textContent = '🌐 محاولة الاتصال';
+    } else if (ui.sat) {
+      badge.textContent = '🛰️ تصوير فضائي مباشر';
+      badge.className = 'text-[10px] font-extrabold bg-slate-800 text-white px-2.5 py-1 rounded-full';
+      if (toggleBtn) toggleBtn.textContent = '🗺️ خريطة الشوارع';
+    } else {
+      badge.textContent = '🗺️ خريطة شوارع عالية الدقة';
+      badge.className = 'text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full';
+      if (toggleBtn) toggleBtn.textContent = '🛰️ ستلايت / شوارع';
+    }
+  }
+
+  function buildTileLayer() {
+    if (ui.offlineMap || !navigator.onLine) {
+      ui.offlineMap = true;
+      updateMapBadge();
+      return createOfflineIraqLayer();
+    }
+    updateMapBadge();
+    const layer = ui.sat
+      ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
+      : L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19 });
+
+    layer.on('tileerror', () => {
+      tileErrorCount++;
+      if (!navigator.onLine || tileErrorCount >= 4) {
+        tileErrorCount = 0;
+        switchToOfflineMap(true);
+      }
+    });
+    layer.on('tileload', () => { tileErrorCount = 0; });
+    return layer;
+  }
+
+  function switchToOfflineMap(isOffline) {
+    ui.offlineMap = isOffline;
+    if (pickerMap && window.L) {
+      if (pickerTiles) pickerMap.removeLayer(pickerTiles);
+      pickerTiles = buildTileLayer().addTo(pickerMap);
+    } else {
+      updateMapBadge();
+    }
+  }
+
+  function initPicker(lat, lng) {
+    if (!window.L) { $('orderPinStatus').textContent = 'تعذر تحميل الخريطة — سيُستخدم مركز المحافظة.'; return; }
+    ui.offlineMap = !navigator.onLine;
+    if (!pickerMap) {
+      pickerMap = L.map('orderPickerMap', { zoomControl: true, attributionControl: false }).setView([lat, lng], 14);
+      pickerTiles = buildTileLayer().addTo(pickerMap);
+      pickerMarker = L.marker([lat, lng], { draggable: true, icon: balyPinIcon() }).addTo(pickerMap);
+      pickerMarker.on('dragend', () => {
+        const p = pickerMarker.getLatLng();
+        ui.pick = { lat: p.lat, lng: p.lng };
+        pinText(p.lat, p.lng, 'تم تثبيت المؤشر يدوياً');
+      });
+      pickerMap.on('click', e => {
+        ui.pick = { lat: e.latlng.lat, lng: e.latlng.lng };
+        movePin(e.latlng.lat, e.latlng.lng, false, 'تم تحديد الموقع على الخريطة');
+      });
+    } else {
+      switchToOfflineMap(!navigator.onLine);
+      movePin(lat, lng, true);
+    }
+    setTimeout(() => pickerMap.invalidateSize(), 200);
+  }
+
+  function movePin(lat, lng, center, label) {
+    if (pickerMarker) pickerMarker.setLatLng([lat, lng]);
+    if (pickerMap && center) pickerMap.flyTo([lat, lng], 16, { duration: 0.7 });
+    pinText(lat, lng, label);
+  }
+
+  const pinText = (lat, lng, label) => {
+    const prefix = label || 'موقعك المحدد';
+    $('orderPinStatus').textContent = `${prefix}: ${lat.toFixed(5)}, ${lng.toFixed(5)} ✔`;
+  };
+
+  function toggleOrderMapLayer() {
+    if (ui.offlineMap) {
+      if (!navigator.onLine) return toast('أنت بدون إنترنت حالياً — الخريطة تعمل بوضع بدون نت.');
+      ui.offlineMap = false;
+    } else {
+      ui.sat = !ui.sat;
+    }
+    if (pickerMap && window.L) {
+      if (pickerTiles) pickerMap.removeLayer(pickerTiles);
+      pickerTiles = buildTileLayer().addTo(pickerMap);
+    }
+  }
+
+  function locateCustomerGPS(silent) {
+    if (!navigator.geolocation) {
+      if (!silent) toast('المتصفح لا يدعم تحديد الموقع التلقائي.');
+      return;
+    }
+    $('orderPinStatus').textContent = '📡 جاري تحديد موقعك تلقائياً عبر GPS...';
+    if (!silent) toast('جاري تحديد موقعك...');
+    navigator.geolocation.getCurrentPosition(
+      p => {
+        const lat = p.coords.latitude;
+        const lng = p.coords.longitude;
+        const acc = Math.round(p.coords.accuracy || 0);
+        ui.pick = { lat, lng };
+        const matchedGov = nearestGov(lat, lng);
+        if ($('oGov') && matchedGov) $('oGov').value = matchedGov.name;
+        movePin(lat, lng, true, acc ? `تم تحديد موقعك تلقائياً (دقة ${acc}م)` : 'تم تحديد موقعك تلقائياً');
+        if (!silent) toast('تم تحديد موقعك الدقيق ✔');
+      },
+      () => {
+        const c = ui.pick || govOf($('oGov')?.value || 'بغداد');
+        pinText(c.lat, c.lng, 'اسحب المؤشر أو انقر على الخريطة لتحديد موقعك');
+        if (!silent) toast('فعّل إذن الموقع (GPS) أو انقر على الخريطة مباشرة.');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+    );
+  }
+
   function openOrderModal(sp) {
     if (!requireLogin()) return;
     const p = S.profile || {}, g = $('filterGov')?.value || p.gov || 'بغداد';
@@ -241,44 +460,19 @@
     onOrderSpecialtyChange($('oSpecialty').value);
     $('oTime').value = toLocalInput(Date.now() + 3600000); $('oDetails').value = ''; $('oArea').value = '';
     show('orderModal');
-    const c = govOf(g); ui.pick = { lat: c.lat, lng: c.lng }; initPicker(c.lat, c.lng);
+    const c = govOf(g);
+    ui.pick = { lat: c.lat, lng: c.lng };
+    initPicker(c.lat, c.lng);
+    locateCustomerGPS(true);
   }
   const closeOrderModal = () => hide('orderModal');
   function onOrderSpecialtyChange(v) { const s = spec(v); $('priceGuideHint').textContent = `السعر الاسترشادي: ${iqd(s.min)} – ${iqd(s.max)}`; }
-  function onOrderGovChange(n) { const c = govOf(n); ui.pick = { lat: c.lat, lng: c.lng }; movePin(c.lat, c.lng, true); }
-
-  function tiles() {
-    return ui.sat
-      ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' })
-      : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' });
-  }
-  function initPicker(lat, lng) {
-    if (!window.L) { $('orderPinStatus').textContent = 'تعذر تحميل الخريطة — سيُستخدم مركز المحافظة.'; return; }
-    if (!pickerMap) {
-      pickerMap = L.map('orderPickerMap').setView([lat, lng], 13);
-      pickerTiles = tiles().addTo(pickerMap);
-      pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
-      pickerMarker.on('dragend', () => { const p = pickerMarker.getLatLng(); ui.pick = { lat: p.lat, lng: p.lng }; pinText(p.lat, p.lng); });
-      pickerMap.on('click', e => { ui.pick = { lat: e.latlng.lat, lng: e.latlng.lng }; movePin(e.latlng.lat, e.latlng.lng, false); });
-    } else movePin(lat, lng, true);
-    setTimeout(() => pickerMap.invalidateSize(), 200);
-  }
-  function movePin(lat, lng, center) { if (pickerMarker) pickerMarker.setLatLng([lat, lng]); if (pickerMap && center) pickerMap.setView([lat, lng], 14); pinText(lat, lng); }
-  const pinText = (lat, lng) => { $('orderPinStatus').textContent = `تم تحديد الإحداثيات: ${lat.toFixed(5)}, ${lng.toFixed(5)} ✔`; };
-  function toggleOrderMapLayer() {
-    ui.sat = !ui.sat;
-    if (pickerMap && window.L) { pickerMap.removeLayer(pickerTiles); pickerTiles = tiles().addTo(pickerMap); }
-  }
-  function locateCustomerGPS() {
-    if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع.');
-    toast('جاري تحديد موقعك...');
-    navigator.geolocation.getCurrentPosition(p => { ui.pick = { lat: p.coords.latitude, lng: p.coords.longitude }; movePin(ui.pick.lat, ui.pick.lng, true); toast('تم التقاط موقعك ✔'); },
-      () => toast('تعذر الوصول إلى GPS — انقر على الخريطة مباشرة.'));
-  }
+  function onOrderGovChange(n) { const c = govOf(n); ui.pick = { lat: c.lat, lng: c.lng }; movePin(c.lat, c.lng, true, `مركز ${n}`); }
 
   async function submitOrder(e) {
     e.preventDefault();
     if (!requireLogin()) return;
+    if (!navigator.onLine) return toast('تم حفظ إحداثيات موقعك — يرجى الاتصال بالإنترنت لإرسال الطلب.');
     const phone = $('oPhone').value.trim();
     if (!phoneOk(phone)) return toast('أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07).');
     const g = $('oGov').value, c = ui.pick || govOf(g);
@@ -736,8 +930,16 @@
   /* ------------------------------ التهيئة ------------------------------ */
   async function init() {
     populateSelects(); renderCategories(); header();
-    window.addEventListener('online', () => hide('networkBanner'));
-    window.addEventListener('offline', () => show('networkBanner'));
+    window.addEventListener('online', () => {
+      hide('networkBanner');
+      switchToOfflineMap(false);
+    });
+    window.addEventListener('offline', () => {
+      show('networkBanner');
+      switchToOfflineMap(true);
+    });
+    if (!navigator.onLine) show('networkBanner');
+
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
