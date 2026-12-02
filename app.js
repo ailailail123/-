@@ -1,13 +1,22 @@
 /* ==========================================================================
-   عمّال العراق 🇮🇶 — app.js
-   يتضمن: إدارة الطلبات، عروض الأسعار، تعديل الطلب وسحب العرض، المحادثة السريعة،
-   الخرائط والتتبع المباشر، المحفظة، التقييمات، النزاعات، ولوحة الإدارة.
+   عمّال العراق 🇮🇶 — app.js (الإصدار السحابي المتكامل)
+   يتضمن:
+   - المزامنة السحابية اللحظية عبر Supabase (Realtime + Postgres + Auth)
+   - دمج ذكي للعروض والرسائل لمنع تضارب البيانات بين الأجهزة
+   - تعديل الطلب وسحب العرض + المحادثة السريعة + الخرائط + المحفظة + الإدارة
    ========================================================================== */
 
 (function () {
   'use strict';
 
+  // ضع رابط ومفتاح Supabase هنا ليعمل الربط تلقائياً على جميع الأجهزة فوراً:
+  const DEFAULT_SUPABASE_CONFIG = {
+    url: '', // مثال: 'https://your-project.supabase.co'
+    anonKey: '' // مثال: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+  };
+
   const STORAGE_KEY = 'iraq_workers_app_state_v3';
+  const CLOUD_CFG_KEY = 'iraq_workers_supabase_cfg_v1';
   const ADMIN_PIN_CODES = ['2026', '1234'];
   const SYNC_CHANNEL_NAME = 'iraq_workers_realtime_v3';
 
@@ -65,11 +74,13 @@
     activeTab: 'portal',
     adminUnlocked: false,
     soundEnabled: true,
+    cloudConnected: false,
     customerFilter: 'all',
     workerScope: 'available',
     workerFilter: 'all',
     workerCoords: null,
     liveWatchId: null,
+    lastGpsCloudPush: 0,
     activeChatOrderId: null,
     editingOrderId: null,
     offeringOrderId: null,
@@ -92,6 +103,8 @@
   let trackingTileLayer = null;
   let trackingLayers = [];
   let syncChannel = null;
+  let supabaseClient = null;
+  let supabaseRealtimeChannel = null;
 
   function defaultState() {
     return {
@@ -128,10 +141,10 @@
     }
   }
 
-  function saveState(broadcast = true) {
+  function saveState(broadcastLocal = true) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (broadcast && syncChannel) {
+      if (broadcastLocal && syncChannel) {
         syncChannel.postMessage({ type: 'state_updated', ts: Date.now() });
       }
     } catch (_) {
@@ -246,6 +259,365 @@
     showToast(ui.soundEnabled ? 'تم تفعيل التنبيهات الصوتية' : 'تم كتم التنبيهات الصوتية');
   };
 
+  /* ==========================================================================
+     محرك المزامنة السحابية اللحظية (Supabase Realtime + Postgres + Auth)
+     ========================================================================== */
+  function getCloudConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}');
+      const url = (saved.url || DEFAULT_SUPABASE_CONFIG.url || '').trim();
+      const anonKey = (saved.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey || '').trim();
+      if (url && anonKey) return { url, anonKey };
+    } catch (_) {}
+    return null;
+  }
+
+  function updateCloudSyncBadge(status, label) {
+    const badge = document.getElementById('cloudSyncBadge');
+    const adminText = document.getElementById('adminCloudStatusText');
+    if (badge) {
+      badge.textContent = label;
+      badge.className = 'text-[11px] px-2.5 py-1 rounded-full font-bold ' + (
+        status === 'connected'
+          ? 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/40'
+          : status === 'syncing'
+          ? 'bg-amber-400/25 text-amber-100 border border-amber-300/40'
+          : 'bg-white/15 text-teal-100'
+      );
+    }
+    if (adminText) {
+      adminText.textContent = label;
+    }
+  }
+
+  let supabaseSdkPromise = null;
+  function ensureSupabaseSdkLoaded() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      return Promise.resolve(window.supabase);
+    }
+    if (supabaseSdkPromise) return supabaseSdkPromise;
+
+    supabaseSdkPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+      script.onload = () => resolve(window.supabase);
+      script.onerror = () => reject(new Error('Supabase SDK load failed'));
+      document.head.appendChild(script);
+    });
+    return supabaseSdkPromise;
+  }
+
+  // دمج ذكي لبيانات الطلب لمنع فقدان أي عرض أو رسالة عند التعديل المتزامن من جهازين
+  function mergeOrderRecord(localOrder, remoteOrder) {
+    if (!localOrder) return remoteOrder;
+    if (!remoteOrder) return localOrder;
+
+    const offersMap = new Map();
+    (localOrder.offers || []).forEach(o => offersMap.set(o.id, o));
+    (remoteOrder.offers || []).forEach(o => offersMap.set(o.id, o));
+
+    const msgsMap = new Map();
+    (localOrder.messages || []).forEach(m => msgsMap.set(m.id, m));
+    (remoteOrder.messages || []).forEach(m => {
+      const prev = msgsMap.get(m.id);
+      msgsMap.set(
+        m.id,
+        prev
+          ? Object.assign({}, prev, m, {
+              readByCustomer: Boolean(prev.readByCustomer || m.readByCustomer),
+              readByWorker: Boolean(prev.readByWorker || m.readByWorker)
+            })
+          : m
+      );
+    });
+
+    const mergedMessages = Array.from(msgsMap.values()).sort(
+      (a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0)
+    );
+
+    return Object.assign({}, localOrder, remoteOrder, {
+      offers: Array.from(offersMap.values()),
+      messages: mergedMessages
+    });
+  }
+
+  async function initSupabaseCloud() {
+    const cfg = getCloudConfig();
+    if (!cfg) {
+      ui.cloudConnected = false;
+      updateCloudSyncBadge('local', '📴 محلي');
+      return;
+    }
+
+    updateCloudSyncBadge('syncing', '⏳ جاري الربط...');
+
+    try {
+      const sdk = await ensureSupabaseSdkLoaded();
+      if (supabaseRealtimeChannel && supabaseClient) {
+        await supabaseClient.removeChannel(supabaseRealtimeChannel);
+        supabaseRealtimeChannel = null;
+      }
+
+      supabaseClient = sdk.createClient(cfg.url, cfg.anonKey, {
+        realtime: { params: { eventsPerSecond: 10 } }
+      });
+
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      if (sessionData?.session?.user?.email) {
+        state.userAccount.email = sessionData.session.user.email;
+        state.userAccount.loggedIn = true;
+      }
+
+      await pullAllFromCloud();
+      subscribeToCloudRealtime();
+
+      ui.cloudConnected = true;
+      updateCloudSyncBadge('connected', '☁️ متصل سحابياً');
+    } catch (_) {
+      ui.cloudConnected = false;
+      updateCloudSyncBadge('local', '⚠️ تعذر الربط');
+    }
+  }
+
+  async function pullAllFromCloud() {
+    if (!supabaseClient) return;
+
+    const [ordersRes, workersRes, ledgerRes, settingsRes] = await Promise.all([
+      supabaseClient.from('orders').select('id, data, updated_at'),
+      supabaseClient.from('workers').select('id, data, updated_at'),
+      supabaseClient.from('wallet_ledger').select('id, data, updated_at'),
+      supabaseClient.from('app_settings').select('id, commission_rate').eq('id', 'global').maybeSingle()
+    ]);
+
+    if (!ordersRes.error && Array.isArray(ordersRes.data)) {
+      const remoteIds = new Set();
+      ordersRes.data.forEach(row => {
+        if (!row?.data?.id) return;
+        remoteIds.add(row.data.id);
+        const idx = state.orders.findIndex(o => o.id === row.data.id);
+        if (idx >= 0) {
+          state.orders[idx] = mergeOrderRecord(state.orders[idx], row.data);
+        } else {
+          state.orders.push(row.data);
+        }
+      });
+      state.orders.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+
+    if (!workersRes.error && Array.isArray(workersRes.data)) {
+      workersRes.data.forEach(row => {
+        if (!row?.data?.id) return;
+        const idx = state.workers.findIndex(w => w.id === row.data.id);
+        if (idx >= 0) {
+          state.workers[idx] = Object.assign({}, state.workers[idx], row.data);
+        } else {
+          state.workers.push(row.data);
+        }
+      });
+    }
+
+    if (!ledgerRes.error && Array.isArray(ledgerRes.data)) {
+      ledgerRes.data.forEach(row => {
+        if (!row?.data?.id) return;
+        const idx = state.walletLedger.findIndex(t => t.id === row.data.id);
+        if (idx >= 0) {
+          state.walletLedger[idx] = row.data;
+        } else {
+          state.walletLedger.push(row.data);
+        }
+      });
+      state.walletLedger.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+
+    if (!settingsRes.error && settingsRes.data && typeof settingsRes.data.commission_rate === 'number') {
+      state.commissionRate = settingsRes.data.commission_rate;
+    }
+
+    saveState(false);
+    refreshCurrentView();
+  }
+
+  function subscribeToCloudRealtime() {
+    if (!supabaseClient) return;
+
+    supabaseRealtimeChannel = supabaseClient
+      .channel('iraq-workers-cloud-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+        if (payload.eventType === 'DELETE' && payload.old?.id) {
+          state.orders = state.orders.filter(o => o.id !== payload.old.id);
+        } else if (payload.new?.data?.id) {
+          const incoming = payload.new.data;
+          const idx = state.orders.findIndex(o => o.id === incoming.id);
+          if (idx >= 0) {
+            const prevMsgsLen = (state.orders[idx].messages || []).length;
+            const prevOffersLen = (state.orders[idx].offers || []).length;
+            state.orders[idx] = mergeOrderRecord(state.orders[idx], incoming);
+            if (
+              (state.orders[idx].messages || []).length > prevMsgsLen ||
+              (state.orders[idx].offers || []).length > prevOffersLen
+            ) {
+              playAlertTone();
+            }
+          } else {
+            state.orders.unshift(incoming);
+            playAlertTone();
+          }
+        }
+        saveState(false);
+        refreshCurrentView();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'workers' }, payload => {
+        if (payload.eventType === 'DELETE' && payload.old?.id) {
+          state.workers = state.workers.filter(w => w.id !== payload.old.id);
+        } else if (payload.new?.data?.id) {
+          const incoming = payload.new.data;
+          const idx = state.workers.findIndex(w => w.id === incoming.id);
+          if (idx >= 0) state.workers[idx] = incoming;
+          else state.workers.unshift(incoming);
+        }
+        saveState(false);
+        refreshCurrentView();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wallet_ledger' }, payload => {
+        if (payload.new?.data?.id) {
+          const incoming = payload.new.data;
+          const idx = state.walletLedger.findIndex(t => t.id === incoming.id);
+          if (idx >= 0) state.walletLedger[idx] = incoming;
+          else state.walletLedger.unshift(incoming);
+          saveState(false);
+          refreshCurrentView();
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, payload => {
+        if (payload.new && typeof payload.new.commission_rate === 'number') {
+          state.commissionRate = payload.new.commission_rate;
+          saveState(false);
+          refreshCurrentView();
+        }
+      })
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          ui.cloudConnected = true;
+          updateCloudSyncBadge('connected', '☁️ متصل سحابياً');
+        }
+      });
+  }
+
+  async function syncOrderToCloud(order) {
+    if (!supabaseClient || !ui.cloudConnected || !order) return;
+    try {
+      await supabaseClient.from('orders').upsert({
+        id: order.id,
+        data: order,
+        updated_at: new Date().toISOString()
+      });
+    } catch (_) {}
+  }
+
+  async function deleteOrderFromCloud(orderId) {
+    if (!supabaseClient || !ui.cloudConnected || !orderId) return;
+    try {
+      await supabaseClient.from('orders').delete().eq('id', orderId);
+    } catch (_) {}
+  }
+
+  async function syncWorkerToCloud(worker) {
+    if (!supabaseClient || !ui.cloudConnected || !worker) return;
+    try {
+      await supabaseClient.from('workers').upsert({
+        id: worker.id,
+        data: worker,
+        updated_at: new Date().toISOString()
+      });
+    } catch (_) {}
+  }
+
+  async function deleteWorkerFromCloud(workerId) {
+    if (!supabaseClient || !ui.cloudConnected || !workerId) return;
+    try {
+      await supabaseClient.from('workers').delete().eq('id', workerId);
+    } catch (_) {}
+  }
+
+  async function syncLedgerToCloud(tx) {
+    if (!supabaseClient || !ui.cloudConnected || !tx) return;
+    try {
+      await supabaseClient.from('wallet_ledger').upsert({
+        id: tx.id,
+        data: tx,
+        updated_at: new Date().toISOString()
+      });
+    } catch (_) {}
+  }
+
+  async function syncSettingsToCloud() {
+    if (!supabaseClient || !ui.cloudConnected) return;
+    try {
+      await supabaseClient.from('app_settings').upsert({
+        id: 'global',
+        commission_rate: Number(state.commissionRate) || 10,
+        updated_at: new Date().toISOString()
+      });
+    } catch (_) {}
+  }
+
+  window.pushAllLocalToCloud = async function () {
+    if (!supabaseClient || !ui.cloudConnected) {
+      showToast('يرجى ربط Supabase أولاً قبل رفع البيانات.');
+      return;
+    }
+    showToast('جاري مزامنة جميع البيانات للسحابة...');
+    try {
+      if (state.orders.length) {
+        await supabaseClient.from('orders').upsert(
+          state.orders.map(o => ({ id: o.id, data: o, updated_at: new Date().toISOString() }))
+        );
+      }
+      if (state.workers.length) {
+        await supabaseClient.from('workers').upsert(
+          state.workers.map(w => ({ id: w.id, data: w, updated_at: new Date().toISOString() }))
+        );
+      }
+      if (state.walletLedger.length) {
+        await supabaseClient.from('wallet_ledger').upsert(
+          state.walletLedger.map(t => ({ id: t.id, data: t, updated_at: new Date().toISOString() }))
+        );
+      }
+      await syncSettingsToCloud();
+      showToast('تمت مزامنة جميع البيانات المحلية مع السحابة بنجاح ☁️✔');
+    } catch (_) {
+      showToast('حدث خطأ أثناء رفع البيانات — تأكد من تنفيذ كود SQL في Supabase.');
+    }
+  };
+
+  window.saveSupabaseSettingsFromAdmin = async function () {
+    const url = document.getElementById('sbUrlInput')?.value.trim();
+    const anonKey = document.getElementById('sbKeyInput')?.value.trim();
+    if (!url || !anonKey) {
+      showToast('أدخل Project URL و anon public key أولاً.');
+      return;
+    }
+    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ url, anonKey }));
+    await initSupabaseCloud();
+    if (ui.cloudConnected) {
+      showToast('تم الربط السحابي بنجاح! البيانات تتزامن الآن بين الأجهزة ☁️✔');
+    } else {
+      showToast('تعذر الاتصال — تحقق من صحة الرابط والمفتاح.');
+    }
+  };
+
+  window.disconnectSupabaseCloud = async function () {
+    localStorage.removeItem(CLOUD_CFG_KEY);
+    if (supabaseRealtimeChannel && supabaseClient) {
+      await supabaseClient.removeChannel(supabaseRealtimeChannel);
+    }
+    supabaseClient = null;
+    supabaseRealtimeChannel = null;
+    ui.cloudConnected = false;
+    updateCloudSyncBadge('local', '📴 محلي');
+    showToast('تم فصل الربط السحابي والعودة للوضع المحلي.');
+  };
+
   /* -------------------- تحميل خرائط Leaflet تلقائياً -------------------- */
   let leafletPromise = null;
   function ensureLeafletLoaded() {
@@ -352,9 +724,7 @@
     const aw = getActiveWorker();
     const workActionCount = state.orders.filter(o => {
       const unread = (o.messages || []).filter(m => m.senderRole === 'customer' && !m.readByWorker).length;
-      const relevantOpen =
-        o.status === 'open' &&
-        (!aw || !aw.gov || o.gov === aw.gov);
+      const relevantOpen = o.status === 'open' && (!aw || !aw.gov || o.gov === aw.gov);
       const isMine = aw && o.assignedWorkerId === aw.id && ['assigned', 'in_progress'].includes(o.status);
       return relevantOpen || isMine || unread > 0;
     }).length;
@@ -709,12 +1079,13 @@
     }
 
     saveState();
+    syncOrderToCloud(newOrder);
     closeOrderModal();
     showToast('تم نشر طلبك بنجاح! ستصلك عروض العمال قريباً.');
     switchTab('customer-orders');
   };
 
-  /* -------------------- تعديل الطلب من قبل الزبون (المرحلة 1) -------------------- */
+  /* -------------------- تعديل الطلب من قبل الزبون -------------------- */
   window.openEditOrderModal = function (orderId) {
     const order = state.orders.find(o => o.id === orderId);
     if (!order || order.status !== 'open') {
@@ -768,6 +1139,7 @@
     });
 
     saveState();
+    syncOrderToCloud(order);
     closeEditOrderModal();
     renderCustomerOrders();
     showToast('تم حفظ تعديلات الطلب بنجاح ✔');
@@ -778,6 +1150,7 @@
     if (!order || order.status !== 'open') return;
     order.status = 'cancelled';
     saveState();
+    syncOrderToCloud(order);
     renderCustomerOrders();
     showToast('تم إلغاء الطلب.');
   };
@@ -1003,6 +1376,7 @@
     });
 
     saveState();
+    syncOrderToCloud(order);
     playAlertTone();
     renderCustomerOrders();
     showToast(`تم اختيار العامل ${offer.workerName} بنجاح ✔`);
@@ -1053,11 +1427,17 @@
       pos => {
         const aw = getActiveWorker();
         if (!aw) return;
-        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude, updatedAt: Date.now() };
+        const now = Date.now();
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude, updatedAt: now };
         ui.workerCoords = coords;
+
+        const shouldCloudPush = now - ui.lastGpsCloudPush > 5000;
+        if (shouldCloudPush) ui.lastGpsCloudPush = now;
+
         state.orders.forEach(o => {
           if (o.assignedWorkerId === aw.id && ['assigned', 'in_progress'].includes(o.status)) {
             o.workerLiveCoords = coords;
+            if (shouldCloudPush) syncOrderToCloud(o);
           }
         });
         saveState();
@@ -1159,7 +1539,6 @@
           distBadge = `<span class="text-[11px] bg-teal-50 text-teal-800 px-2 py-0.5 rounded-lg font-bold">يبعد ~${km.toFixed(1)} كم</span>`;
         }
 
-        // الخصوصية: رقم الهاتف والموقع الدقيق يظهران فقط للعامل الذي اختاره الزبون
         const privateLocationBox = isAssignedToMe
           ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1.5">
               <div class="font-extrabold text-emerald-950">🔓 بيانات الزبون والموقع الدقيق (متاحة لك فقط):</div>
@@ -1248,7 +1627,7 @@
       .join('');
   }
 
-  /* -------------------- تقديم وسحب عرض السعر (المرحلة 1) -------------------- */
+  /* -------------------- تقديم وسحب عرض السعر -------------------- */
   window.openOfferModal = function (orderId) {
     const aw = getActiveWorker();
     if (!aw) {
@@ -1315,6 +1694,7 @@
     }
 
     saveState();
+    syncOrderToCloud(order);
     closeOfferModal();
     renderWorkerJobs();
     showToast('تم إرسال عرض السعر للزبون ✔');
@@ -1329,11 +1709,12 @@
 
     order.offers = (order.offers || []).filter(of => of.id !== offerId);
     saveState();
+    syncOrderToCloud(order);
     renderWorkerJobs();
     showToast('تم سحب عرضك بنجاح.');
   };
 
-  /* -------------------- المحادثة السريعة داخل الطلب (المرحلة 2) -------------------- */
+  /* -------------------- المحادثة السريعة داخل الطلب -------------------- */
   window.openOrderChatModal = function (orderId) {
     const order = state.orders.find(o => o.id === orderId);
     if (!order) return;
@@ -1342,11 +1723,18 @@
     order.messages = order.messages || [];
 
     const isWorker = ui.role === 'worker';
+    let changedRead = false;
     order.messages.forEach(m => {
-      if (isWorker) m.readByWorker = true;
-      else m.readByCustomer = true;
+      if (isWorker && !m.readByWorker) {
+        m.readByWorker = true;
+        changedRead = true;
+      } else if (!isWorker && !m.readByCustomer) {
+        m.readByCustomer = true;
+        changedRead = true;
+      }
     });
     saveState();
+    if (changedRead) syncOrderToCloud(order);
     updateBadges();
 
     document.getElementById('orderChatTitle').textContent = `💬 محادثة: ${order.specialty}`;
@@ -1467,6 +1855,7 @@
 
     input.value = '';
     saveState();
+    syncOrderToCloud(order);
     renderOrderChatMessages();
   };
 
@@ -1492,6 +1881,7 @@
     if (!order) return;
     order.escrowStatus = 'funded';
     saveState();
+    syncOrderToCloud(order);
     closeEscrowPayModal();
     renderCustomerOrders();
     showToast('تم تأمين المبلغ في الضمان بنجاح ✔');
@@ -1531,6 +1921,7 @@
       }
       order.status = 'in_progress';
       saveState();
+      syncOrderToCloud(order);
       closePinVerifyModal();
       renderWorkerJobs();
       showToast('تم تأكيد الوصول وبدء العمل ✔');
@@ -1553,7 +1944,7 @@
     const commission = Math.round((gross * (Number(state.commissionRate) || 10)) / 100);
     const net = Math.max(0, gross - commission);
 
-    state.walletLedger.unshift({
+    const tx = {
       id: genId('tx'),
       orderId: order.id,
       workerId: order.assignedWorkerId,
@@ -1562,9 +1953,12 @@
       commission,
       net,
       createdAt: new Date().toISOString()
-    });
+    };
 
+    state.walletLedger.unshift(tx);
     saveState();
+    syncOrderToCloud(order);
+    syncLedgerToCloud(tx);
   }
 
   /* -------------------- التقييم والنزاعات -------------------- */
@@ -1610,9 +2004,11 @@
       const prevTotal = (worker.ratingAvg || 0) * (worker.ratingCount || 0);
       worker.ratingCount = (worker.ratingCount || 0) + 1;
       worker.ratingAvg = (prevTotal + ui.ratingStars) / worker.ratingCount;
+      syncWorkerToCloud(worker);
     }
 
     saveState();
+    syncOrderToCloud(order);
     closeRatingModal();
     renderCustomerOrders();
     showToast('شكراً لتقييمك! تم تحديث تقييم العامل ⭐');
@@ -1641,6 +2037,7 @@
       createdAt: new Date().toISOString()
     };
     saveState();
+    syncOrderToCloud(order);
     closeDisputeModal();
     renderCustomerOrders();
     showToast('تم إرسال البلاغ للإدارة وسيتم مراجعته فوراً.');
@@ -1778,6 +2175,7 @@
     state.workers.unshift(newWorker);
     state.activeWorkerId = newWorker.id;
     saveState();
+    syncWorkerToCloud(newWorker);
 
     e.target.reset();
     renderWorkerProfileView();
@@ -1799,6 +2197,7 @@
       state.activeWorkerId = state.workers[0]?.id || null;
     }
     saveState();
+    deleteWorkerFromCloud(workerId);
     renderWorkerProfileView();
     updateHeaderAndNav();
     showToast('تم حذف الملف المهني.');
@@ -1881,7 +2280,7 @@
       .join('');
   }
 
-  /* -------------------- حسابي -------------------- */
+  /* -------------------- حسابي (يدعم Supabase Auth الحقيقي + المحلي) -------------------- */
   function renderAccountView() {
     const acc = state.userAccount;
     document.getElementById('profName').value = acc.name || '';
@@ -1895,37 +2294,80 @@
     if (acc.loggedIn && acc.email) {
       outBox?.classList.add('hidden');
       inBox?.classList.remove('hidden');
-      if (inLabel) inLabel.textContent = `مسجّل الدخول: ${acc.email} ✔`;
+      if (inLabel) {
+        inLabel.textContent = ui.cloudConnected
+          ? `مسجّل الدخول سحابياً: ${acc.email} ☁️✔`
+          : `مسجّل الدخول محلياً: ${acc.email} ✔`;
+      }
     } else {
       outBox?.classList.remove('hidden');
       inBox?.classList.add('hidden');
     }
   }
 
-  window.signInCloud = function () {
+  window.signInCloud = async function () {
     const email = document.getElementById('authEmail')?.value.trim();
     const pass = document.getElementById('authPassword')?.value || '';
     if (!email || pass.length < 6) {
       showToast('أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 6 أحرف على الأقل.');
       return;
     }
+
+    if (supabaseClient && ui.cloudConnected) {
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        showToast('تعذر تسجيل الدخول: ' + error.message);
+        return;
+      }
+    }
+
     state.userAccount.email = email;
     state.userAccount.loggedIn = true;
     saveState();
     renderAccountView();
-    showToast('تم تسجيل الدخول وحفظ حسابك بنجاح ✔');
+    showToast('تم تسجيل الدخول بنجاح ✔');
   };
 
-  window.signUpCloud = function () {
-    signInCloud();
+  window.signUpCloud = async function () {
+    const email = document.getElementById('authEmail')?.value.trim();
+    const pass = document.getElementById('authPassword')?.value || '';
+    if (!email || pass.length < 6) {
+      showToast('أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 6 أحرف على الأقل.');
+      return;
+    }
+
+    if (supabaseClient && ui.cloudConnected) {
+      const { error } = await supabaseClient.auth.signUp({ email, password: pass });
+      if (error) {
+        showToast('تعذر إنشاء الحساب: ' + error.message);
+        return;
+      }
+    }
+
+    state.userAccount.email = email;
+    state.userAccount.loggedIn = true;
+    saveState();
+    renderAccountView();
+    showToast('تم إنشاء الحساب وتفعيله بنجاح ✔');
   };
 
-  window.sendMagicLinkCloud = function () {
+  window.sendMagicLinkCloud = async function () {
     const email = document.getElementById('authEmail')?.value.trim();
     if (!email) {
       showToast('اكتب بريدك الإلكتروني أولاً.');
       return;
     }
+
+    if (supabaseClient && ui.cloudConnected) {
+      const { error } = await supabaseClient.auth.signInWithOtp({ email });
+      if (error) {
+        showToast('تعذر إرسال الرابط: ' + error.message);
+        return;
+      }
+      showToast(`تم إرسال رابط الدخول السريع إلى ${email} ✉️`);
+      return;
+    }
+
     state.userAccount.email = email;
     state.userAccount.loggedIn = true;
     saveState();
@@ -1933,7 +2375,10 @@
     showToast(`تم تفعيل الدخول السريع للبريد ${email} ✔`);
   };
 
-  window.signOutCloud = function () {
+  window.signOutCloud = async function () {
+    if (supabaseClient && ui.cloudConnected) {
+      await supabaseClient.auth.signOut().catch(() => {});
+    }
     state.userAccount.loggedIn = false;
     saveState();
     renderAccountView();
@@ -1996,11 +2441,18 @@
     const num = Math.max(0, Math.min(50, Number(val) || 0));
     state.commissionRate = num;
     saveState();
+    syncSettingsToCloud();
     showToast(`تم تحديث نسبة العمولة إلى ${num}%`);
   };
 
   function renderAdminView() {
     document.getElementById('commissionRateInput').value = state.commissionRate;
+
+    const cfg = getCloudConfig();
+    const urlInput = document.getElementById('sbUrlInput');
+    const keyInput = document.getElementById('sbKeyInput');
+    if (urlInput && cfg && !urlInput.value) urlInput.value = cfg.url;
+    if (keyInput && cfg && !keyInput.value) keyInput.value = cfg.anonKey;
 
     const totalOrders = state.orders.length;
     const openOrders = state.orders.filter(o => o.status === 'open').length;
@@ -2090,6 +2542,7 @@
     } else {
       order.status = 'cancelled';
       saveState();
+      syncOrderToCloud(order);
     }
     renderAdminView();
     showToast('تم حسم النزاع بنجاح ✔');
@@ -2098,6 +2551,7 @@
   window.adminDeleteOrder = function (orderId) {
     state.orders = state.orders.filter(o => o.id !== orderId);
     saveState();
+    deleteOrderFromCloud(orderId);
     renderAdminView();
     showToast('تم حذف الطلب.');
   };
@@ -2107,6 +2561,7 @@
     if (!w) return;
     w.verified = !w.verified;
     saveState();
+    syncWorkerToCloud(w);
     renderAdminView();
   };
 
@@ -2115,6 +2570,7 @@
     if (!w) return;
     w.suspended = !w.suspended;
     saveState();
+    syncWorkerToCloud(w);
     renderAdminView();
   };
 
@@ -2172,9 +2628,11 @@
 
     window.addEventListener('online', () => {
       document.getElementById('networkBanner')?.classList.add('hidden');
+      initSupabaseCloud();
     });
     window.addEventListener('offline', () => {
       document.getElementById('networkBanner')?.classList.remove('hidden');
+      updateCloudSyncBadge('local', '📴 غير متصل');
     });
 
     document.addEventListener('keydown', e => {
@@ -2196,8 +2654,13 @@
   function refreshCurrentView() {
     updateBadges();
     if (ui.activeChatOrderId) renderOrderChatMessages();
+    if (ui.trackingOrderId) {
+      const trOrder = state.orders.find(o => o.id === ui.trackingOrderId);
+      if (trOrder) renderLiveTrackingMap(trOrder);
+    }
     if (ui.activeTab === 'customer-orders') renderCustomerOrders();
     if (ui.activeTab === 'worker-jobs') renderWorkerJobs();
+    if (ui.activeTab === 'worker-profile') renderWorkerProfileView();
     if (ui.activeTab === 'worker-earnings') renderWorkerEarnings();
     if (ui.activeTab === 'admin') renderAdminView();
   }
@@ -2208,5 +2671,6 @@
     renderSavedAddresses();
     initRealtimeSync();
     updateHeaderAndNav();
+    initSupabaseCloud();
   });
 })();
