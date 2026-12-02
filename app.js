@@ -1,13 +1,12 @@
-/* عمّال العراق 🇮🇶 — app.js (نسخة آمنة: Supabase Auth + RLS + دوال سيرفر)
+/* عمّال العراق 🇮🇶 — app.js (نسخة محدثة وآمنة ومربوطة بالسحابة)
    الإدارة تتم من لوحة Supabase فقط — لا توجد لوحة إدارة داخل التطبيق. */
 (function () {
   'use strict';
 
-  // ضع بيانات مشروعك (Project Settings → API). المفتاح anon عام بطبيعته، والحماية من RLS.
-  const SUPABASE_URL = '';
-  const SUPABASE_ANON_KEY = '';
+  const SUPABASE_URL = 'https://iprkevhpfunqtfhxubot.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz';
 
-  const WCOLS = 'id,user_id,name,gov,area,specialties,verified,suspended,rating_sum,rating_count';
+  const WCOLS = 'id,user_id,name,gov,area,specialties,verified,suspended,is_available,rating_sum,rating_count';
   const GOVS = ['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','بابل','كربلاء','النجف','ديالى','واسط','صلاح الدين','ذي قار','ميسان','الديوانية','المثنى']
     .map((n, i) => ({ name: n, lat: [33.3152,30.5085,36.3489,36.1911,35.5613,36.8669,35.4681,33.4258,32.4637,32.616,32.0,33.754,32.5128,34.5978,31.0439,31.8356,31.9879,31.3188][i], lng: [44.3661,47.7804,43.1577,44.0092,45.4309,42.9503,44.3922,43.2992,44.4196,44.0249,44.336,44.6052,45.8182,43.6793,46.2573,47.1448,44.9247,45.2806][i] }));
   const SPECS = [
@@ -28,11 +27,20 @@
     disputed: ['نزاع قيد المراجعة', 'bg-rose-100 text-rose-900 border-rose-200'],
     cancelled: ['ملغي', 'bg-slate-200 text-slate-700 border-slate-300']
   };
+  const QUICK_REPLIES_CUSTOMER = ['متى تكدر توصل؟', 'السعر شامل المواد؟', 'أني جاهز حالياً', 'ممكن تفاصيل أكثر؟'];
+  const QUICK_REPLIES_WORKER = ['أصل خلال 30 دقيقة', 'السعر أجور عمل فقط', 'ممكن صورة للعطل؟', 'تم، بالخدمة'];
 
   let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null;
-  const S = { user: null, profile: null, me: null, orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [], commission: 10 };
-  const ui = { role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all', chat: null, edit: null, offer: null,
-    rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null, sat: false };
+  const S = {
+    user: null, profile: null, me: null, myWorkerPhone: '',
+    orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [],
+    commission: 10, paymentInfo: ''
+  };
+  const ui = {
+    role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all',
+    chat: null, chatWorkerId: null, edit: null, offer: null,
+    rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null, sat: false
+  };
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,11 +58,24 @@
   function toast(msg) {
     const el = $('toast'); if (!el) return;
     el.textContent = msg; el.classList.remove('hidden');
-    clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 3600);
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 3800);
   }
   const fail = e => toast((e && e.message) || 'حدث خطأ غير متوقع');
   const show = id => $(id) && $(id).classList.remove('hidden');
   const hide = id => $(id) && $(id).classList.add('hidden');
+
+  function notifySound() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx(), osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(740, ctx.currentTime);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.18);
+    } catch (_) {}
+  }
 
   function requireLogin() {
     if (S.user) return true;
@@ -84,18 +105,23 @@
       q('order_private').select('*'),
       q('order_secrets').select('order_id,start_pin,complete_pin'),
       q('wallet_ledger').select('*').order('created_at', { ascending: false }),
-      q('app_settings').select('commission_rate').eq('id', 'global').maybeSingle()
+      q('app_settings').select('commission_rate,payment_info').eq('id', 'global').maybeSingle(),
+      sb.rpc('get_my_worker_phone')
     ]);
-    const bad = r.find(x => x.error);
+    const bad = r.slice(0, 9).find(x => x.error);
     if (bad) { toast('تعذر تحميل البيانات: ' + bad.error.message); return; }
     S.profile = r[0].data;
     S.workers = {}; (r[1].data || []).forEach(w => { S.workers[w.id] = w; });
     S.me = (r[1].data || []).find(w => w.user_id === id) || null;
+    S.myWorkerPhone = (r[9] && !r[9].error && r[9].data) ? r[9].data : '';
     S.orders = r[2].data || []; S.offers = r[3].data || []; S.msgs = r[4].data || [];
     S.priv = {}; (r[5].data || []).forEach(p => { S.priv[p.order_id] = p; });
     S.secrets = {}; (r[6].data || []).forEach(p => { S.secrets[p.order_id] = p; });
     S.ledger = r[7].data || [];
-    if (r[8].data) S.commission = r[8].data.commission_rate;
+    if (r[8].data) {
+      S.commission = r[8].data.commission_rate;
+      S.paymentInfo = r[8].data.payment_info || '';
+    }
     refresh();
   }
   const scheduleLoad = () => { clearTimeout(loadTimer); loadTimer = setTimeout(loadAll, 350); };
@@ -104,12 +130,19 @@
     if (chan || !sb) return;
     chan = sb.channel('app-sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, scheduleLoad)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'workers' }, scheduleLoad)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, p => {
-        if (p.eventType === 'INSERT' && (!S.me || p.new.worker_id !== S.me.id)) toast('وصلك عرض سعر جديد 💰');
+        if (p.eventType === 'INSERT' && (!S.me || p.new.worker_id !== S.me.id)) {
+          toast('وصلك عرض سعر جديد 💰');
+          notifySound();
+        }
         scheduleLoad();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => {
-        if (p.new.sender_id !== uid() && p.new.sender_role !== 'system') toast('رسالة جديدة 💬');
+        if (p.new.sender_id !== uid() && p.new.sender_role !== 'system') {
+          toast('رسالة جديدة 💬');
+          notifySound();
+        }
         scheduleLoad();
       })
       .subscribe(st => setBadge(st === 'SUBSCRIBED' ? '☁️ متصل' : '⏳ جاري الربط'));
@@ -124,7 +157,7 @@
       subscribe();
     } else {
       if (chan && sb) { sb.removeChannel(chan); chan = null; }
-      Object.assign(S, { profile: null, me: null, orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [] });
+      Object.assign(S, { profile: null, me: null, myWorkerPhone: '', orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [] });
       setBadge('🔒 غير مسجّل');
       refresh();
     }
@@ -148,7 +181,11 @@
     const cb = $('badge-customer-orders'), wb = $('badge-worker-jobs');
     const c = myOrders().filter(o => o.status === 'open' && offersOf(o.id).length).length;
     if (cb) { cb.textContent = c; cb.classList.toggle('hidden', !c); }
-    const w = S.me ? S.orders.filter(o => o.customer_id !== uid() && (o.status === 'open' ? !offersOf(o.id).some(x => x.worker_id === S.me.id) : o.assigned_worker_id === S.me.id && ['assigned', 'in_progress'].includes(o.status))).length : 0;
+    const w = S.me ? S.orders.filter(o => o.customer_id !== uid() && (
+      o.status === 'open'
+        ? (S.me.is_available && !offersOf(o.id).some(x => x.worker_id === S.me.id))
+        : (o.assigned_worker_id === S.me.id && ['assigned', 'in_progress'].includes(o.status))
+    )).length : 0;
     if (wb) { wb.textContent = w; wb.classList.toggle('hidden', !w); }
   }
 
@@ -187,11 +224,11 @@
     const list = SPECS.filter(s => !q || s.name.includes(q));
     if ($('catCount')) $('catCount').textContent = list.length + ' تخصص';
     grid.innerHTML = list.map(s => {
-      const n = Object.values(S.workers).filter(w => !w.suspended && w.specialties.includes(s.name) && (!g || w.gov === g)).length;
+      const n = Object.values(S.workers).filter(w => !w.suspended && w.is_available && w.specialties.includes(s.name) && (!g || w.gov === g)).length;
       return `<button type="button" onclick="openOrderModal('${esc(s.name)}')" class="bg-white hover:border-teal-600 border border-slate-200/90 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2">
         <div class="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center text-xl">${s.icon}</div>
         <div><div class="font-extrabold text-xs sm:text-sm text-slate-900">${esc(s.name)}</div>
-        <div class="text-[10px] text-slate-500 mt-0.5">${n ? n + ' عامل مسجّل' : 'اطلب واستقبل العروض'}</div></div></button>`;
+        <div class="text-[10px] text-slate-500 mt-0.5">${n ? n + ' عامل متاح' : 'اطلب واستقبل العروض'}</div></div></button>`;
     }).join('');
   }
 
@@ -282,6 +319,32 @@
     await loadAll(); toast('تم إلغاء الطلب.');
   }
 
+  /* ------------------------------ تقييمات العامل السابقة ------------------------------ */
+  async function openWorkerReviewsModal(workerId) {
+    const w = S.workers[workerId];
+    if (!w) return;
+    $('workerReviewsTitle').textContent = 'تقييمات: ' + w.name;
+    $('workerReviewsSub').textContent = w.rating_count
+      ? `متوسط التقييم ${(w.rating_sum / w.rating_count).toFixed(1)} من 5 (${w.rating_count} تقييم)`
+      : 'عامل جديد بدون تقييمات سابقة';
+    $('workerReviewsList').innerHTML = '<p class="text-center text-slate-400 py-6">جاري التحميل...</p>';
+    show('workerReviewsModal');
+    const { data, error } = await sb.rpc('get_worker_reviews', { p_worker: workerId });
+    if (error) { $('workerReviewsList').innerHTML = '<p class="text-center text-rose-600 py-4">تعذر تحميل التقييمات.</p>'; return; }
+    if (!data || !data.length) {
+      $('workerReviewsList').innerHTML = '<p class="text-center text-slate-500 py-6">لا توجد تعليقات مكتوبة بعد.</p>';
+      return;
+    }
+    $('workerReviewsList').innerHTML = data.map(rv => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-amber-600">${'⭐'.repeat(rv.rating)}</span>
+        <span class="text-[10px] text-slate-400">${esc(rv.specialty)} • ${dt(rv.created_at)}</span>
+      </div>
+      <p class="text-slate-700">${rv.rating_comment ? '«' + esc(rv.rating_comment) + '»' : 'تقييم بدون تعليق'}</p>
+    </div>`).join('');
+  }
+  const closeWorkerReviewsModal = () => hide('workerReviewsModal');
+
   /* ------------------------------ واجهة الزبون: طلباتي ------------------------------ */
   function setCustomerStatusFilter(f) { ui.cFilter = f; renderCustomerOrders(); }
 
@@ -299,11 +362,24 @@
         offersHtml = !offs.length
           ? `<div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-900">⏳ بانتظار عروض الأسعار في <b>${esc(o.gov)}</b>...</div>`
           : `<div class="space-y-2"><div class="text-xs font-extrabold">عروض العمال (${offs.length}):</div>${offs.map(f => {
-              const w = S.workers[f.worker_id], r = w && w.rating_count ? '⭐ ' + (w.rating_sum / w.rating_count).toFixed(1) : 'جديد';
+              const w = S.workers[f.worker_id];
+              const r = w && w.rating_count ? `⭐ ${(w.rating_sum / w.rating_count).toFixed(1)} (${w.rating_count})` : 'جديد';
+              const msgCount = S.msgs.filter(m => m.order_id === o.id && m.worker_id === f.worker_id).length;
               return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div><div class="flex items-center gap-1.5 flex-wrap"><span class="font-extrabold text-xs">👷 ${esc(w ? w.name : 'عامل')}</span><span class="text-[11px] font-bold text-amber-700">${r}</span>${w && w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">موثّق ✔</span>' : ''}</div>
-                <div class="text-sm font-extrabold text-teal-800">${iqd(f.price)}</div>${f.note ? `<p class="text-[11px] text-slate-600">«${esc(f.note)}»</p>` : ''}</div>
-                <button type="button" onclick="acceptWorkerOffer('${o.id}','${f.id}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl shrink-0">قبول العرض ✔</button></div>`;
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-extrabold text-xs">👷 ${esc(w ? w.name : 'عامل')}</span>
+                    <button type="button" onclick="openWorkerReviewsModal('${f.worker_id}')" class="text-[11px] font-bold text-amber-700 underline bg-transparent border-0 p-0">${r}</button>
+                    ${w && w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">موثّق ✔</span>' : ''}
+                  </div>
+                  <div class="text-sm font-extrabold text-teal-800">${iqd(f.price)}</div>
+                  ${f.note ? `<p class="text-[11px] text-slate-600">«${esc(f.note)}»</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="openOrderChatModal('${o.id}','${f.worker_id}')" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl">💬 محادثة${msgCount ? ' (' + msgCount + ')' : ''}</button>
+                  <button type="button" onclick="acceptWorkerOffer('${o.id}','${f.id}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl">قبول العرض ✔</button>
+                </div>
+              </div>`;
             }).join('')}</div>`;
       }
       let active = '';
@@ -314,11 +390,18 @@
           ${sec ? `<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-lg p-2 border text-center"><div class="text-[10px] text-slate-500">رمز بدء العمل</div><div class="text-base font-extrabold tracking-widest">${esc(sec.start_pin)}</div></div>
           <div class="bg-white rounded-lg p-2 border text-center"><div class="text-[10px] text-slate-500">رمز الإنجاز</div><div class="text-base font-extrabold tracking-widest text-emerald-800">${esc(sec.complete_pin)}</div></div></div>
           <p class="text-[11px] text-teal-800">أعطِ <b>رمز الإنجاز</b> للعامل فقط بعد إتمام العمل بالكامل.</p>` : ''}
-          ${o.escrow_status === 'unpaid' ? '<div class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1.5 rounded-lg">⏳ بانتظار تأكيد الإدارة لوصول الدفع قبل بدء العمل</div>'
+          ${o.escrow_status === 'unpaid' ? `<div class="text-[11px] text-amber-950 bg-amber-100 border border-amber-300 px-3 py-2 rounded-lg space-y-1">
+            <div class="font-extrabold">⏳ بانتظار إتمام وتأكيد الدفع الإلكتروني (${iqd(o.agreed_price)})</div>
+            <p class="leading-relaxed">${esc(S.paymentInfo)}</p>
+            <div class="font-mono text-[10px] text-amber-900">رمز الطلب للملاحظات: #${o.id.slice(-5)}</div>
+          </div>`
             : o.escrow_status === 'funded' ? '<div class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1.5 rounded-lg">✔ المبلغ مؤكَّد في الضمان</div>' : ''}
           <button type="button" onclick="callWorker('${o.id}')" class="w-full bg-white border border-teal-300 text-teal-900 font-bold py-2 rounded-xl">📞 الاتصال بالعامل</button></div>`;
       }
-      const btns = [`<button type="button" onclick="openOrderChatModal('${o.id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">💬 محادثة</button>`];
+      const btns = [];
+      if (o.assigned_worker_id) {
+        btns.push(`<button type="button" onclick="openOrderChatModal('${o.id}','${o.assigned_worker_id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">💬 محادثة العامل</button>`);
+      }
       if (o.status === 'open') btns.push(`<button type="button" onclick="openEditOrderModal('${o.id}')" class="bg-slate-100 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">✏️ تعديل</button>`,
         `<button type="button" onclick="cancelCustomerOrder('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">إلغاء الطلب</button>`);
       if (['assigned', 'in_progress'].includes(o.status)) btns.push(`<button type="button" onclick="openDisputeModal('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">⚠️ نزاع</button>`);
@@ -348,10 +431,27 @@
   function setWorkerScope(s) { ui.wScope = s; renderWorkerJobs(); }
   function setWorkerStatusFilter(f) { ui.wFilter = f; renderWorkerJobs(); }
 
+  async function toggleWorkerAvailability() {
+    if (!requireWorker()) return;
+    const next = !S.me.is_available;
+    const { error } = await sb.from('workers').update({ is_available: next }).eq('id', S.me.id);
+    if (error) return fail(error);
+    await loadAll();
+    toast(next ? 'تم تفعيل حالة الاستعداد للعمل 🟢' : 'تم تحويل حالتك إلى غير متاح مؤقتاً 🔴');
+  }
+
   function renderWorkerJobs() {
     const le = $('workerOrdersList'); if (!le) return;
     const me = S.me;
-    $('activeWorkerBanner').textContent = me ? `الملف: ${me.name} (${me.gov} - ${me.area})${me.verified ? ' • موثّق ✔' : ' • بانتظار التوثيق'}` : 'أنشئ ملفك المهني لتقديم العروض.';
+    $('activeWorkerBanner').textContent = me
+      ? `الملف: ${me.name} (${me.gov} - ${me.area})${me.verified ? ' • موثّق ✔' : ' • بانتظار التوثيق'}`
+      : 'أنشئ ملفك المهني لتقديم العروض.';
+    const qBox = $('workerAvailabilityQuickBox');
+    if (qBox) {
+      qBox.innerHTML = me
+        ? `<button type="button" onclick="toggleWorkerAvailability()" class="text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition ${me.is_available ? 'bg-emerald-900 text-white' : 'bg-rose-800 text-white'}">${me.is_available ? '🟢 متاح للعمل' : '🔴 غير متاح مؤقتاً'}</button>`
+        : '';
+    }
     $('workerScopeBar').innerHTML = [['available', '🆕 الطلبات المتاحة'], ['mine', '💼 أعمالي وعروضي']].map(([id, l]) =>
       `<button type="button" onclick="setWorkerScope('${id}')" class="py-2 px-3 rounded-xl text-xs font-extrabold ${ui.wScope === id ? 'bg-teal-800 text-white' : 'text-slate-600'}">${l}</button>`).join('');
     $('workerStatusFilters').innerHTML = [['all', 'الكل'], ['same_gov', 'محافظتي فقط'], ['my_spec', 'اختصاصاتي']].map(([id, l]) =>
@@ -370,6 +470,7 @@
 
     le.innerHTML = list.map(o => {
       const st = STATUS[o.status] || STATUS.open, mine = o.assigned_worker_id === me.id, my = offersOf(o.id).find(f => f.worker_id === me.id), pv = S.priv[o.id];
+      const canChat = mine || (o.status === 'open' && !!my);
       const box = mine && pv
         ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1.5"><div class="font-extrabold text-emerald-950">🔓 بيانات الزبون (لك فقط):</div>
            <div>الزبون: <b>${esc(pv.customer_name)}</b> • <a href="tel:${esc(pv.phone)}" class="font-extrabold text-teal-800 underline">${esc(pv.phone)}</a></div>
@@ -388,10 +489,10 @@
       if (mine && ['assigned', 'in_progress'].includes(o.status)) act += `<button type="button" onclick="openDisputeModal('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">⚠️ نزاع</button>`;
       return `<article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
         <div class="flex items-start justify-between gap-2"><div><div class="flex items-center gap-2 flex-wrap"><h3 class="font-extrabold text-sm sm:text-base">${esc(o.specialty)}</h3><span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st[1]}">${st[0]}</span></div>
-        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-bold">${offersOf(o.id).length ? '' : ''}#${o.id.slice(-5)}</span></div>
+        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-mono">#${o.id.slice(-5)}</span></div>
         <p class="text-xs sm:text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">${esc(o.details)}</p>${box}
         <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">${act}
-        <button type="button" onclick="openOrderChatModal('${o.id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2.5 rounded-xl">💬 محادثة</button></div></article>`;
+        ${canChat ? `<button type="button" onclick="openOrderChatModal('${o.id}','${me.id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2.5 rounded-xl">💬 محادثة الزبون</button>` : ''}</div></article>`;
     }).join('');
   }
 
@@ -459,21 +560,33 @@
     closeDisputeModal(); await loadAll(); toast('تم إرسال البلاغ للإدارة.');
   }
 
-  /* ------------------------------ المحادثة ------------------------------ */
-  function openOrderChatModal(id) {
-    const o = S.orders.find(x => x.id === id); if (!o) return;
-    ui.chat = id;
-    $('orderChatTitle').textContent = '💬 محادثة: ' + o.specialty;
-    $('orderChatSub').textContent = `${o.gov} - ${o.area} (#${id.slice(-5)})`;
-    $('orderChatQuickReplies').innerHTML = '';
+  /* ------------------------------ المحادثة المعزولة لكل عامل ------------------------------ */
+  function openOrderChatModal(orderId, workerId) {
+    const o = S.orders.find(x => x.id === orderId); if (!o) return;
+    const asCustomer = o.customer_id === uid();
+    const targetWorker = asCustomer ? (workerId || o.assigned_worker_id) : (S.me && S.me.id);
+    if (!targetWorker) return toast('لا يمكن فتح المحادثة حالياً.');
+    ui.chat = orderId;
+    ui.chatWorkerId = targetWorker;
+    const w = S.workers[targetWorker];
+    $('orderChatTitle').textContent = asCustomer ? ('💬 محادثة مع: ' + (w ? w.name : 'العامل')) : ('💬 محادثة: ' + o.specialty);
+    $('orderChatSub').textContent = `${o.gov} - ${o.area} (#${orderId.slice(-5)})`;
+    const chips = asCustomer ? QUICK_REPLIES_CUSTOMER : QUICK_REPLIES_WORKER;
+    $('orderChatQuickReplies').innerHTML = chips.map(txt =>
+      `<button type="button" onclick="useQuickReply('${esc(txt)}')" class="text-[11px] bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-900 font-bold px-2.5 py-1 rounded-lg shrink-0 border border-slate-200">${esc(txt)}</button>`
+    ).join('');
     renderChat(); show('orderChatModal');
     setTimeout(() => $('orderChatInput') && $('orderChatInput').focus(), 100);
   }
-  function closeOrderChatModal() { ui.chat = null; hide('orderChatModal'); }
+  function useQuickReply(txt) {
+    const inp = $('orderChatInput');
+    if (inp) { inp.value = txt; inp.focus(); }
+  }
+  function closeOrderChatModal() { ui.chat = null; ui.chatWorkerId = null; hide('orderChatModal'); }
   function renderChat() {
-    const box = $('orderChatMessages'); if (!box || !ui.chat) return;
-    const ms = S.msgs.filter(m => m.order_id === ui.chat);
-    if (!ms.length) { box.innerHTML = '<div class="text-center text-xs text-slate-400 py-10">ابدأ المحادثة للاستفسار أو تأكيد الموعد.</div>'; return; }
+    const box = $('orderChatMessages'); if (!box || !ui.chat || !ui.chatWorkerId) return;
+    const ms = S.msgs.filter(m => m.order_id === ui.chat && m.worker_id === ui.chatWorkerId);
+    if (!ms.length) { box.innerHTML = '<div class="text-center text-xs text-slate-400 py-10">ابدأ المحادثة الخاصة للاستفسار أو تأكيد الموعد.</div>'; return; }
     box.innerHTML = ms.map(m => {
       if (m.sender_role === 'system') return `<div class="text-center text-[11px] text-slate-500 bg-slate-200/70 rounded-xl px-3 py-1.5 mx-auto max-w-[90%]">${esc(m.body)}</div>`;
       const mine = m.sender_id === uid();
@@ -487,11 +600,13 @@
   async function sendOrderChatMessage(e) {
     if (e && e.preventDefault) e.preventDefault();
     const o = S.orders.find(x => x.id === ui.chat), input = $('orderChatInput');
-    const body = input.value.trim(); if (!o || !body) return;
+    const body = input.value.trim(); if (!o || !ui.chatWorkerId || !body) return;
     const asCustomer = o.customer_id === uid();
     const { error } = await sb.from('messages').insert({
-      order_id: o.id, sender_id: uid(), sender_role: asCustomer ? 'customer' : 'worker',
-      sender_name: asCustomer ? ((S.profile && S.profile.name) || 'الزبون') : (S.me ? S.me.name : 'عامل'), body
+      order_id: o.id, worker_id: ui.chatWorkerId, sender_id: uid(),
+      sender_role: asCustomer ? 'customer' : 'worker',
+      sender_name: asCustomer ? ((S.profile && S.profile.name) || 'الزبون') : (S.me ? S.me.name : 'عامل'),
+      body
     });
     if (error) return fail(error);
     input.value = ''; await loadAll();
@@ -519,21 +634,45 @@
       if (doc_path) row.doc_path = doc_path;
       const r = S.me ? await sb.from('workers').update(row).eq('id', S.me.id) : await sb.from('workers').insert({ ...row, user_id: uid() });
       if (r.error) throw r.error;
-      e.target.reset(); await loadAll();
+      $('wDocFile').value = '';
+      await loadAll();
       toast('تم حفظ ملفك المهني. التوثيق تتم مراجعته من الإدارة 👷');
     } catch (err) { fail(err); }
     btn.disabled = false;
   }
+
   function renderWorkerProfile() {
     const l = $('workersList'); if (!l) return;
     const w = S.me;
-    l.innerHTML = w ? `<div class="border-2 border-teal-600 bg-teal-50/40 rounded-2xl p-3.5 space-y-2 col-span-full">
-      <div class="flex items-center justify-between gap-2"><div><div class="font-extrabold text-sm">👷 ${esc(w.name)}</div><div class="text-[11px] text-slate-500">${esc(w.gov)} - ${esc(w.area)}</div></div>
-      ${w.suspended ? '<span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>' : w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : '<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">بانتظار التوثيق</span>'}</div>
+    l.innerHTML = w ? `<div class="border-2 border-teal-600 bg-teal-50/40 rounded-2xl p-4 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-extrabold text-sm">👷 ${esc(w.name)}</div>
+          <div class="text-[11px] text-slate-500">${esc(w.gov)} - ${esc(w.area)} ${w.rating_count ? '• ⭐ ' + (w.rating_sum / w.rating_count).toFixed(1) + ' (' + w.rating_count + ')' : ''}</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="toggleWorkerAvailability()" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${w.is_available ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'}">
+            ${w.is_available ? '🟢 متاح' : '🔴 غير متاح'}
+          </button>
+          ${w.suspended ? '<span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>' : w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : '<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">بانتظار التوثيق</span>'}
+        </div>
+      </div>
       <div class="flex flex-wrap gap-1">${w.specialties.map(s => `<span class="text-[10px] bg-white border px-2 py-0.5 rounded-lg">${esc(s)}</span>`).join('')}</div>
-      <p class="text-[11px] text-slate-500">لتعديل بياناتك املأ النموذج أدناه واحفظ.</p></div>`
-      : '<p class="text-xs text-slate-500 col-span-full">لا يوجد ملف مهني بعد — املأ النموذج أدناه.</p>';
+    </div>`
+      : '<p class="text-xs text-slate-500">لا يوجد ملف مهني بعد — املأ النموذج أدناه.</p>';
+
+    if ($('wFormTitle')) $('wFormTitle').textContent = w ? 'تعديل بيانات ملفي المهني' : 'إعداد الملف المهني';
+    if (w) {
+      if ($('wName')) $('wName').value = w.name || '';
+      if ($('wPhone')) $('wPhone').value = S.myWorkerPhone || '';
+      if ($('wGov')) $('wGov').value = w.gov || 'بغداد';
+      if ($('wArea')) $('wArea').value = w.area || '';
+      document.querySelectorAll('input[name="wSpec"]').forEach(cb => {
+        cb.checked = w.specialties.includes(cb.value);
+      });
+    }
   }
+
   function renderEarnings() {
     const net = S.ledger.reduce((s, t) => s + (t.net || 0), 0), com = S.ledger.reduce((s, t) => s + (t.commission || 0), 0);
     $('workerWalletBalance').textContent = iqd(net); $('workerNetTotal').textContent = iqd(net);
@@ -569,6 +708,12 @@
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) return fail(error); toast('تم إرسال رابط الدخول إلى ' + email + ' ✉️');
   }
+  async function resetPasswordCloud() {
+    const email = $('authEmail').value.trim();
+    if (!sb || !email) return toast('اكتب بريدك الإلكتروني أولاً.');
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if (error) return fail(error); toast('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك 🔑');
+  }
   async function signOutCloud() { if (sb) await sb.auth.signOut(); toast('تم تسجيل الخروج.'); }
   async function saveAccountProfile(e) {
     e.preventDefault();
@@ -587,7 +732,7 @@
     window.addEventListener('offline', () => show('networkBanner'));
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      closeOrderChatModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
+      closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
     });
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) { setBadge('⚠️ غير مهيأ'); toast('ضع SUPABASE_URL و SUPABASE_ANON_KEY في أول ملف app.js'); return; }
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -601,11 +746,12 @@
     openPortalSelector, enterPortal, openAccountTab: () => switchTab('customer-account'), switchTab, renderCategories,
     openOrderModal, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, locateCustomerGPS, submitOrder,
     openEditOrderModal, closeEditOrderModal, submitEditOrder, cancelCustomerOrder, setCustomerStatusFilter, acceptWorkerOffer, callWorker,
+    openWorkerReviewsModal, closeWorkerReviewsModal, toggleWorkerAvailability,
     setWorkerScope, setWorkerStatusFilter, openOfferModal, closeOfferModal, submitWorkerOffer, withdrawWorkerOffer,
     openPinVerifyModal, closePinVerifyModal, submitOrderPinVerification,
     openRatingModal, closeRatingModal, setRatingStars, submitWorkerRating, openDisputeModal, closeDisputeModal, submitDisputeTicket,
-    openOrderChatModal, closeOrderChatModal, sendOrderChatMessage, registerWorker,
-    signInCloud, signUpCloud, sendMagicLinkCloud, signOutCloud, saveAccountProfile
+    openOrderChatModal, closeOrderChatModal, useQuickReply, sendOrderChatMessage, registerWorker,
+    signInCloud, signUpCloud, sendMagicLinkCloud, resetPasswordCloud, signOutCloud, saveAccountProfile
   });
 
   document.addEventListener('DOMContentLoaded', init);
