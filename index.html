@@ -6,8 +6,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="description" content="عمّال العراق — منصة عمل حر وخدمات منزلية فورية مع بوابات الدفع العراقية، رموز تحقق PIN، ضمان مالي، وتتبع جغرافي مباشر." />
-  <title>عمّال العراق 🇮🇶 | v7.0</title>
+  <meta name="description" content="عمّال العراق — منصة الخدمات المنزلية والعمل الحر في جميع محافظات العراق." />
+  <title>عمّال العراق 🇮🇶</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -39,14 +39,14 @@
       transition: transform 0.2s ease, background-color 0.2s ease;
     }
     #orderPickerMap {
-      height: 220px;
+      height: 210px;
       width: 100%;
       border-radius: 0.9rem;
       z-index: 10;
       background: #e2e8f0;
     }
     #liveTrackingMap {
-      height: 300px;
+      height: 290px;
       width: 100%;
       border-radius: 1rem;
       z-index: 10;
@@ -64,41 +64,26 @@
 </head>
 <body class="text-slate-800 pb-24">
 
-  <div id="staticPreviewNotice" style="background:#fef3c7;color:#78350f;padding:12px 14px;text-align:center;font-size:13px;font-weight:bold;border-bottom:2px solid #f59e0b;">
-    ⚠️ إذا بقيت هذه الرسالة ظاهرة افتح الرابط في متصفح Chrome أو Safari مباشرة.
+  <!-- تنبيه انقطاع الإنترنت فقط -->
+  <div id="networkBanner" class="hidden bg-amber-900 text-amber-50 text-xs px-4 py-2 text-center">
+    لا يوجد اتصال بالإنترنت حالياً — سيتم إرسال التحديثات تلقائياً فور عودة الشبكة.
   </div>
 
-  <!-- تنبيه انقطاع الإنترنت -->
-  <div id="networkBanner" class="hidden bg-amber-950 text-amber-100 text-xs px-4 py-2 text-center border-b border-amber-800">
-    لا يوجد اتصال بالإنترنت حالياً — يتم حفظ التغييرات ومزامنتها تلقائياً فور عودة الاتصال.
-  </div>
-
-  <!-- الشريط العلوي -->
-  <header class="bg-teal-800 text-white sticky top-0 z-30 shadow-md" style="background:#115e59;color:#fff;padding:12px 16px;">
+  <!-- الشريط العلوي النظيف -->
+  <header class="bg-teal-800 text-white sticky top-0 z-30 shadow-sm" style="background:#115e59;color:#fff;padding:12px 16px;">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
+      <button type="button" onclick="openPortalSelector()" class="flex items-center gap-2.5 text-right bg-transparent border-0 p-0 text-white">
         <div class="w-10 h-10 rounded-xl bg-amber-400 text-teal-950 flex items-center justify-center font-extrabold text-lg shadow shrink-0" style="background:#fbbf24;color:#042f2e;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;">
           ع
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate" style="margin:0;font-size:17px;">عمّال العراق 🇮🇶</h1>
-            <span class="text-[10px] bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-1.5 py-0.5 rounded font-bold">v7.0</span>
-          </div>
-          <button type="button" onclick="openCloudPanel()" id="cloudStatusSub"
-            class="text-right text-[11px] text-teal-100 hover:text-white underline decoration-dotted truncate block max-w-[240px] sm:max-w-sm"
-            style="background:none;border:none;padding:0;margin:2px 0 0;font-size:11px;color:#ccfbf1;">
-            🟡 جاري الاتصال التلقائي بالسحابة...
-          </button>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight" style="margin:0;font-size:17px;">عمّال العراق 🇮🇶</h1>
+          <span class="text-[11px] text-teal-100 block">منصة الخدمات والعمل الحر</span>
         </div>
-      </div>
+      </button>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="syncCloudData(true)" title="مزامنة فورية"
-          class="text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition">
-          🔄
-        </button>
-        <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold"></span>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="modeBadge" class="hidden text-xs bg-teal-900/90 border border-teal-600 px-3 py-1 rounded-full font-bold"></span>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
           class="hidden text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg transition">
           تبديل الدور
@@ -107,23 +92,6 @@
     </div>
   </header>
 
-  <!-- شريط تنبيه السحابة (يظهر فقط عند تعذر الوصول الفعلي المتكرر) -->
-  <div id="cloudDiagnosticBar" class="hidden bg-amber-50 border-b border-amber-300 px-4 py-2.5 text-xs text-amber-950">
-    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <span id="cloudDiagnosticText" class="font-bold"></span>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="openCloudPanel()"
-          class="bg-teal-800 text-white font-bold px-3 py-1 rounded-lg text-[11px]">
-          تفاصيل السحابة
-        </button>
-        <button type="button" onclick="syncCloudData(true)"
-          class="bg-amber-400 text-teal-950 font-extrabold px-3 py-1 rounded-lg text-[11px]">
-          مزامنة الآن
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- إشعار سريع -->
   <div id="toast" role="status" aria-live="polite"
     class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 max-w-[92vw] text-center"></div>
@@ -131,101 +99,156 @@
   <!-- المحتوى الرئيسي -->
   <main class="max-w-4xl mx-auto px-4 pt-5 relative z-10" style="max-width:896px;margin:0 auto;padding:20px 16px;">
 
-    <!-- بوابة اختيار الدور -->
+    <!-- ================= البوابة الرئيسية مع العرض التوضيحي ================= -->
     <section id="view-portal" class="space-y-5 animate-fade">
-      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md" style="background:#134e4a;color:#fff;border-radius:24px;padding:24px;margin-bottom:16px;">
-        <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full mb-2">ZainCash • FIB • Wayl • رموز PIN • تتبع مباشر</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold" style="margin:8px 0;">منصة عمّال العراق</h2>
-        <p class="text-xs sm:text-sm text-teal-100 mt-1.5 max-w-2xl" style="margin:0;line-height:1.6;">
-          منصة عمل حر وخدمات منزلية متكاملة: مزامنة سحابية فورية دائمة، دفع إلكتروني عبر جميع البوابات العراقية أو نقداً، رموز تحقق للبدء والإنجاز، وتتبع مباشر على الخريطة.
-        </p>
+      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-6 shadow-md overflow-hidden">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          <div class="md:col-span-7 space-y-2.5">
+            <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full font-semibold">
+              18 محافظة • عروض أسعار متعددة • ضمان وأمان
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold leading-snug">
+              اطلب أفضل المهنيين في العراق بضغطة زر
+            </h2>
+            <p class="text-xs sm:text-sm text-teal-100 leading-relaxed">
+              انشر طلبك مجاناً، استقبل عروض الأسعار من أمهر العمال القريبين منك، وقارن بين تقييماتهم لتختار الأنسب لك.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1 text-[11px] font-bold">
+              <span class="bg-white/10 px-2.5 py-1 rounded-lg">⚡ كهرباء وسباكة</span>
+              <span class="bg-white/10 px-2.5 py-1 rounded-lg">❄️ تبريد وتنظيف</span>
+              <span class="bg-white/10 px-2.5 py-1 rounded-lg">🧱 بناء ونقل أثاث</span>
+            </div>
+          </div>
+
+          <!-- رسم توضيحي يمثل واجهة عمل التطبيق -->
+          <div class="md:col-span-5 flex justify-center">
+            <svg viewBox="0 0 320 220" class="w-full max-w-[290px] drop-shadow-lg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="عرض توضيحي لتطبيق عمّال العراق">
+              <defs>
+                <linearGradient id="cardGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
+                  <stop offset="100%" stop-color="#f0fdfa" stop-opacity="0.95"/>
+                </linearGradient>
+              </defs>
+              <!-- إطار هاتف التطبيق -->
+              <rect x="35" y="10" width="250" height="200" rx="24" fill="#042f2e" stroke="#5eead4" stroke-width="2" stroke-opacity="0.4"/>
+              <rect x="45" y="20" width="230" height="180" rx="18" fill="url(#cardGrad)"/>
+              <!-- شريط علوي مصغر -->
+              <rect x="45" y="20" width="230" height="32" rx="14" fill="#115e59"/>
+              <circle cx="255" cy="36" r="8" fill="#fbbf24"/>
+              <rect x="155" y="32" width="85" height="8" rx="4" fill="#ffffff" fill-opacity="0.9"/>
+              <!-- بطاقة طلب نشط -->
+              <rect x="58" y="62" width="204" height="54" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+              <circle cx="240" cy="89" r="14" fill="#ccfbf1"/>
+              <text x="240" y="94" text-anchor="middle" font-size="14">⚡</text>
+              <rect x="135" y="74" width="82" height="8" rx="4" fill="#0f172a"/>
+              <rect x="155" y="88" width="62" height="6" rx="3" fill="#64748b"/>
+              <rect x="68" y="76" width="52" height="22" rx="8" fill="#fef3c7"/>
+              <text x="94" y="90" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">3 عروض</text>
+              <!-- بطاقة عرض عامل -->
+              <rect x="58" y="124" width="204" height="64" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+              <circle cx="240" cy="150" r="14" fill="#0f766e"/>
+              <text x="240" y="155" text-anchor="middle" font-size="13" fill="#fff">👷</text>
+              <rect x="145" y="136" width="72" height="8" rx="4" fill="#064e3b"/>
+              <text x="181" y="156" text-anchor="middle" font-size="9" font-weight="bold" fill="#047857">⭐ 4.9 • 30,000 د.ع</text>
+              <rect x="68" y="142" width="64" height="24" rx="8" fill="#0f766e"/>
+              <text x="100" y="157" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">اختيار ✔</text>
+            </svg>
+          </div>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" style="display:grid;gap:16px;margin-bottom:16px;">
+      <!-- بطاقتا الدخول -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button type="button" onclick="enterPortal('customer')"
-          style="background:#fff;border:2px solid #e2e8f0;border-radius:24px;padding:24px;text-align:right;width:100%;"
           class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               🙋‍♂️
             </div>
-            <h3 class="text-xl font-extrabold text-slate-900" style="margin:8px 0;">دخول الزبون</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" style="margin:0 0 14px;">
-              اطلب مهنياً بموقعك الدقيق، ادفع عبر زين كاش أو FIB أو Wayl أو نقداً، واستخدم رمزي البدء والإنجاز لضمان حقك.
+            <h3 class="text-xl font-extrabold text-slate-900">دخول الزبون</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              انشر طلبك وحدد موقعك، استقبل عروض الأسعار من العمال، واختر العامل الأنسب لك.
             </p>
           </div>
-          <div style="background:#0f766e;color:#fff;padding:12px 16px;border-radius:16px;font-weight:700;display:flex;justify-content:space-between;"
-            class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
+          <div class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
             <span>الانتقال لواجهة الزبون</span>
             <span>←</span>
           </div>
         </button>
 
         <button type="button" onclick="enterPortal('worker')"
-          style="background:#fff;border:2px solid #e2e8f0;border-radius:24px;padding:24px;text-align:right;width:100%;"
           class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5">
           <div class="space-y-2">
             <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-3xl group-hover:scale-105 transition">
               👷
             </div>
-            <h3 class="text-xl font-extrabold text-slate-900" style="margin:8px 0;">دخول العامل</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" style="margin:0 0 14px;">
-              استقبل الطلبات الأقرب إليك جغرافياً، احجز الطلب حصرياً، شارك موقعك المباشر، وأدر محفظتك وسجل أرباحك.
+            <h3 class="text-xl font-extrabold text-slate-900">دخول العامل</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              تصفح الطلبات في محافظتك، قدّم عرض السعر الذي يناسبك، وابدأ العمل فور اختيار الزبون لك.
             </p>
           </div>
-          <div style="background:#fbbf24;color:#042f2e;padding:12px 16px;border-radius:16px;font-weight:800;display:flex;justify-content:space-between;"
-            class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
+          <div class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
             <span>الانتقال لواجهة العامل</span>
             <span>←</span>
           </div>
         </button>
       </div>
 
-      <div style="background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;"
-        class="bg-white rounded-2xl border border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" onclick="openCloudPanel()"
-            class="text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 px-3.5 py-2 rounded-xl transition">
-            ☁️ حالة السحابة والمزامنة
-          </button>
-          <span class="text-xs text-slate-500">إدارة النظام، البوابات المالية، العمولات، والنزاعات.</span>
-        </div>
+      <!-- شريط سفلي مبسط للإدارة -->
+      <div class="flex items-center justify-between px-2 pt-1 text-xs text-slate-500">
+        <span>جميع الحقوق محفوظة © عمّال العراق</span>
         <button type="button" onclick="openAdminPinModal()"
-          style="background:#f1f5f9;color:#334155;padding:8px 14px;border-radius:12px;border:none;font-weight:700;"
-          class="text-xs font-bold text-slate-700 hover:text-teal-800 bg-slate-100 hover:bg-teal-50 px-3.5 py-2 rounded-xl transition">
-          لوحة الإدارة 🔒
+          class="font-bold text-slate-600 hover:text-teal-800 bg-slate-200/70 hover:bg-teal-50 px-3 py-1.5 rounded-xl transition">
+          الإدارة 🔒
         </button>
       </div>
     </section>
 
-    <!-- ================= قوائم الزبون ================= -->
-
+    <!-- ================= واجهة الزبون: الرئيسية ================= -->
     <section id="view-customer-home" class="hidden space-y-5 animate-fade">
-      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-2xl p-5 shadow-md">
+      <!-- بطاقة الترحيب والطلب السريع -->
+      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-5 shadow-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
-            <span class="inline-block text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">طلب فوري • ضمان مالي • رموز PIN</span>
             <h2 class="text-xl sm:text-2xl font-extrabold">ماذا تحتاج اليوم؟</h2>
             <p class="text-xs sm:text-sm text-teal-100">
-              اختر التخصص أو انشر طلباً مباشرة. ادفع بزين كاش أو FIB أو Wayl أو نقداً عند الإنجاز.
+              اختر التخصص أو انشر طلباً، وسيقدّم لك العمال عروض أسعارهم لتختار الأنسب.
             </p>
           </div>
           <button type="button" onclick="openOrderModal()"
-            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-xl shadow shrink-0 transition">
-            + طلب جديد
+            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-2xl shadow shrink-0 transition">
+            + اطلب خدمة الآن
           </button>
+        </div>
+
+        <!-- خطوات العمل الثلاث -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/15 text-center text-[11px]">
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="font-extrabold text-amber-300">1. انشر طلبك</div>
+            <div class="text-teal-100 mt-0.5">حدد نوع العمل وموقعك</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="font-extrabold text-amber-300">2. استقبل العروض</div>
+            <div class="text-teal-100 mt-0.5">يقترح العمال أسعارهم</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="font-extrabold text-amber-300">3. اختر الأنسب</div>
+            <div class="text-teal-100 mt-0.5">حسب السعر والتقييم</div>
+          </div>
         </div>
       </div>
 
+      <!-- العناوين المحفوظة -->
       <div id="savedAddressesBar" class="hidden bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-slate-800">📌 عناويني المحفوظة</span>
-          <span class="text-[10px] text-slate-400">انقر لملء العنوان تلقائياً</span>
+          <span class="text-[10px] text-slate-400">انقر للطلب السريع</span>
         </div>
         <div id="savedAddressesList" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
+      <!-- البحث واختيار المحافظة -->
+      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="searchSpecialty" oninput="renderCategories()" type="text"
             aria-label="ابحث عن اختصاص"
@@ -238,20 +261,22 @@
         </div>
       </div>
 
+      <!-- شبكة التخصصات -->
       <div>
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات والتسعير الاسترشادي</h3>
+          <h3 class="font-extrabold text-base sm:text-lg text-slate-900">التخصصات المتاحة</h3>
           <span id="catCount" class="text-xs text-slate-500"></span>
         </div>
         <div id="categoriesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
       </div>
     </section>
 
+    <!-- ================= واجهة الزبون: طلباتي ================= -->
     <section id="view-customer-orders" class="hidden space-y-4 animate-fade">
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
         <div>
           <h2 class="font-extrabold text-lg text-slate-900">طلباتي</h2>
-          <p id="customerOrdersSubtitle" class="text-xs text-slate-500">متابعة الطلبات، الدفع، رموز التحقق، وتتبع العامل</p>
+          <p id="customerOrdersSubtitle" class="text-xs text-slate-500">قارن عروض العمال واختر الأنسب لطلبك</p>
         </div>
         <button type="button" onclick="openOrderModal()"
           class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition">
@@ -263,190 +288,84 @@
       <div id="customerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- ================= الحساب والسحابة (مشترك للزبون والعامل) ================= -->
+    <!-- ================= حسابي (مشترك للزبون والعامل بدون أي مصطلحات تقنية) ================= -->
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div>
-            <h2 class="font-extrabold text-base text-slate-900">☁️ السحابة وربط الحساب</h2>
-            <p id="authUserInfo" class="text-xs text-slate-500">مزامنة تلقائية فورية لكل البيانات والحسابات</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="pendingQueueBadge" class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-bold">
-              بانتظار المزامنة: 0
-            </span>
-            <button type="button" onclick="forceReloadNoCache()"
-              class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1 rounded-full font-bold">
-              ♻️ تحديث إجباري
-            </button>
-            <button type="button" onclick="runCloudDiagnostics(true)"
-              class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-800 px-3 py-1 rounded-full font-bold">
-              فحص السحابة
-            </button>
-          </div>
-        </div>
-
-        <!-- صندوق تشخيص السحابة الحي -->
-        <div id="cloudDiagnosticsBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5 text-slate-700">
-          <div><b>حالة السيرفر:</b> <span id="diagServerStatus">جاري الفحص...</span></div>
-          <div><b>حالة الجلسة والمزامنة الدائمة:</b> <span id="diagAuthStatus">جاري الفحص...</span></div>
-          <div><b>قاعدة البيانات (orders / workers / profiles):</b> <span id="diagDbStatus">جاري الفحص...</span></div>
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="font-extrabold text-base text-slate-900">👤 حسابي</h2>
+          <p id="authUserInfo" class="text-xs text-slate-500 mt-0.5">سجّل دخولك لحفظ طلباتك وبياناتك على جميع أجهزتك</p>
         </div>
 
         <div id="authLoggedOutBox" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <input id="authEmail" type="email" placeholder="البريد الإلكتروني"
-              class="px-3.5 py-2 text-sm rounded-xl border border-slate-200" />
+              class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
             <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف+)"
-              class="px-3.5 py-2 text-sm rounded-xl border border-slate-200" />
+              class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
             <div class="flex gap-2">
               <button type="button" onclick="signInCloud()"
-                class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2 rounded-xl">
-                دخول
+                class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2.5 rounded-xl">
+                تسجيل الدخول
               </button>
               <button type="button" onclick="signUpCloud()"
-                class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2 rounded-xl">
-                إنشاء حساب
+                class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2.5 rounded-xl">
+                حساب جديد
               </button>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <span class="text-xs text-slate-600">دخول فوري بدون كلمة مرور عبر رابط يُرسل لبريدك:</span>
+            <span class="text-xs text-slate-600">دخول سريع بدون كلمة مرور عبر رابط يُرسل لبريدك:</span>
             <button type="button" onclick="sendMagicLinkCloud()"
               class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">
-              ✉️ رابط دخول سريع
+              ✉️ إرسال رابط الدخول
             </button>
           </div>
         </div>
 
-        <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
-          <span id="authLoggedInLabel" class="text-xs text-emerald-800 font-bold">الحساب متصل بالسحابة والمزامنة التلقائية مفعّلة.</span>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="syncCloudData(true)"
-              class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
-              مزامنة الآن
-            </button>
-            <button type="button" onclick="signOutCloud()"
-              class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl">
-              خروج
-            </button>
-          </div>
+        <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
+          <span id="authLoggedInLabel" class="text-xs text-emerald-900 font-bold">تم تسجيل الدخول بنجاح ✔</span>
+          <button type="button" onclick="signOutCloud()"
+            class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl">
+            تسجيل الخروج
+          </button>
         </div>
       </div>
 
       <form onsubmit="saveAccountProfile(event)" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-        <h3 class="font-extrabold text-sm text-slate-900">بيانات الحساب والربط السريع (تُحفظ وتُزامن تلقائياً)</h3>
+        <h3 class="font-extrabold text-sm text-slate-900">معلوماتي الشخصية</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label for="profName" class="block text-xs font-bold mb-1">الاسم</label>
-            <input id="profName" type="text" placeholder="اسمك الكامل"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200" />
+            <label for="profName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
+            <input id="profName" type="text" placeholder="اكتب اسمك"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
           </div>
           <div>
-            <label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي (واتساب / اتصال)</label>
+            <label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
             <input id="profPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="07700000000"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200" />
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
           </div>
           <div>
-            <label for="profGov" class="block text-xs font-bold mb-1">المحافظة الافتراضية</label>
-            <select id="profGov" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"></select>
+            <label for="profGov" class="block text-xs font-bold mb-1">المحافظة</label>
+            <select id="profGov" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white"></select>
           </div>
         </div>
-        <div class="flex justify-end">
+        <div class="flex justify-end pt-1">
           <button type="submit"
-            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-4 py-2 rounded-xl">
-            حفظ ومزامنة البيانات
+            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl">
+            حفظ المعلومات
           </button>
         </div>
       </form>
-
-      <!-- كود SQL السريع لتهيئة جداول Supabase عند الحاجة -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-extrabold text-sm text-slate-900">🛠️ كود تهيئة جداول قاعدة البيانات في Supabase</h3>
-          <button type="button" onclick="copySqlSetup()"
-            class="bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold px-3 py-1.5 rounded-xl">
-            📋 نسخ كود SQL
-          </button>
-        </div>
-        <p class="text-xs text-slate-500">
-          إذا أظهرت خانة «قاعدة البيانات» أعلاه أي تنبيه، انسخ هذا الكود والصقه في <b>SQL Editor</b> داخل Supabase واضغط <b>Run</b>:
-        </p>
-        <pre id="sqlSetupCode" dir="ltr" class="bg-slate-900 text-emerald-300 text-[11px] p-3 rounded-xl overflow-x-auto leading-relaxed">create table if not exists public.workers (
-  id text primary key,
-  user_id text,
-  name text not null,
-  phone text,
-  gov text,
-  area text,
-  specialties jsonb default '[]'::jsonb,
-  doc_path text,
-  verified boolean default false,
-  active boolean default true,
-  created_at timestamptz default now()
-);
-
-create table if not exists public.orders (
-  id text primary key,
-  customer_id text,
-  worker_user_id text,
-  worker_id text,
-  worker_name text,
-  customer text not null,
-  phone text,
-  specialty text,
-  gov text,
-  area text,
-  scheduled_time text,
-  price numeric default 0,
-  payment_method text,
-  details text,
-  attachment_path text,
-  status text default 'بانتظار عامل',
-  customer_confirmed boolean default false,
-  worker_confirmed boolean default false,
-  settled boolean default false,
-  created_at timestamptz default now()
-);
-
-create table if not exists public.profiles (
-  id text primary key,
-  full_name text,
-  phone text,
-  role text default 'customer',
-  default_gov text default 'بغداد',
-  wallet_balance numeric default 0,
-  updated_at timestamptz default now()
-);
-
-create table if not exists public.app_settings (
-  id int primary key,
-  commission_rate numeric default 10,
-  updated_at timestamptz default now()
-);
-
-insert into public.app_settings (id, commission_rate) values (1, 10) on conflict (id) do nothing;
-
-alter table public.workers disable row level security;
-alter table public.orders disable row level security;
-alter table public.profiles disable row level security;
-alter table public.app_settings disable row level security;
-
-grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on all tables in schema public to anon, authenticated;
-notify pgrst, 'reload schema';</pre>
-      </div>
     </section>
 
-    <!-- ================= قوائم العامل ================= -->
-
+    <!-- ================= واجهة العامل: الطلبات ================= -->
     <section id="view-worker-jobs" class="hidden space-y-4 animate-fade">
-      <div class="bg-gradient-to-l from-amber-500 to-amber-400 text-teal-950 rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="bg-gradient-to-l from-amber-500 to-amber-400 text-teal-950 rounded-3xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">فرز حسب الأقرب جغرافياً • حجز حصري • رموز PIN</span>
-          <h2 class="text-xl font-extrabold mt-1">الطلبات وأعمالك</h2>
-          <p id="activeWorkerBanner" class="text-xs text-teal-950/85 mt-0.5">أنشئ أو فعّل ملفك المهني لقبول الطلبات.</p>
+          <span class="inline-block text-[11px] bg-teal-950/10 px-2.5 py-0.5 rounded-full font-bold">قدّم عرض السعر المناسب لكل طلب</span>
+          <h2 class="text-xl font-extrabold mt-1">الطلبات المتاحة وأعمالك</h2>
+          <p id="activeWorkerBanner" class="text-xs text-teal-950/85 mt-0.5">أنشئ ملفك المهني لتقديم عروض الأسعار.</p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
           <button type="button" onclick="refreshWorkerProximity()"
@@ -455,7 +374,7 @@ notify pgrst, 'reload schema';</pre>
           </button>
           <button type="button" id="liveShareToggleBtn" onclick="toggleLiveLocationSharing()"
             class="bg-teal-900 hover:bg-teal-800 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition">
-            📡 بث موقعي المباشر
+            📡 بث موقعي
           </button>
         </div>
       </div>
@@ -464,11 +383,12 @@ notify pgrst, 'reload schema';</pre>
       <div id="workerOrdersList" class="space-y-3"></div>
     </section>
 
+    <!-- ================= واجهة العامل: ملفي المهني ================= -->
     <section id="view-worker-profile" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div>
-          <h2 class="font-extrabold text-base text-slate-900">ملفاتك المهنية ومؤشر الالتزام</h2>
-          <p class="text-xs text-slate-500">اختر الملف النشط أو بدّل حالة التوفر — إلغاءات الزبون لا تؤثر على تقييم التزامك</p>
+          <h2 class="font-extrabold text-base text-slate-900">ملفاتي المهنية</h2>
+          <p class="text-xs text-slate-500">اختر الملف النشط لتقديم العروض واستقبال الأعمال</p>
         </div>
         <div id="workersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
@@ -476,7 +396,7 @@ notify pgrst, 'reload schema';</pre>
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="border-b border-slate-100 pb-3">
           <h2 class="font-extrabold text-lg text-slate-900">إضافة ملف مهني جديد</h2>
-          <p class="text-xs text-slate-500">أدخل بياناتك واختر اختصاصاتك ليتم نشرها ومزامنتها فوراً</p>
+          <p class="text-xs text-slate-500">أدخل بياناتك واختر اختصاصاتك ليظهر ملفك للزبائن</p>
         </div>
 
         <form onsubmit="registerWorker(event)" class="space-y-4">
@@ -507,7 +427,7 @@ notify pgrst, 'reload schema';</pre>
           </div>
 
           <div>
-            <label for="wDocFile" class="block text-xs font-bold mb-1">البطاقة الوطنية أو وثيقة مهنية (موصى به للتوثيق — حتى 5MB)</label>
+            <label for="wDocFile" class="block text-xs font-bold mb-1">البطاقة الوطنية أو وثيقة مهنية (اختياري للتوثيق)</label>
             <input id="wDocFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
               class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
           </div>
@@ -519,62 +439,46 @@ notify pgrst, 'reload schema';</pre>
 
           <button type="submit" id="wSubmitBtn"
             class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition">
-            حفظ ونشر الملف المهني
+            حفظ الملف المهني
           </button>
         </form>
       </div>
     </section>
 
+    <!-- ================= واجهة العامل: المحفظة والأرباح ================= -->
     <section id="view-worker-earnings" class="hidden space-y-4 animate-fade">
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-teal-200 shadow-sm">
-          <p class="text-xs text-slate-500">رصيد المحفظة المتاح</p>
-          <p id="workerWalletBalance" class="text-xl font-extrabold text-teal-800 mt-1">0 د.ع</p>
+          <p class="text-xs text-slate-500">رصيد المحفظة</p>
+          <p id="workerWalletBalance" class="text-lg sm:text-xl font-extrabold text-teal-800 mt-1">0 د.ع</p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-500">صافي أرباح الأعمال</p>
-          <p id="workerNetTotal" class="text-xl font-extrabold text-emerald-700 mt-1">0 د.ع</p>
+          <p class="text-xs text-slate-500">صافي الأرباح</p>
+          <p id="workerNetTotal" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-1">0 د.ع</p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-500">عمولة المنصة المستقطعة</p>
-          <p id="workerCommissionTotal" class="text-xl font-extrabold text-amber-600 mt-1">0 د.ع</p>
+          <p class="text-xs text-slate-500">عمولة المنصة</p>
+          <p id="workerCommissionTotal" class="text-lg sm:text-xl font-extrabold text-amber-600 mt-1">0 د.ع</p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-500">الأعمال المكتملة</p>
-          <p id="workerPaidCount" class="text-xl font-extrabold text-slate-800 mt-1">0 طلب</p>
-        </div>
-      </div>
-
-      <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="font-extrabold text-sm text-slate-900">محفظة الضمان والتسوية (ZainCash / FIB / Wayl)</h3>
-          <p class="text-xs text-slate-500">تُضاف أرباح الدفع الإلكتروني تلقائياً بعد إدخال رمز الإنجاز، وتُخصم عمولة الطلبات النقدية من الرصيد.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="topUpWorkerWallet(25000, 'ZainCash v2')"
-            class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
-            + شحن 25,000 د.ع (زين كاش)
-          </button>
-          <button type="button" onclick="topUpWorkerWallet(50000, 'FIB')"
-            class="bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold px-3.5 py-2 rounded-xl">
-            + شحن 50,000 د.ع (FIB)
-          </button>
+          <p class="text-xs text-slate-500">الأعمال المنجزة</p>
+          <p id="workerPaidCount" class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1">0 طلب</p>
         </div>
       </div>
 
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
-        <h3 class="font-extrabold text-sm text-slate-900">سجل الحركات المالية للمحفظة</h3>
+        <h3 class="font-extrabold text-sm text-slate-900">سجل الحركات المالية</h3>
         <div id="walletLedgerList" class="space-y-2 text-xs"></div>
       </div>
     </section>
 
-    <!-- ================= لوحة تحكم المدير ================= -->
+    <!-- ================= لوحة تحكم الإدارة ================= -->
     <section id="view-admin" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 class="font-extrabold text-lg text-slate-900">لوحة الإدارة والتشغيل</h2>
-            <p class="text-xs text-slate-500">مؤشرات الأداء، البوابات المالية، فض النزاعات، العمولة، والتوثيق</p>
+            <h2 class="font-extrabold text-lg text-slate-900">لوحة الإدارة</h2>
+            <p class="text-xs text-slate-500">متابعة الطلبات، العمال، النزاعات، ونسبة العمولة</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <label for="commissionRateInput" class="text-xs font-bold">العمولة (%):</label>
@@ -590,36 +494,18 @@ notify pgrst, 'reload schema';</pre>
 
         <div id="adminSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>
 
-        <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-3.5 space-y-2">
-          <h3 class="font-extrabold text-xs text-teal-950">بوابات الدفع المفعّلة في المنصة</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div class="bg-white p-2.5 rounded-xl border border-teal-100 flex items-center justify-between">
-              <span class="font-bold">ZainCash v2</span>
-              <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">مفعّل</span>
-            </div>
-            <div class="bg-white p-2.5 rounded-xl border border-teal-100 flex items-center justify-between">
-              <span class="font-bold">مصرف العراق الأول FIB</span>
-              <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">مفعّل</span>
-            </div>
-            <div class="bg-white p-2.5 rounded-xl border border-teal-100 flex items-center justify-between">
-              <span class="font-bold">مجمّع Wayl (بطاقات/محافظ)</span>
-              <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">مفعّل</span>
-            </div>
-          </div>
-        </div>
-
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-rose-800">النزاعات وتذاكر الدعم المفتوحة</h3>
+          <h3 class="font-extrabold text-sm text-rose-800">النزاعات المفتوحة</h3>
           <div id="adminDisputesList" class="space-y-2"></div>
         </div>
 
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-slate-900">الطلبات</h3>
+          <h3 class="font-extrabold text-sm text-slate-900">جميع الطلبات</h3>
           <div id="adminOrdersList" class="space-y-2.5"></div>
         </div>
 
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
-          <h3 class="font-extrabold text-sm text-slate-900">توثيق وإدارة الملفات المهنية</h3>
+          <h3 class="font-extrabold text-sm text-slate-900">توثيق وإدارة العمال</h3>
           <div id="adminWorkersList" class="space-y-2"></div>
         </div>
 
@@ -634,24 +520,54 @@ notify pgrst, 'reload schema';</pre>
           </label>
           <button type="button" onclick="clearAllAppData()"
             class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
-            مسح كافة البيانات
+            مسح البيانات
           </button>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 space-y-2">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-sm text-slate-900">سجل الأخطاء</h3>
-            <button type="button" onclick="clearErrorLogs()"
-              class="text-xs text-slate-500 hover:text-rose-700 font-bold">
-              مسح السجل
-            </button>
-          </div>
-          <div id="errorLogsList" class="space-y-1.5 text-xs"></div>
         </div>
       </div>
     </section>
 
   </main>
+
+  <!-- نافذة تقديم عرض سعر من قبل العامل -->
+  <div id="offerModal" role="dialog" aria-modal="true" aria-labelledby="offerModalTitle"
+    onclick="if(event.target === this) closeOfferModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 id="offerModalTitle" class="font-extrabold text-sm">تقديم عرض سعر للزبون</h3>
+          <p id="offerModalSub" class="text-[11px] text-teal-200"></p>
+        </div>
+        <button type="button" onclick="closeOfferModal()" aria-label="إغلاق"
+          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="submitWorkerOffer(event)" class="p-5 space-y-3.5 text-xs">
+        <div>
+          <label for="offerPriceInput" class="block font-bold mb-1 text-slate-800">السعر الذي تقترحه للعمل (د.ع)</label>
+          <input id="offerPriceInput" type="number" required min="5000" max="10000000" step="1000"
+            class="w-full px-3.5 py-2.5 text-base font-extrabold rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600" />
+          <span id="offerGuideHint" class="text-[11px] text-teal-700 font-semibold block mt-1"></span>
+        </div>
+
+        <div>
+          <label for="offerNoteInput" class="block font-bold mb-1 text-slate-800">رسالة قصيرة للزبون (اختياري)</label>
+          <input id="offerNoteInput" type="text" maxlength="100" placeholder="مثال: أصل خلال 20 دقيقة مع كامل المعدات"
+            class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeOfferModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold">
+            إلغاء
+          </button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold">
+            إرسال العرض ✔
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- نافذة الدفع وتأمين المبلغ في الضمان -->
   <div id="escrowPayModal" role="dialog" aria-modal="true" aria-labelledby="escrowPayTitle"
@@ -660,32 +576,26 @@ notify pgrst, 'reload schema';</pre>
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
         <div>
-          <h3 id="escrowPayTitle" class="font-extrabold text-sm sm:text-base">بوابة الدفع والضمان المالي</h3>
+          <h3 id="escrowPayTitle" class="font-extrabold text-sm sm:text-base">تأمين المبلغ عبر بوابة الدفع</h3>
           <p id="escrowPaySub" class="text-[11px] text-teal-200"></p>
         </div>
         <button type="button" onclick="closeEscrowPayModal()" aria-label="إغلاق"
           class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="confirmEscrowPayment(event)" class="p-5 space-y-3.5 text-xs">
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
           <div class="flex justify-between">
-            <span class="text-slate-500">رقم المرجع (UUID):</span>
-            <span id="escrowTxRef" class="font-mono font-bold text-slate-800"></span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-500">البوابة المختارة:</span>
+            <span class="text-slate-500">بوابة الدفع:</span>
             <span id="escrowGatewayName" class="font-extrabold text-teal-800"></span>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-500">المبلغ المحجوز في الضمان:</span>
+            <span class="text-slate-500">المبلغ المتفق عليه:</span>
             <span id="escrowAmountDisplay" class="font-extrabold text-sm text-emerald-700"></span>
           </div>
         </div>
 
-        <div id="escrowGatewayDetails" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950 leading-relaxed"></div>
-
-        <p class="text-[11px] text-slate-500">
-          يُحفظ المبلغ في حساب الضمان ولا يُفرج عنه للعامل إلا بعد إدخال <b>رمز الإنجاز (Finish PIN)</b> الذي لديك.
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          يُحفظ المبلغ في الضمان ولا يُسلّم للعامل إلا بعد إتمام العمل وإعطائه <b>رمز الإنجاز</b> الخاص بك.
         </p>
 
         <div class="flex items-center justify-end gap-2 pt-1">
@@ -695,7 +605,7 @@ notify pgrst, 'reload schema';</pre>
           </button>
           <button type="submit"
             class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">
-            تأكيد الدفع وحجز الضمان ✔
+            تأكيد الدفع ✔
           </button>
         </div>
       </form>
@@ -715,7 +625,7 @@ notify pgrst, 'reload schema';</pre>
       <form onsubmit="submitWorkerRating(event)" class="p-5 space-y-3">
         <div class="flex justify-center gap-2" id="starPickerRow"></div>
         <div>
-          <label for="ratingCommentInput" class="block text-xs font-bold mb-1">ملاحظتك عن التزام وجودة العامل (اختياري)</label>
+          <label for="ratingCommentInput" class="block text-xs font-bold mb-1">ملاحظتك (اختياري)</label>
           <textarea id="ratingCommentInput" rows="2" maxlength="200" placeholder="عمل ممتاز والتزام بالموعد..."
             class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200"></textarea>
         </div>
@@ -739,12 +649,12 @@ notify pgrst, 'reload schema';</pre>
     class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="adminPinTitle" class="font-extrabold text-sm">دخول المدير</h3>
+        <h3 id="adminPinTitle" class="font-extrabold text-sm">دخول الإدارة</h3>
         <button type="button" onclick="closeAdminPinModal()" aria-label="إغلاق"
           class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="verifyAdminPin(event)" class="p-5 space-y-3">
-        <label for="adminPinInput" class="block text-xs font-bold text-slate-700">أدخل رمز الإدارة السري (الافتراضي: 123456)</label>
+        <label for="adminPinInput" class="block text-xs font-bold text-slate-700">أدخل الرمز السري للإدارة</label>
         <input id="adminPinInput" type="password" required autocomplete="off" placeholder="الرمز السري"
           class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
         <div class="flex items-center justify-end gap-2 pt-1">
@@ -754,7 +664,7 @@ notify pgrst, 'reload schema';</pre>
           </button>
           <button type="submit"
             class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
-            تأكيد
+            دخول
           </button>
         </div>
       </form>
@@ -783,27 +693,27 @@ notify pgrst, 'reload schema';</pre>
           </button>
           <button type="submit"
             class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
-            تحقق وتأكيد
+            تأكيد
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة فتح تذكرة نزاع -->
+  <!-- نافذة فتح نزاع -->
   <div id="disputeModal" role="dialog" aria-modal="true" aria-labelledby="disputeModalTitle"
     onclick="if(event.target === this) closeDisputeModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-rose-800 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="disputeModalTitle" class="font-extrabold text-sm">فتح نزاع وتجميد التسوية</h3>
+        <h3 id="disputeModalTitle" class="font-extrabold text-sm">إبلاغ عن مشكلة أو نزاع</h3>
         <button type="button" onclick="closeDisputeModal()" aria-label="إغلاق"
           class="text-rose-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form onsubmit="submitDisputeTicket(event)" class="p-5 space-y-3">
-        <p class="text-xs text-slate-600">سيتم تجميد تسوية هذا الطلب وإحالته إلى إدارة المنصة لمراجعة السجلات وحسم النزاع.</p>
+        <p class="text-xs text-slate-600">سيتم إيقاف تسوية الطلب وإحالته إلى الإدارة لمراجعة المشكلة وحلها.</p>
         <div>
-          <label for="disputeReasonInput" class="block text-xs font-bold mb-1">سبب النزاع أو الشكوى</label>
+          <label for="disputeReasonInput" class="block text-xs font-bold mb-1">تفاصيل المشكلة</label>
           <textarea id="disputeReasonInput" rows="3" required minlength="6" maxlength="300"
             placeholder="اشرح المشكلة بوضوح..."
             class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200"></textarea>
@@ -815,20 +725,20 @@ notify pgrst, 'reload schema';</pre>
           </button>
           <button type="submit"
             class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">
-            إرسال النزاع
+            إرسال
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة إنشاء طلب جديد + تحديد الموقع الدقيق -->
+  <!-- نافذة إنشاء طلب جديد (العمال هم من يحددون السعر) -->
   <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
     onclick="if(event.target === this) closeOrderModal()"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
       <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="orderModalTitle" class="font-extrabold text-base">إنشاء طلب جديد</h3>
+        <h3 id="orderModalTitle" class="font-extrabold text-base">إنشاء طلب خدمة جديد</h3>
         <button type="button" onclick="closeOrderModal()" aria-label="إغلاق"
           class="text-teal-100 hover:text-white text-2xl leading-none">&times;</button>
       </div>
@@ -850,8 +760,9 @@ notify pgrst, 'reload schema';</pre>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="oSpecialty" class="block text-xs font-bold mb-1">الاختصاص</label>
+            <label for="oSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label>
             <select id="oSpecialty" onchange="onOrderSpecialtyChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+            <span id="priceGuideHint" class="text-[10px] text-teal-700 font-bold block mt-1"></span>
           </div>
           <div>
             <label for="oGov" class="block text-xs font-bold mb-1">المحافظة</label>
@@ -866,7 +777,7 @@ notify pgrst, 'reload schema';</pre>
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
-            <label for="oTime" class="block text-xs font-bold mb-1">الموعد</label>
+            <label for="oTime" class="block text-xs font-bold mb-1">الموعد المناسب</label>
             <input id="oTime" required type="datetime-local"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
@@ -875,8 +786,8 @@ notify pgrst, 'reload schema';</pre>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-extrabold text-slate-900">📍 تحديد موقعك الدقيق على الخريطة</span>
-              <p class="text-[11px] text-slate-500">يظهر حصرياً للعامل الذي يقبل الطلب</p>
+              <span class="text-xs font-extrabold text-slate-900">📍 حدد موقعك على الخريطة</span>
+              <p class="text-[11px] text-slate-500">يظهر فقط للعامل الذي تختاره بنفسك</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="toggleOrderMapLayer()"
@@ -898,43 +809,40 @@ notify pgrst, 'reload schema';</pre>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="oPrice" class="block text-xs font-bold mb-1">الأجر (د.ع)</label>
-            <input id="oPrice" required type="number" min="5000" max="10000000" step="1000" value="30000"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-            <span id="priceGuideHint" class="text-[10px] text-teal-700 font-bold"></span>
-          </div>
-          <div>
-            <label for="oPaymentMethod" class="block text-xs font-bold mb-1">بوابة الدفع</label>
+            <label for="oPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع المفضلة</label>
             <select id="oPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
-              <option value="ZainCash v2 (ضمان مالي)">ZainCash v2 (محفظة وبطاقات)</option>
-              <option value="مصرف العراق الأول FIB (ضمان مالي)">مصرف العراق الأول FIB (QR / تطبيق)</option>
-              <option value="مجمّع Wayl (بطاقات، FastPay، AsiaPay، NassWallet)">Wayl (ماستركارد / كي كارد / محافظ)</option>
               <option value="نقداً عند الإنجاز">نقداً عند الإنجاز</option>
+              <option value="ZainCash v2 (ضمان مالي)">ZainCash (محفظة زين كاش)</option>
+              <option value="مصرف العراق الأول FIB (ضمان مالي)">مصرف العراق الأول FIB</option>
+              <option value="مجمّع Wayl (بطاقات ومحافظ)">Wayl (ماستركارد / كي كارد)</option>
             </select>
           </div>
+          <div>
+            <label for="oAttachment" class="block text-xs font-bold mb-1">صورة للعطل أو المكان (اختياري)</label>
+            <input id="oAttachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
+              class="w-full text-xs text-slate-600 file:ml-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
+          </div>
         </div>
 
         <div>
-          <label for="oAttachment" class="block text-xs font-bold mb-1">مرفق أو صورة (اختياري — حتى 5MB)</label>
-          <input id="oAttachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
-            class="w-full text-xs text-slate-600 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
-        </div>
-
-        <div>
-          <label for="oDetails" class="block text-xs font-bold mb-1">تفاصيل العمل</label>
+          <label for="oDetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label>
           <textarea id="oDetails" rows="2" required minlength="4" maxlength="400"
-            placeholder="اكتب تفاصيل العمل المطلوب..."
+            placeholder="اشرح تفاصيل العمل حتى يقدّم لك العمال السعر المناسب..."
             class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
         </div>
 
-        <div class="pt-2 flex items-center justify-end gap-2">
+        <div class="bg-teal-50/70 border border-teal-100 rounded-xl p-2.5 text-[11px] text-teal-900">
+          💡 بعد نشر الطلب، سيقوم العمال المتاحون بإرسال عروض أسعارهم لتختار العامل الأنسب لك.
+        </div>
+
+        <div class="pt-1 flex items-center justify-end gap-2">
           <button type="button" onclick="closeOrderModal()"
             class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
           <button type="submit" id="oSubmitBtn"
             class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
-            نشر الطلب
+            نشر الطلب واستقبال العروض
           </button>
         </div>
       </form>
@@ -948,7 +856,7 @@ notify pgrst, 'reload schema';</pre>
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
         <div>
-          <h3 id="liveTrackTitle" class="font-extrabold text-sm sm:text-base">الخريطة والتتبع المباشر</h3>
+          <h3 id="liveTrackTitle" class="font-extrabold text-sm sm:text-base">الخريطة والتتبع</h3>
           <p id="liveTrackSubtitle" class="text-[11px] text-teal-200"></p>
         </div>
         <button type="button" onclick="closeLiveTrackingModal()" aria-label="إغلاق"
@@ -986,8 +894,8 @@ notify pgrst, 'reload schema';</pre>
 
       <button type="button" onclick="switchTab('customer-account')" data-tab="customer-account"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">☁️</span>
-        <span>حسابي والسحابة</span>
+        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👤</span>
+        <span>حسابي</span>
       </button>
     </div>
   </nav>
@@ -1014,21 +922,15 @@ notify pgrst, 'reload schema';</pre>
         <span>المحفظة</span>
       </button>
 
-      <button type="button" onclick="openCloudPanel()" data-tab="customer-account"
+      <button type="button" onclick="openAccountTab()" data-tab="customer-account"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">☁️</span>
-        <span>السحابة</span>
+        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👤</span>
+        <span>حسابي</span>
       </button>
     </div>
   </nav>
 
   <script>
-    /* إخفاء تنبيه المعاينة الثابت فوراً */
-    (function () {
-      var n = document.getElementById("staticPreviewNotice");
-      if (n) n.style.display = "none";
-    })();
-
     const SUPABASE_CONFIG = {
       url: "https://iprkevhpfunqtfhxubot.supabase.co".replace(/\s+/g, ""),
       anonKey: [
@@ -1043,7 +945,7 @@ notify pgrst, 'reload schema';</pre>
 
     const SESSION_STORAGE_KEY = "iraq_workers_sb_session_v3";
     const ADMIN_PIN_SHA256 = "f34788f392c7a7c5a18a21e9b71c616a760b216a183b41bbde4d7785b74a2232";
-    const STORAGE_KEY = "iraq_workers_app_v16_complete";
+    const STORAGE_KEY = "iraq_workers_app_v18_clean";
     const IRAQI_PHONE_REGEX = /^07[3-9][0-9]{8}$/;
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const VALID_PORTALS = ["portal", "customer", "worker", "admin"];
@@ -1066,14 +968,10 @@ notify pgrst, 'reload schema';</pre>
       return typeof val === "string" && UUID_REGEX.test(val);
     }
 
-    /* ================= محرك سحابي مدمج مع إعادة اتصال تلقائية وقناة Realtime ================= */
-    const CloudEngine = {
+    /* ================= محرك المزامنة الخلفية الصامتة ================= */
+    const BackendSync = {
       session: null,
       reachable: false,
-      connecting: true,
-      consecutiveFailures: 0,
-      lastError: "",
-      lastSuccessAt: 0,
       ws: null,
       wsHeartbeatTimer: null,
       wsReconnectTimer: null,
@@ -1130,23 +1028,6 @@ notify pgrst, 'reload schema';</pre>
         };
       },
 
-      markSuccess() {
-        this.reachable = true;
-        this.connecting = false;
-        this.consecutiveFailures = 0;
-        this.lastError = "";
-        this.lastSuccessAt = Date.now();
-      },
-
-      markFailure(errMsg) {
-        this.consecutiveFailures += 1;
-        this.lastError = errMsg || "تعذر الاتصال بالسيرفر";
-        if (this.consecutiveFailures >= 2) {
-          this.reachable = false;
-          this.connecting = false;
-        }
-      },
-
       async request(path, options = {}, timeoutMs = 10000, allowRetryWithAnon = true) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -1177,32 +1058,12 @@ notify pgrst, 'reload schema';</pre>
             }
             const err = new Error(msg);
             err.status = res.status;
-            err.payload = data;
             throw err;
           }
-          this.markSuccess();
+          this.reachable = true;
           return data;
-        } catch (err) {
-          if (err && err.name === "AbortError") {
-            throw new Error("انتهت مهلة الاتصال بسيرفر السحابة");
-          }
-          throw err;
         } finally {
           clearTimeout(timer);
-        }
-      },
-
-      async ping() {
-        try {
-          await this.request("/rest/v1/", {
-            method: "GET",
-            headers: this.headers({}, false)
-          }, 8000, false);
-          this.markSuccess();
-          return { ok: true };
-        } catch (err) {
-          this.markFailure(err.message || "فشل الاتصال بالسيرفر");
-          return { ok: false, error: this.lastError };
         }
       },
 
@@ -1243,9 +1104,8 @@ notify pgrst, 'reload schema';</pre>
           this.ws = socket;
 
           socket.onopen = () => {
-            this.markSuccess();
-            updateCloudStatusUI();
-            const joinPayload = {
+            this.reachable = true;
+            socket.send(JSON.stringify({
               topic: "realtime:public",
               event: "phx_join",
               payload: {
@@ -1261,8 +1121,7 @@ notify pgrst, 'reload schema';</pre>
                 }
               },
               ref: String(this.wsRefCounter++)
-            };
-            socket.send(JSON.stringify(joinPayload));
+            }));
 
             clearInterval(this.wsHeartbeatTimer);
             this.wsHeartbeatTimer = setInterval(() => {
@@ -1277,7 +1136,7 @@ notify pgrst, 'reload schema';</pre>
             }, 25000);
           };
 
-          socket.onmessage = (evt) => {
+          socket.onmessage = evt => {
             try {
               const msg = JSON.parse(evt.data);
               if (msg && msg.event === "postgres_changes") {
@@ -1355,14 +1214,6 @@ notify pgrst, 'reload schema';</pre>
         });
       },
 
-      async insert(table, payload, prefer = "return=representation") {
-        return this.request(`/rest/v1/${table}`, {
-          method: "POST",
-          headers: this.headers({ Prefer: prefer }),
-          body: JSON.stringify(payload)
-        });
-      },
-
       async upsert(table, payload) {
         return this.request(`/rest/v1/${table}`, {
           method: "POST",
@@ -1403,11 +1254,7 @@ notify pgrst, 'reload schema';</pre>
             body: file,
             signal: controller.signal
           });
-          if (!res.ok) {
-            const errTxt = await res.text();
-            throw new Error("فشل رفع الملف: " + errTxt.slice(0, 100));
-          }
-          this.markSuccess();
+          if (!res.ok) throw new Error("تعذر رفع الصورة");
           return objectPath;
         } finally {
           clearTimeout(timer);
@@ -1423,14 +1270,13 @@ notify pgrst, 'reload schema';</pre>
         if (data && data.signedURL) {
           return SUPABASE_CONFIG.url + "/storage/v1" + data.signedURL;
         }
-        throw new Error("تعذر توليد رابط المرفق");
+        throw new Error("تعذر فتح المرفق");
       }
     };
 
-    /* تحميل الجلسة المحفوظة فوراً عند بدء قراءة السكربت */
-    CloudEngine.loadSavedSession();
+    BackendSync.loadSavedSession();
 
-    /* محمّل خرائط Leaflet غير حاجب عند فتح نافذة الخريطة فقط */
+    /* محمّل خرائط Leaflet عند الحاجة */
     function loadScriptFallback(urls) {
       return new Promise(function (resolve, reject) {
         var idx = 0;
@@ -1480,8 +1326,7 @@ notify pgrst, 'reload schema';</pre>
         ]);
         leafletPromise = loadScriptFallback([
           "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
-          "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-          "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         ]).then(function () { return true; }).catch(function () { return false; });
       }
       return leafletPromise;
@@ -1511,11 +1356,11 @@ notify pgrst, 'reload schema';</pre>
     const GOVERNORATES = Object.keys(GOV_COORDS);
 
     const SPECIALTIES = [
-      { id: "caregiver", name: "منوّم ومرافق مريض", icon: "🩺", desc: "مرافقة وعناية منزلية أو بالمستشفى", guideRange: "40,000 - 65,000 د.ع", defaultPrice: 45000 },
-      { id: "cleaning", name: "تنظيف منازل", icon: "🧹", desc: "تنظيف شامل للبيوت والمكاتب", guideRange: "30,000 - 50,000 د.ع", defaultPrice: 35000 },
       { id: "electrician", name: "كهربائي", icon: "⚡", desc: "تأسيس وصيانة كهرباء وأعطال", guideRange: "25,000 - 45,000 د.ع", defaultPrice: 30000 },
       { id: "plumber", name: "سباك ومجاري", icon: "🔧", desc: "تسليك، أنابيب، وصحيات", guideRange: "25,000 - 45,000 د.ع", defaultPrice: 30000 },
       { id: "ac", name: "تبريد وسبالت", icon: "❄️", desc: "غسل وصيانة ونصب سبالت", guideRange: "20,000 - 40,000 د.ع", defaultPrice: 25000 },
+      { id: "cleaning", name: "تنظيف منازل", icon: "🧹", desc: "تنظيف شامل للبيوت والمكاتب", guideRange: "30,000 - 50,000 د.ع", defaultPrice: 35000 },
+      { id: "caregiver", name: "منوّم ومرافق مريض", icon: "🩺", desc: "مرافقة وعناية منزلية أو بالمستشفى", guideRange: "40,000 - 65,000 د.ع", defaultPrice: 45000 },
       { id: "construction", name: "عمالة بناء", icon: "🧱", desc: "مساعدة بناء، تحميل، وترميم", guideRange: "30,000 - 50,000 د.ع", defaultPrice: 35000 },
       { id: "moving", name: "نقل أثاث ومساعدة", icon: "📦", desc: "تحميل وتنزيل وترتيب أغراض", guideRange: "35,000 - 60,000 د.ع", defaultPrice: 40000 },
       { id: "painting", name: "صباغ وديكور", icon: "🖌️", desc: "صبغ جدران، معجون، ولمسات", guideRange: "40,000 - 70,000 د.ع", defaultPrice: 45000 },
@@ -1523,14 +1368,13 @@ notify pgrst, 'reload schema';</pre>
       { id: "daily", name: "عامل يومي عام", icon: "🤝", desc: "مساعدة عامة حسب حاجة الزبون", guideRange: "20,000 - 35,000 د.ع", defaultPrice: 25000 }
     ];
 
-    let cloudUser = (CloudEngine.session && CloudEngine.session.user) ? CloudEngine.session.user : null;
-    let isCloudAdmin = false;
+    let currentUser = (BackendSync.session && BackendSync.session.user) ? BackendSync.session.user : null;
+    let isBackendAdmin = false;
     let isSyncing = false;
     let syncPendingTrigger = false;
     let isSubmitting = false;
     let adminUnlocked = false;
     let autoSyncTimer = null;
-    let startupRetryTimer = null;
     let lastLiveGpsPushAt = 0;
 
     let orderPickerMap = null;
@@ -1551,6 +1395,7 @@ notify pgrst, 'reload schema';</pre>
     let liveWorkerCoords = null;
     let currentWorkerCoords = null;
 
+    let pendingOfferOrderId = null;
     let pendingPinContext = null;
     let pendingDisputeOrderId = null;
     let pendingEscrowOrderId = null;
@@ -1600,7 +1445,6 @@ notify pgrst, 'reload schema';</pre>
         },
         savedAddresses: [],
         pendingQueue: [],
-        errorLogs: [],
         workers: [],
         orders: []
       };
@@ -1610,18 +1454,7 @@ notify pgrst, 'reload schema';</pre>
       return String(msg || "حدث خطأ")
         .replace(/07[0-9]{9}/g, "***")
         .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "***")
-        .slice(0, 180);
-    }
-
-    function recordErrorLog(context, err) {
-      const entry = {
-        time: new Date().toISOString(),
-        context: String(context || "app").slice(0, 40),
-        message: sanitizeErrorMessage(err && err.message ? err.message : err)
-      };
-      state.errorLogs = [entry, ...(Array.isArray(state.errorLogs) ? state.errorLogs : [])].slice(0, 20);
-      saveState();
-      if (state.activeTab === "admin" && adminUnlocked) renderErrorLogs();
+        .slice(0, 140);
     }
 
     function normalizeState(rawObj) {
@@ -1643,7 +1476,12 @@ notify pgrst, 'reload schema';</pre>
       const walletLedger = Array.isArray(rawObj.walletLedger) ? rawObj.walletLedger.slice(0, 50) : [];
 
       const workers = Array.isArray(rawObj.workers) ? rawObj.workers.filter(w => w && w.id && w.name) : [];
-      const orders = Array.isArray(rawObj.orders) ? rawObj.orders.filter(o => o && o.id && o.customer) : [];
+      const orders = Array.isArray(rawObj.orders)
+        ? rawObj.orders.filter(o => o && o.id && o.customer).map(o => ({
+            ...o,
+            offers: Array.isArray(o.offers) ? o.offers : []
+          }))
+        : [];
       const activeWorkerId = workers.some(w => w.id === rawObj.activeWorkerId)
         ? rawObj.activeWorkerId
         : (workers[0] ? workers[0].id : null);
@@ -1658,7 +1496,6 @@ notify pgrst, 'reload schema';</pre>
 
       const savedAddresses = Array.isArray(rawObj.savedAddresses) ? rawObj.savedAddresses.slice(0, 8) : [];
       const pendingQueue = Array.isArray(rawObj.pendingQueue) ? rawObj.pendingQueue.slice(0, 120) : [];
-      const errorLogs = Array.isArray(rawObj.errorLogs) ? rawObj.errorLogs.slice(0, 20) : [];
 
       return {
         ...base,
@@ -1673,8 +1510,7 @@ notify pgrst, 'reload schema';</pre>
         workers,
         orders,
         activeWorkerId,
-        pendingQueue,
-        errorLogs
+        pendingQueue
       };
     }
 
@@ -1693,13 +1529,7 @@ notify pgrst, 'reload schema';</pre>
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        updatePendingQueueUI();
       } catch (e) {}
-    }
-
-    function updatePendingQueueUI() {
-      const badge = document.getElementById("pendingQueueBadge");
-      if (badge) badge.textContent = `بانتظار المزامنة: ${state.pendingQueue.length}`;
     }
 
     function enqueueOperation(opType, payload) {
@@ -1720,7 +1550,7 @@ notify pgrst, 'reload schema';</pre>
         syncPendingTrigger = true;
         return;
       }
-      syncCloudData(false);
+      syncAllData();
     }
 
     function escapeHTML(str) {
@@ -1738,7 +1568,7 @@ notify pgrst, 'reload schema';</pre>
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.toastTimer);
-      window.toastTimer = setTimeout(() => el.classList.add("hidden"), 4500);
+      window.toastTimer = setTimeout(() => el.classList.add("hidden"), 4000);
     }
 
     function formatIQD(num) {
@@ -1792,28 +1622,15 @@ notify pgrst, 'reload schema';</pre>
       banner.classList.toggle("hidden", navigator.onLine);
     }
 
-    function openCloudPanel() {
+    function openAccountTab() {
       state.activeTab = "customer-account";
       if (state.portal === "portal") state.portal = "customer";
       saveState();
       applyPortalLayout();
       renderAll();
-      runCloudDiagnostics(false);
     }
 
-    function forceReloadNoCache() {
-      window.location.href = window.location.origin + window.location.pathname + "?v=" + Date.now();
-    }
-
-    function copySqlSetup() {
-      const el = document.getElementById("sqlSetupCode");
-      if (!el) return;
-      navigator.clipboard.writeText(el.textContent).then(() => {
-        showToast("تم نسخ كود SQL — الصقه في SQL Editor في Supabase واضغط Run");
-      });
-    }
-
-    /* ================= المزامنة الفورية وإعادة الاتصال التلقائي ================= */
+    /* ================= إدارة الحساب والمزامنة التلقائية ================= */
 
     function syncProfileInputsFromState() {
       const profName = document.getElementById("profName");
@@ -1824,143 +1641,42 @@ notify pgrst, 'reload schema';</pre>
       if (profGov && state.profile.gov) profGov.value = state.profile.gov;
     }
 
-    function updateCloudStatusUI() {
-      const sub = document.getElementById("cloudStatusSub");
+    function updateAccountUI() {
       const info = document.getElementById("authUserInfo");
       const loggedOutBox = document.getElementById("authLoggedOutBox");
       const loggedInBox = document.getElementById("authLoggedInBox");
       const loggedInLabel = document.getElementById("authLoggedInLabel");
-      const diagBar = document.getElementById("cloudDiagnosticBar");
-      const diagText = document.getElementById("cloudDiagnosticText");
 
-      const pendingCount = state.pendingQueue.length;
-
-      if (CloudEngine.connecting && !CloudEngine.reachable) {
-        if (sub) sub.textContent = "🟡 جاري الاتصال التلقائي بالسحابة...";
-        if (diagBar) diagBar.classList.add("hidden");
-      } else if (!CloudEngine.reachable && navigator.onLine && CloudEngine.consecutiveFailures >= 2) {
-        if (sub) sub.textContent = "🟠 يعيد الاتصال بالسحابة تلقائياً...";
-        if (diagBar && diagText) {
-          diagBar.classList.remove("hidden");
-          diagText.textContent = `⏳ جاري استعادة الاتصال بالسحابة تلقائياً (${CloudEngine.lastError || "تحقق من الإنترنت"})...`;
-        }
-      } else if (cloudUser && cloudUser.email) {
-        if (sub) {
-          sub.textContent = pendingCount > 0
-            ? `🟢 متصل — يرفع ${pendingCount} تحديث تلقائياً...`
-            : `🟢 السحابة متصلة ومزامنة (${cloudUser.email})`;
-        }
-        if (info) info.textContent = `متصل بالسحابة (${cloudUser.email}) • المحفظة: ${formatIQD(state.workerWalletBalance)}`;
-        if (loggedInLabel) {
-          loggedInLabel.textContent = `الحساب مرتبط (${cloudUser.email}) والمزامنة التلقائية مفعّلة ✔`;
-        }
+      if (currentUser && currentUser.email) {
+        if (info) info.textContent = `مسجل الدخول بالبريد: ${currentUser.email}`;
+        if (loggedInLabel) loggedInLabel.textContent = `الحساب نشط (${currentUser.email}) ✔`;
         if (loggedOutBox) loggedOutBox.classList.add("hidden");
         if (loggedInBox) loggedInBox.classList.remove("hidden");
-        if (diagBar) diagBar.classList.add("hidden");
       } else {
-        if (sub) {
-          sub.textContent = pendingCount > 0
-            ? `🟢 متصل — يرفع ${pendingCount} تحديث تلقائياً...`
-            : "🟢 السحابة متصلة — المزامنة التلقائية تعمل ✔";
-        }
-        if (info) info.textContent = `السحابة متصلة والمحفظة: ${formatIQD(state.workerWalletBalance)} — يمكنك أيضاً تسجيل الدخول ببريدك لربط الأجهزة.`;
+        if (info) info.textContent = "سجّل دخولك لحفظ طلباتك وبياناتك على جميع أجهزتك";
         if (loggedOutBox) loggedOutBox.classList.remove("hidden");
         if (loggedInBox) loggedInBox.classList.add("hidden");
-        if (diagBar) diagBar.classList.add("hidden");
       }
-      updatePendingQueueUI();
-    }
-
-    async function runCloudDiagnostics(showToastResult = false) {
-      const sEl = document.getElementById("diagServerStatus");
-      const aEl = document.getElementById("diagAuthStatus");
-      const dEl = document.getElementById("diagDbStatus");
-
-      if (sEl) sEl.textContent = "جاري الاتصال بالسيرفر...";
-      const pingRes = await CloudEngine.ping();
-
-      if (!pingRes.ok) {
-        if (sEl) sEl.innerHTML = `<span class="text-amber-800 font-bold">يعيد المحاولة تلقائياً (${escapeHTML(pingRes.error)})</span>`;
-        if (aEl) aEl.textContent = "بانتظار استقرار الاتصال";
-        if (dEl) dEl.textContent = "محفوظ محلياً وسيُزامن تلقائياً";
-        updateCloudStatusUI();
-        autoRetryCloudConnection(0);
-        if (showToastResult) showToast("جاري إعادة المحاولة تلقائياً: " + pingRes.error);
-        return;
-      }
-
-      if (sEl) sEl.innerHTML = `<span class="text-emerald-700 font-bold">متصل ويعمل دائماً ✔ (200 OK)</span>`;
-
-      if (cloudUser && cloudUser.email) {
-        if (aEl) aEl.innerHTML = `<span class="text-emerald-700 font-bold">مسجل الدخول ومزامن تلقائياً (${escapeHTML(cloudUser.email)}) ✔</span>`;
-      } else {
-        if (aEl) aEl.innerHTML = `<span class="text-emerald-700 font-bold">مزامنة سحابية مباشرة نشطة ✔ (كل نشر وتعديل يُرفع تلقائياً)</span>`;
-      }
-
-      try {
-        const ordersTest = await CloudEngine.select("orders", "select=id&limit=1");
-        const workersTest = await CloudEngine.select("workers", "select=id&limit=1");
-        if (dEl) {
-          dEl.innerHTML = `<span class="text-emerald-700 font-bold">الجداول متصلة وتعمل بنجاح ✔ (orders: ${Array.isArray(ordersTest) ? ordersTest.length : 0} / workers: ${Array.isArray(workersTest) ? workersTest.length : 0})</span>`;
-        }
-        if (showToastResult) showToast("السحابة وقاعدة البيانات تعملان ومزامنتان بالكامل ✔");
-      } catch (err) {
-        const msg = sanitizeErrorMessage(err.message);
-        if (dEl) {
-          dEl.innerHTML = `<span class="text-amber-800 font-bold">تحتاج تشغيل كود SQL بالأسفل (${escapeHTML(msg)})</span>`;
-        }
-        if (showToastResult) showToast("السيرفر متصل، لكن الجداول تحتاج تشغيل كود SQL بالأسفل");
-      }
-      updateCloudStatusUI();
-    }
-
-    async function autoRetryCloudConnection(attempt = 0) {
-      if (CloudEngine.reachable) {
-        updateCloudStatusUI();
-        return;
-      }
-      if (!navigator.onLine) return;
-
-      const pingRes = await CloudEngine.ping();
-      if (pingRes.ok) {
-        CloudEngine.connectRealtime();
-        if (cloudUser) {
-          await ensureUserProfile(cloudUser);
-        }
-        await syncCloudData(false);
-        updateCloudStatusUI();
-        return;
-      }
-
-      updateCloudStatusUI();
-      const delays = [1000, 2500, 5000, 10000, 15000];
-      const waitMs = delays[Math.min(attempt, delays.length - 1)];
-      clearTimeout(startupRetryTimer);
-      startupRetryTimer = setTimeout(() => autoRetryCloudConnection(attempt + 1), waitMs);
     }
 
     function startBackgroundAutoSync() {
       if (autoSyncTimer) clearInterval(autoSyncTimer);
-      autoSyncTimer = setInterval(async () => {
-        if (navigator.onLine) {
-          if (!CloudEngine.reachable) {
-            await autoRetryCloudConnection(0);
-          } else if (!isSyncing) {
-            await syncCloudData(false);
-          }
+      autoSyncTimer = setInterval(() => {
+        if (navigator.onLine && !isSyncing) {
+          syncAllData();
         }
       }, 6000);
 
-      document.addEventListener("visibilitychange", async () => {
+      document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible" && navigator.onLine) {
-          CloudEngine.connectRealtime();
+          BackendSync.connectRealtime();
           triggerImmediateSync();
         }
       });
 
       window.addEventListener("focus", () => {
         if (navigator.onLine) {
-          CloudEngine.connectRealtime();
+          BackendSync.connectRealtime();
           triggerImmediateSync();
         }
       });
@@ -1969,7 +1685,7 @@ notify pgrst, 'reload schema';</pre>
     async function ensureUserProfile(user, preferredRole, preferredGov) {
       if (!user || !user.id) return;
       try {
-        const rows = await CloudEngine.select("profiles", `id=eq.${encodeURIComponent(user.id)}&select=*`);
+        const rows = await BackendSync.select("profiles", `id=eq.${encodeURIComponent(user.id)}&select=*`);
         const existing = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 
         const metaRole = user.user_metadata && user.user_metadata.role;
@@ -1983,7 +1699,7 @@ notify pgrst, 'reload schema';</pre>
 
         if (!existing) {
           const defaultName = state.profile.name || (user.email ? user.email.split("@")[0] : "مستخدم");
-          await CloudEngine.upsert("profiles", {
+          await BackendSync.upsert("profiles", {
             id: user.id,
             full_name: defaultName,
             phone: state.profile.phone || null,
@@ -1991,12 +1707,12 @@ notify pgrst, 'reload schema';</pre>
             default_gov: safeGov,
             wallet_balance: Number(state.workerWalletBalance || 0)
           });
-          isCloudAdmin = safeRole === "admin";
+          isBackendAdmin = safeRole === "admin";
           state.profile.gov = safeGov;
           if (!state.profile.name && user.email) state.profile.name = defaultName;
           saveState();
         } else {
-          isCloudAdmin = existing.role === "admin";
+          isBackendAdmin = existing.role === "admin";
           if (existing.full_name) state.profile.name = existing.full_name;
           if (existing.phone) state.profile.phone = existing.phone;
           if (existing.default_gov && GOVERNORATES.includes(existing.default_gov)) {
@@ -2009,44 +1725,25 @@ notify pgrst, 'reload schema';</pre>
         }
         syncProfileInputsFromState();
         fillOrderFormFromProfile();
-      } catch (err) {
-        recordErrorLog("ensureUserProfile", err);
-      }
+      } catch (_) {}
     }
 
-    async function initCloud() {
-      CloudEngine.connecting = true;
-      updateCloudStatusUI();
+    async function initAppBackend() {
       startBackgroundAutoSync();
-
       try {
-        const sess = await CloudEngine.ensureValidSession();
+        const sess = await BackendSync.ensureValidSession();
         if (sess && sess.user) {
-          cloudUser = sess.user;
-          updateCloudStatusUI();
+          currentUser = sess.user;
+          updateAccountUI();
         }
-
-        const pingRes = await CloudEngine.ping();
-        if (!pingRes.ok) {
-          autoRetryCloudConnection(0);
-          return;
+        BackendSync.connectRealtime();
+        if (currentUser) {
+          await ensureUserProfile(currentUser);
         }
-
-        CloudEngine.connectRealtime();
-
-        if (cloudUser) {
-          await ensureUserProfile(cloudUser);
-        }
-
-        await syncCloudData(false);
-        updateCloudStatusUI();
+        await syncAllData();
+        updateAccountUI();
         renderAll();
-      } catch (err) {
-        CloudEngine.markFailure(err.message);
-        recordErrorLog("initCloud", err);
-        updateCloudStatusUI();
-        autoRetryCloudConnection(0);
-      }
+      } catch (_) {}
     }
 
     async function signInCloud() {
@@ -2054,20 +1751,18 @@ notify pgrst, 'reload schema';</pre>
       const password = document.getElementById("authPassword").value;
       if (!email || password.length < 6) return showToast("أدخل البريد الإلكتروني وكلمة مرور (6 أحرف فأكثر)");
       try {
-        const data = await CloudEngine.signInWithPassword(email, password);
-        cloudUser = (data && data.user) ? data.user : (CloudEngine.session && CloudEngine.session.user ? CloudEngine.session.user : { email });
-        if (cloudUser) {
-          CloudEngine.saveSession({ ...(CloudEngine.session || {}), user: cloudUser });
-          CloudEngine.connectRealtime();
-          await ensureUserProfile(cloudUser);
-          await syncCloudData(false);
-          updateCloudStatusUI();
+        const data = await BackendSync.signInWithPassword(email, password);
+        currentUser = (data && data.user) ? data.user : (BackendSync.session && BackendSync.session.user ? BackendSync.session.user : { email });
+        if (currentUser) {
+          BackendSync.saveSession({ ...(BackendSync.session || {}), user: currentUser });
+          BackendSync.connectRealtime();
+          await ensureUserProfile(currentUser);
+          await syncAllData();
+          updateAccountUI();
           renderAll();
-          runCloudDiagnostics(false);
-          showToast("تم تسجيل الدخول ومزامنة حسابك تلقائياً ✔");
+          showToast("تم تسجيل الدخول بنجاح ✔");
         }
       } catch (err) {
-        recordErrorLog("signInCloud", err);
         showToast("تعذر الدخول: " + sanitizeErrorMessage(err.message));
       }
     }
@@ -2079,22 +1774,20 @@ notify pgrst, 'reload schema';</pre>
       try {
         const chosenRole = state.portal === "worker" ? "worker" : "customer";
         const chosenGov = state.profile.gov || "بغداد";
-        const data = await CloudEngine.signUp(email, password, { role: chosenRole, default_gov: chosenGov });
+        const data = await BackendSync.signUp(email, password, { role: chosenRole, default_gov: chosenGov });
         if (data && isValidJwtFormat(data.access_token)) {
-          cloudUser = data.user || { email };
-          CloudEngine.saveSession({ ...data, user: cloudUser });
-          CloudEngine.connectRealtime();
-          await ensureUserProfile(cloudUser, chosenRole, chosenGov);
-          await syncCloudData(false);
-          updateCloudStatusUI();
+          currentUser = data.user || { email };
+          BackendSync.saveSession({ ...data, user: currentUser });
+          BackendSync.connectRealtime();
+          await ensureUserProfile(currentUser, chosenRole, chosenGov);
+          await syncAllData();
+          updateAccountUI();
           renderAll();
-          runCloudDiagnostics(false);
-          showToast("تم إنشاء الحساب وربطه بالسحابة فوراً ✔");
+          showToast("تم إنشاء الحساب بنجاح ✔");
         } else {
-          showToast("تم إنشاء الحساب — فعّل رابط التأكيد في بريدك الإلكتروني ثم اضغط «دخول»");
+          showToast("تم إنشاء الحساب — فعّل الرابط المرسل لبريدك ثم سجّل الدخول");
         }
       } catch (err) {
-        recordErrorLog("signUpCloud", err);
         showToast("تعذر إنشاء الحساب: " + sanitizeErrorMessage(err.message));
       }
     }
@@ -2103,28 +1796,27 @@ notify pgrst, 'reload schema';</pre>
       const email = document.getElementById("authEmail").value.trim();
       if (!email || !email.includes("@")) return showToast("أدخل بريدك الإلكتروني أولاً");
       try {
-        await CloudEngine.sendMagicLink(email, window.location.origin + window.location.pathname);
+        await BackendSync.sendMagicLink(email, window.location.origin + window.location.pathname);
         showToast("تم إرسال رابط الدخول السريع إلى بريدك");
       } catch (err) {
-        recordErrorLog("sendMagicLinkCloud", err);
         showToast("تعذر إرسال الرابط: " + sanitizeErrorMessage(err.message));
       }
     }
 
     async function signOutCloud() {
       stopLiveLocationSharing();
-      await CloudEngine.signOut();
-      cloudUser = null;
-      isCloudAdmin = false;
-      updateCloudStatusUI();
+      await BackendSync.signOut();
+      currentUser = null;
+      isBackendAdmin = false;
+      updateAccountUI();
       renderAll();
       showToast("تم تسجيل الخروج");
     }
 
     function queueProfileSync() {
-      if (cloudUser && isValidUUID(cloudUser.id)) {
+      if (currentUser && isValidUUID(currentUser.id)) {
         enqueueOperation("sync_profile", {
-          id: cloudUser.id,
+          id: currentUser.id,
           full_name: state.profile.name || null,
           phone: state.profile.phone || null,
           default_gov: state.profile.gov || "بغداد",
@@ -2133,7 +1825,7 @@ notify pgrst, 'reload schema';</pre>
       }
     }
 
-    async function saveAccountProfile(e) {
+    function saveAccountProfile(e) {
       e.preventDefault();
       const name = document.getElementById("profName").value.trim();
       const phone = normalizeDigits(document.getElementById("profPhone").value).trim();
@@ -2148,7 +1840,7 @@ notify pgrst, 'reload schema';</pre>
       saveState();
       fillOrderFormFromProfile();
       triggerImmediateSync();
-      showToast("تم حفظ ومزامنة بياناتك بنجاح ✔");
+      showToast("تم حفظ معلوماتك بنجاح ✔");
     }
 
     function fillOrderFormFromProfile() {
@@ -2160,7 +1852,7 @@ notify pgrst, 'reload schema';</pre>
       if (govSelect && state.profile.gov) govSelect.value = state.profile.gov;
     }
 
-    /* ================= ترميز وفك ترميز البيانات السحابية الشاملة ================= */
+    /* ================= ترميز البيانات والعروض المتعددة ================= */
 
     function encodeOrderMetadata(o) {
       const tags = [];
@@ -2182,6 +1874,9 @@ notify pgrst, 'reload schema';</pre>
       }
       if (o.workerLiveLat && o.workerLiveLng && o.workerLiveTs) {
         tags.push(`WGPS:${Number(o.workerLiveLat).toFixed(5)},${Number(o.workerLiveLng).toFixed(5)},${Number(o.workerLiveTs)}`);
+      }
+      if (Array.isArray(o.offers) && o.offers.length > 0) {
+        tags.push(`OFFERS:${encodeURIComponent(JSON.stringify(o.offers))}`);
       }
       return tags.length > 0 ? `${o.details} [${tags.join("|")}]` : o.details;
     }
@@ -2207,6 +1902,7 @@ notify pgrst, 'reload schema';</pre>
       let workerLiveLat = localExisting ? localExisting.workerLiveLat : null;
       let workerLiveLng = localExisting ? localExisting.workerLiveLng : null;
       let workerLiveTs = localExisting ? localExisting.workerLiveTs : 0;
+      let offers = localExisting && Array.isArray(localExisting.offers) ? localExisting.offers : [];
 
       if (metaMatch) {
         const parts = metaMatch[1].split("|");
@@ -2244,6 +1940,11 @@ notify pgrst, 'reload schema';</pre>
               workerLiveLng = Number(wCoords[1]);
               workerLiveTs = Number(wCoords[2]) || 0;
             }
+          } else if (part.startsWith("OFFERS:")) {
+            try {
+              const parsedOffers = JSON.parse(decodeURIComponent(part.slice(7)));
+              if (Array.isArray(parsedOffers)) offers = parsedOffers;
+            } catch (_) {}
           }
         });
       }
@@ -2260,7 +1961,7 @@ notify pgrst, 'reload schema';</pre>
         lng,
         hasExactPin: hasExactPin || Boolean(localExisting && localExisting.hasExactPin),
         time: row.scheduled_time || row.time || "",
-        price: Number(row.price),
+        price: Number(row.price || 0),
         paymentMethod: row.payment_method || "نقداً عند الإنجاز",
         details: cleanDetails,
         attachmentPath: row.attachment_path || "",
@@ -2268,6 +1969,7 @@ notify pgrst, 'reload schema';</pre>
         workerId: row.worker_id || null,
         workerName: row.worker_name || null,
         workerUserId: row.worker_user_id || null,
+        offers,
         startPin,
         finishPin,
         workStarted,
@@ -2315,15 +2017,13 @@ notify pgrst, 'reload schema';</pre>
         rating: avgRating,
         ratingCount: rCount,
         completedJobs: Math.max(completedCount, localExisting ? Number(localExisting.completedJobs || 0) : 0),
-        workerCancellations: localExisting ? Number(localExisting.workerCancellations || 0) : 0,
-        customerCancellations: localExisting ? Number(localExisting.customerCancellations || 0) : 0,
         verified: Boolean(row.verified),
         active: row.active !== false,
         synced: true
       };
     }
 
-    function mergeCloudOrders(cloudOrders) {
+    function mergeOrders(remoteOrders) {
       const deletedIds = new Set(
         state.pendingQueue.filter(op => op.type === "delete_order").map(op => op.payload && op.payload.id)
       );
@@ -2335,9 +2035,9 @@ notify pgrst, 'reload schema';</pre>
       );
 
       const mergedMap = new Map();
-      cloudOrders.forEach(co => {
-        if (!deletedIds.has(co.id) && !pendingOrderIds.has(co.id)) {
-          mergedMap.set(co.id, co);
+      remoteOrders.forEach(ro => {
+        if (!deletedIds.has(ro.id) && !pendingOrderIds.has(ro.id)) {
+          mergedMap.set(ro.id, ro);
         }
       });
 
@@ -2350,7 +2050,7 @@ notify pgrst, 'reload schema';</pre>
       return Array.from(mergedMap.values());
     }
 
-    function mergeCloudWorkers(cloudWorkers) {
+    function mergeWorkers(remoteWorkers) {
       const deletedIds = new Set(
         state.pendingQueue.filter(op => op.type === "delete_worker").map(op => op.payload && op.payload.id)
       );
@@ -2362,9 +2062,9 @@ notify pgrst, 'reload schema';</pre>
       );
 
       const mergedMap = new Map();
-      cloudWorkers.forEach(cw => {
-        if (!deletedIds.has(cw.id) && !pendingWorkerIds.has(cw.id)) {
-          mergedMap.set(cw.id, cw);
+      remoteWorkers.forEach(rw => {
+        if (!deletedIds.has(rw.id) && !pendingWorkerIds.has(rw.id)) {
+          mergedMap.set(rw.id, rw);
         }
       });
 
@@ -2377,8 +2077,8 @@ notify pgrst, 'reload schema';</pre>
       return Array.from(mergedMap.values());
     }
 
-    async function insertOrderToCloud(o) {
-      const safeUid = (cloudUser && isValidUUID(cloudUser.id)) ? cloudUser.id : null;
+    async function insertOrderToBackend(o) {
+      const safeUid = (currentUser && isValidUUID(currentUser.id)) ? currentUser.id : null;
       const row = {
         id: o.id,
         customer_id: o.customerId || safeUid,
@@ -2391,7 +2091,7 @@ notify pgrst, 'reload schema';</pre>
         gov: o.gov,
         area: o.area,
         scheduled_time: o.time,
-        price: o.price,
+        price: Number(o.price || 0),
         payment_method: o.paymentMethod,
         details: encodeOrderMetadata(o),
         attachment_path: o.attachmentPath || null,
@@ -2400,12 +2100,12 @@ notify pgrst, 'reload schema';</pre>
         worker_confirmed: Boolean(o.workerConfirmed),
         settled: Boolean(o.settled)
       };
-      await CloudEngine.upsert("orders", row);
+      await BackendSync.upsert("orders", row);
     }
 
     async function pushQueuedOperations() {
       if (!Array.isArray(state.pendingQueue) || state.pendingQueue.length === 0) return;
-      const safeUid = (cloudUser && isValidUUID(cloudUser.id)) ? cloudUser.id : null;
+      const safeUid = (currentUser && isValidUUID(currentUser.id)) ? currentUser.id : null;
       const queueSnapshot = [...state.pendingQueue];
       const failedOps = [];
 
@@ -2413,7 +2113,7 @@ notify pgrst, 'reload schema';</pre>
         try {
           if (op.type === "upsert_worker") {
             const w = op.payload;
-            await CloudEngine.upsert("workers", {
+            await BackendSync.upsert("workers", {
               id: w.id,
               user_id: w.userId || safeUid,
               name: w.name,
@@ -2428,10 +2128,10 @@ notify pgrst, 'reload schema';</pre>
             const targetW = state.workers.find(item => item.id === w.id);
             if (targetW) targetW.synced = true;
           } else if (op.type === "delete_worker") {
-            await CloudEngine.remove("workers", `id=eq.${encodeURIComponent(op.payload.id)}`);
+            await BackendSync.remove("workers", `id=eq.${encodeURIComponent(op.payload.id)}`);
           } else if (op.type === "insert_order") {
             const o = op.payload;
-            await insertOrderToCloud(o);
+            await insertOrderToBackend(o);
             const targetO = state.orders.find(item => item.id === o.id);
             if (targetO) {
               targetO.customerId = targetO.customerId || safeUid;
@@ -2441,6 +2141,7 @@ notify pgrst, 'reload schema';</pre>
             const o = op.payload;
             const patch = {
               status: o.status,
+              price: Number(o.price || 0),
               worker_id: o.workerId,
               worker_name: o.workerName,
               details: encodeOrderMetadata(o),
@@ -2448,19 +2149,17 @@ notify pgrst, 'reload schema';</pre>
               worker_confirmed: Boolean(o.workerConfirmed),
               settled: Boolean(o.settled)
             };
-            if (o.status === "قيد التنفيذ" && (o.workerUserId || safeUid)) {
-              patch.worker_user_id = o.workerUserId || safeUid;
-            }
-            const updatedRows = await CloudEngine.update("orders", `id=eq.${encodeURIComponent(o.id)}`, patch);
+            if (o.workerUserId) patch.worker_user_id = o.workerUserId;
+            const updatedRows = await BackendSync.update("orders", `id=eq.${encodeURIComponent(o.id)}`, patch);
             if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
-              await insertOrderToCloud(o);
+              await insertOrderToBackend(o);
             }
             const targetO = state.orders.find(item => item.id === o.id);
             if (targetO) targetO.synced = true;
           } else if (op.type === "delete_order") {
-            await CloudEngine.remove("orders", `id=eq.${encodeURIComponent(op.payload.id)}`);
+            await BackendSync.remove("orders", `id=eq.${encodeURIComponent(op.payload.id)}`);
           } else if (op.type === "update_commission") {
-            await CloudEngine.upsert("app_settings", {
+            await BackendSync.upsert("app_settings", {
               id: 1,
               commission_rate: op.payload.commissionRate,
               updated_at: new Date().toISOString()
@@ -2468,7 +2167,7 @@ notify pgrst, 'reload schema';</pre>
           } else if (op.type === "sync_profile") {
             const p = op.payload;
             if (p && isValidUUID(p.id)) {
-              await CloudEngine.upsert("profiles", {
+              await BackendSync.upsert("profiles", {
                 id: p.id,
                 full_name: p.full_name,
                 phone: p.phone,
@@ -2478,8 +2177,7 @@ notify pgrst, 'reload schema';</pre>
               });
             }
           }
-        } catch (err) {
-          recordErrorLog("sync:" + op.type, err);
+        } catch (_) {
           failedOps.push(op);
         }
       }
@@ -2490,12 +2188,8 @@ notify pgrst, 'reload schema';</pre>
       saveState();
     }
 
-    async function syncCloudData(showFeedback = false) {
-      if (!navigator.onLine) {
-        if (showFeedback) showToast("لا يوجد اتصال بالإنترنت حالياً — محفوظ محلياً");
-        return;
-      }
-
+    async function syncAllData() {
+      if (!navigator.onLine) return;
       if (isSyncing) {
         syncPendingTrigger = true;
         return;
@@ -2505,20 +2199,18 @@ notify pgrst, 'reload schema';</pre>
       syncPendingTrigger = false;
 
       try {
-        await CloudEngine.ensureValidSession();
-        if (CloudEngine.session && CloudEngine.session.user) {
-          cloudUser = CloudEngine.session.user;
+        await BackendSync.ensureValidSession();
+        if (BackendSync.session && BackendSync.session.user) {
+          currentUser = BackendSync.session.user;
         }
 
         await pushQueuedOperations();
 
         const [settingsData, workersData, ordersData] = await Promise.all([
-          CloudEngine.select("app_settings", "id=eq.1&select=commission_rate").catch(() => []),
-          CloudEngine.select("workers", "select=*&order=created_at.desc"),
-          CloudEngine.select("orders", "select=*&order=created_at.desc")
+          BackendSync.select("app_settings", "id=eq.1&select=commission_rate").catch(() => []),
+          BackendSync.select("workers", "select=*&order=created_at.desc"),
+          BackendSync.select("orders", "select=*&order=created_at.desc")
         ]);
-
-        CloudEngine.markSuccess();
 
         if (Array.isArray(settingsData) && settingsData[0] && Number.isFinite(Number(settingsData[0].commission_rate))) {
           if (!state.pendingQueue.some(op => op.type === "update_commission")) {
@@ -2527,11 +2219,11 @@ notify pgrst, 'reload schema';</pre>
         }
 
         if (Array.isArray(ordersData)) {
-          state.orders = mergeCloudOrders(ordersData.map(parseOrderRowToState));
+          state.orders = mergeOrders(ordersData.map(parseOrderRowToState));
         }
 
         if (Array.isArray(workersData)) {
-          state.workers = mergeCloudWorkers(workersData.map(row => mapWorkerRowToState(row, state.orders)));
+          state.workers = mergeWorkers(workersData.map(row => mapWorkerRowToState(row, state.orders)));
         }
 
         if (!state.activeWorkerId && state.workers.length > 0) {
@@ -2540,32 +2232,18 @@ notify pgrst, 'reload schema';</pre>
         }
 
         saveState();
-        updateCloudStatusUI();
+        updateAccountUI();
         renderAll();
 
         if (activeTrackingOrderId && !document.getElementById("liveTrackingModal").classList.contains("hidden")) {
           refreshLiveTrackingMap(activeTrackingOrderId);
         }
-
-        if (showFeedback) {
-          if (state.pendingQueue.length > 0) {
-            showToast("السحابة متصلة — تأكد من تشغيل كود SQL لتهيئة الجداول");
-          } else {
-            showToast(`تمت المزامنة الفورية بنجاح ✔ (${state.orders.length} طلب، ${state.workers.length} عامل)`);
-          }
-        }
-      } catch (err) {
-        CloudEngine.markFailure(err.message || "خطأ في المزامنة");
-        recordErrorLog("syncCloudData", err);
-        updateCloudStatusUI();
-        if (showFeedback) {
-          showToast("تنبيه السحابة: " + sanitizeErrorMessage(err.message));
-        }
+      } catch (_) {
       } finally {
         isSyncing = false;
         if (syncPendingTrigger || state.pendingQueue.length > 0) {
           syncPendingTrigger = false;
-          setTimeout(() => syncCloudData(false), 600);
+          setTimeout(() => syncAllData(), 700);
         }
       }
     }
@@ -2582,26 +2260,146 @@ notify pgrst, 'reload schema';</pre>
         return `local-only/${file.name}`;
       }
 
-      const ownerFolder = (cloudUser && cloudUser.id) ? cloudUser.id : "public-uploads";
+      const ownerFolder = (currentUser && currentUser.id) ? currentUser.id : "public-uploads";
       const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
       const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "bin"}`;
       const objectPath = `${ownerFolder}/${folderName}/${safeName}`;
-      return CloudEngine.uploadFile(SUPABASE_CONFIG.bucket, objectPath, file);
+      return BackendSync.uploadFile(SUPABASE_CONFIG.bucket, objectPath, file);
     }
 
     async function openAttachment(path) {
       if (!path) return;
-      if (path.startsWith("local-only/")) return showToast("الملف محفوظ محلياً على جهازك");
+      if (path.startsWith("local-only/")) return showToast("الملف محفوظ على جهازك");
       try {
-        const signedUrl = await CloudEngine.createSignedUrl(SUPABASE_CONFIG.bucket, path, 120);
+        const signedUrl = await BackendSync.createSignedUrl(SUPABASE_CONFIG.bucket, path, 120);
         window.open(signedUrl, "_blank", "noopener,noreferrer");
       } catch (err) {
-        recordErrorLog("openAttachment", err);
         showToast("تعذر فتح المرفق: " + sanitizeErrorMessage(err.message));
       }
     }
 
-    /* ================= خريطة تحديد الموقع وتتبّع موقع العامل المباشر ================= */
+    /* ================= نظام العروض المتعددة وتحديد السعر من قبل العامل ================= */
+
+    function getActiveWorker() {
+      const activeWorkers = state.workers.filter(w => w.active !== false);
+      return activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0] || null;
+    }
+
+    function openOfferModal(orderId) {
+      const worker = getActiveWorker();
+      if (!worker) {
+        return showToast("أنشئ ملفك المهني أولاً من تبويب «ملفي المهني»");
+      }
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order || order.status !== "بانتظار عامل") {
+        return showToast("هذا الطلب لم يعد متاحاً للعروض");
+      }
+
+      pendingOfferOrderId = order.id;
+      const sp = SPECIALTIES.find(s => s.name === order.specialty);
+      const existingOffer = (order.offers || []).find(of => of.workerId === worker.id);
+
+      document.getElementById("offerModalSub").textContent = `${order.specialty} • ${order.gov} (${order.area})`;
+      const priceInput = document.getElementById("offerPriceInput");
+      const noteInput = document.getElementById("offerNoteInput");
+      const guideEl = document.getElementById("offerGuideHint");
+
+      if (priceInput) priceInput.value = existingOffer ? existingOffer.price : (sp ? sp.defaultPrice : 30000);
+      if (noteInput) noteInput.value = existingOffer ? (existingOffer.note || "") : "";
+      if (guideEl) guideEl.textContent = sp ? `السعر الاسترشادي لهذه الخدمة: ${sp.guideRange}` : "";
+
+      document.getElementById("offerModal").classList.remove("hidden");
+      setTimeout(() => { if (priceInput) priceInput.focus(); }, 60);
+    }
+
+    function closeOfferModal() {
+      pendingOfferOrderId = null;
+      document.getElementById("offerModal").classList.add("hidden");
+    }
+
+    async function submitWorkerOffer(e) {
+      e.preventDefault();
+      if (!pendingOfferOrderId) return;
+
+      const worker = getActiveWorker();
+      if (!worker) return closeOfferModal();
+
+      const order = state.orders.find(o => o.id === pendingOfferOrderId);
+      if (!order || order.status !== "بانتظار عامل") {
+        closeOfferModal();
+        return showToast("هذا الطلب لم يعد متاحاً للعروض");
+      }
+
+      const proposedPrice = Number(normalizeDigits(document.getElementById("offerPriceInput").value));
+      const note = document.getElementById("offerNoteInput").value.trim();
+
+      if (!Number.isFinite(proposedPrice) || proposedPrice < 5000 || proposedPrice > 10000000) {
+        return showToast("أدخل سعراً صحيحاً بين 5,000 و 10,000,000 د.ع");
+      }
+
+      if (!isElectronicPayment(order.paymentMethod) && Number(state.workerWalletBalance || 0) < -25000) {
+        return showToast("رصيد محفظتك منخفض لتقديم عروض على الطلبات النقدية");
+      }
+
+      const safeWorkerUid = (currentUser && isValidUUID(currentUser.id)) ? currentUser.id : (worker.userId || null);
+
+      const newOffer = {
+        workerId: worker.id,
+        workerName: worker.name,
+        workerUserId: safeWorkerUid,
+        workerRating: Number(worker.rating || 5.0),
+        workerVerified: Boolean(worker.verified),
+        price: proposedPrice,
+        note,
+        createdAt: new Date().toISOString()
+      };
+
+      // جلب أحدث نسخة من الطلب أولاً لتجنب مسح عروض العمال الآخرين
+      if (navigator.onLine) {
+        try {
+          const latestRows = await BackendSync.select("orders", `id=eq.${encodeURIComponent(order.id)}&select=*`);
+          if (Array.isArray(latestRows) && latestRows[0]) {
+            const latestOrder = parseOrderRowToState(latestRows[0]);
+            if (latestOrder.status !== "بانتظار عامل") {
+              closeOfferModal();
+              triggerImmediateSync();
+              return showToast("تم اختيار عامل لهذا الطلب مسبقاً");
+            }
+            order.offers = Array.isArray(latestOrder.offers) ? latestOrder.offers : [];
+          }
+        } catch (_) {}
+      }
+
+      const otherOffers = (order.offers || []).filter(of => of.workerId !== worker.id);
+      order.offers = [...otherOffers, newOffer];
+
+      closeOfferModal();
+      showToast(`تم إرسال عرضك (${formatIQD(proposedPrice)}) للزبون ✔`);
+      await persistOrderChange(order);
+    }
+
+    async function selectOfferByCustomer(orderId, chosenWorkerId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order || order.status !== "بانتظار عامل") return;
+
+      const offer = (order.offers || []).find(of => of.workerId === chosenWorkerId);
+      if (!offer) return showToast("العرض غير موجود");
+
+      order.status = "قيد التنفيذ";
+      order.workerId = offer.workerId;
+      order.workerName = offer.workerName;
+      order.workerUserId = offer.workerUserId || null;
+      order.price = Number(offer.price);
+
+      showToast(`تم اختيار ${offer.workerName} بسعر ${formatIQD(offer.price)} ✔`);
+      await persistOrderChange(order);
+
+      if (isElectronicPayment(order.paymentMethod)) {
+        openEscrowPayModal(order.id);
+      }
+    }
+
+    /* ================= الخرائط والتتبع المباشر ================= */
 
     async function initOrderPickerMap(lat, lng, isExact = false) {
       const mapEl = document.getElementById("orderPickerMap");
@@ -2687,12 +2485,12 @@ notify pgrst, 'reload schema';</pre>
     }
 
     function locateCustomerGPS() {
-      if (!navigator.geolocation) return showToast("متصفحك لا يدعم GPS");
+      if (!navigator.geolocation) return showToast("متصفحك لا يدعم تحديد الموقع");
       showToast("جاري تحديد موقعك...");
       navigator.geolocation.getCurrentPosition(
         pos => {
           initOrderPickerMap(pos.coords.latitude, pos.coords.longitude, true);
-          showToast("تم تحديد موقعك الحالي");
+          showToast("تم تحديد موقعك الحالي ✔");
         },
         () => showToast("تعذر الوصول لـ GPS — حدّد موقعك بالنقر على الخريطة"),
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -2700,8 +2498,8 @@ notify pgrst, 'reload schema';</pre>
     }
 
     function refreshWorkerProximity() {
-      if (!navigator.geolocation) return showToast("متصفحك لا يدعم GPS");
-      showToast("جاري تحديد موقعك لترتيب الطلبات حسب الأقرب...");
+      if (!navigator.geolocation) return showToast("متصفحك لا يدعم تحديد الموقع");
+      showToast("جاري ترتيب الطلبات حسب الأقرب لموقعك...");
       navigator.geolocation.getCurrentPosition(
         pos => {
           currentWorkerCoords = {
@@ -2709,7 +2507,7 @@ notify pgrst, 'reload schema';</pre>
             lng: Number(pos.coords.longitude.toFixed(5))
           };
           renderWorkerOrders();
-          showToast("تم ترتيب الطلبات حسب الأقرب لموقعك");
+          showToast("تم ترتيب الطلبات حسب الأقرب ✔");
         },
         () => showToast("تعذر تحديد موقعك — تأكد من تفعيل صلاحية الموقع"),
         { enableHighAccuracy: true, timeout: 10000 }
@@ -2717,32 +2515,31 @@ notify pgrst, 'reload schema';</pre>
     }
 
     function isOrderAssignedToActiveWorker(order) {
-      const activeWorkers = state.workers.filter(w => w.active !== false);
-      const activeWorker = activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0];
+      const activeWorker = getActiveWorker();
       if (!activeWorker) return false;
-      return order.workerId === activeWorker.id || (cloudUser && order.workerUserId === cloudUser.id);
+      return order.workerId === activeWorker.id || (currentUser && order.workerUserId === currentUser.id);
     }
 
     function toggleLiveLocationSharing() {
       if (liveWatchId !== null) {
         stopLiveLocationSharing();
-        return showToast("تم إيقاف بث موقعك المباشر");
+        return showToast("تم إيقاف بث موقعك");
       }
 
-      if (!navigator.geolocation) return showToast("متصفحك لا يدعم تحديد الموقع المباشر");
+      if (!navigator.geolocation) return showToast("متصفحك لا يدعم تحديد الموقع");
 
       const myActiveOrder = state.orders.find(
         o => o.status === "قيد التنفيذ" && isOrderAssignedToActiveWorker(o)
       );
 
       if (!myActiveOrder) {
-        return showToast("لا يوجد طلب قيد التنفيذ مخصص لك حالياً لبث موقعك");
+        return showToast("لا يوجد طلب قيد التنفيذ مخصص لك حالياً");
       }
 
       const btn = document.getElementById("liveShareToggleBtn");
-      if (btn) btn.textContent = "🛑 إيقاف بث الموقع";
+      if (btn) btn.textContent = "🛑 إيقاف البث";
 
-      showToast("تم تفعيل البث المباشر لموقعك للزبون عبر السحابة");
+      showToast("تم تفعيل مشاركة موقعك للزبون ✔");
 
       liveWatchId = navigator.geolocation.watchPosition(
         pos => {
@@ -2786,7 +2583,7 @@ notify pgrst, 'reload schema';</pre>
         liveWatchId = null;
       }
       const btn = document.getElementById("liveShareToggleBtn");
-      if (btn) btn.textContent = "📡 بث موقعي المباشر";
+      if (btn) btn.textContent = "📡 بث موقعي";
     }
 
     async function openLiveTrackingModal(orderId, viewerRole) {
@@ -2795,10 +2592,10 @@ notify pgrst, 'reload schema';</pre>
 
       if (viewerRole === "worker") {
         if (order.status === "بانتظار عامل" || !isOrderAssignedToActiveWorker(order)) {
-          return showToast("موقع الزبون يظهر حصرياً للعامل الذي يقبل الطلب");
+          return showToast("موقع الزبون يظهر فقط بعد اختيار الزبون لك");
         }
       } else if (order.status === "بانتظار عامل") {
-        return showToast("بانتظار قبول الطلب من قبل عامل");
+        return showToast("اختر عاملاً أولاً لبدء التتبع");
       }
 
       activeTrackingOrderId = order.id;
@@ -2822,13 +2619,13 @@ notify pgrst, 'reload schema';</pre>
           `;
         }
       } else {
-        if (titleEl) titleEl.textContent = `تتبع العامل: ${order.workerName || "العامل المقبول"}`;
+        if (titleEl) titleEl.textContent = `تتبع العامل: ${order.workerName || "العامل"}`;
         if (subEl) subEl.textContent = `الطلب #${order.id} — ${order.specialty}`;
         if (actionsEl) {
           actionsEl.innerHTML = `
-            <button type="button" onclick="syncCloudData(true)"
+            <button type="button" onclick="syncAllData()"
               class="flex-1 bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl transition">
-              🔄 تحديث موقع العامل الآن
+              🔄 تحديث موقع العامل
             </button>
           `;
         }
@@ -2898,7 +2695,7 @@ notify pgrst, 'reload schema';</pre>
           fillColor: "#f59e0b",
           fillOpacity: 1,
           weight: 3
-        }).addTo(trackingLayerGroup).bindPopup(`موقع العامل المباشر: ${escapeHTML(order.workerName || "")}`);
+        }).addTo(trackingLayerGroup).bindPopup(`موقع العامل: ${escapeHTML(order.workerName || "")}`);
 
         L.polyline([[wLat, wLng], [cLat, cLng]], {
           color: "#0f766e",
@@ -2910,13 +2707,13 @@ notify pgrst, 'reload schema';</pre>
         const etaMin = estimateMinutes(distKm);
         if (metricsEl) {
           metricsEl.textContent = distKm !== null
-            ? `📡 بث مباشر نشط • المسافة: ${distKm} كم • الوصول التقديري: ~${etaMin} دقيقة`
-            : "📡 بث مباشر نشط";
+            ? `📡 المسافة: ${distKm} كم • الوصول التقديري: ~${etaMin} دقيقة`
+            : "📡 العامل يشارك موقعه الآن";
         }
         trackingMap.fitBounds([[wLat, wLng], [cLat, cLng]], { padding: [45, 45], maxZoom: 16 });
       } else {
         if (metricsEl) {
-          metricsEl.textContent = `موقع الزبون (${cLat.toFixed(4)}, ${cLng.toFixed(4)}) • بانتظار بث موقع العامل المباشر`;
+          metricsEl.textContent = `موقع الزبون (${cLat.toFixed(4)}, ${cLng.toFixed(4)})`;
         }
         trackingMap.setView([cLat, cLng], 15);
       }
@@ -2939,7 +2736,7 @@ notify pgrst, 'reload schema';</pre>
       }
     }
 
-    /* ================= بوابات الدفع العراقية والضمان المالي ================= */
+    /* ================= الدفع والرموز والتقييم والنزاعات ================= */
 
     function isElectronicPayment(method) {
       return !String(method || "").includes("نقد");
@@ -2956,20 +2753,8 @@ notify pgrst, 'reload schema';</pre>
       }
 
       document.getElementById("escrowPaySub").textContent = `الطلب #${order.id} — ${order.specialty}`;
-      document.getElementById("escrowTxRef").textContent = order.txRef;
       document.getElementById("escrowGatewayName").textContent = order.paymentMethod;
       document.getElementById("escrowAmountDisplay").textContent = formatIQD(order.price);
-
-      const detailsBox = document.getElementById("escrowGatewayDetails");
-      const pm = String(order.paymentMethod || "");
-      if (pm.includes("ZainCash")) {
-        detailsBox.innerHTML = `<b>بوابة ZainCash v2:</b> جاهز لتمرير الدفع عبر محفظة زين كاش أو بطاقات فيزا/ماستركارد المرتبطة مع تحقق JWT فوري.`;
-      } else if (pm.includes("FIB")) {
-        detailsBox.innerHTML = `<b>بوابة مصرف العراق الأول (FIB):</b> الدفع المباشر عبر مسح رمز QR أو فتح تطبيق FIB للهواتف.`;
-      } else {
-        detailsBox.innerHTML = `<b>بوابة Wayl الموحدة:</b> تدعم بطاقات ماستركارد وكي كارد، بالإضافة إلى محافظ FastPay وAsiaPay وNassWallet.`;
-      }
-
       document.getElementById("escrowPayModal").classList.remove("hidden");
     }
 
@@ -2986,7 +2771,7 @@ notify pgrst, 'reload schema';</pre>
 
       order.escrowFunded = true;
       closeEscrowPayModal();
-      showToast(`تم تأمين ${formatIQD(order.price)} في الضمان المالي ومزامنته ✔`);
+      showToast(`تم تأمين ${formatIQD(order.price)} بنجاح ✔`);
       await persistOrderChange(order);
     }
 
@@ -3004,8 +2789,6 @@ notify pgrst, 'reload schema';</pre>
       ].slice(0, 50);
     }
 
-    /* ================= رموز تحقق البدء والإنجاز والتقييم والنزاعات ================= */
-
     function openPinVerifyModal(orderId, stage) {
       const order = state.orders.find(o => o.id === orderId);
       if (!order) return;
@@ -3016,12 +2799,12 @@ notify pgrst, 'reload schema';</pre>
       const inputEl = document.getElementById("orderPinInput");
 
       if (titleEl) {
-        titleEl.textContent = stage === "start" ? "تأكيد الوصول وبدء العمل" : "تأكيد إتمام العمل والتسوية";
+        titleEl.textContent = stage === "start" ? "تأكيد الوصول وبدء العمل" : "تأكيد إتمام العمل";
       }
       if (descEl) {
         descEl.textContent = stage === "start"
-          ? "اطلب رمز البدء (Start PIN) المكون من 4 أرقام من الزبون عند وصولك إلى الموقع لتوثيق بدء التنفيذ."
-          : "اطلب رمز الإنجاز (Finish PIN) المكون من 4 أرقام من الزبون بعد إتمام العمل لتحرير الأجر وإغلاق الطلب.";
+          ? "اطلب رمز البدء المكون من 4 أرقام من الزبون عند وصولك إلى الموقع."
+          : "اطلب رمز الإنجاز المكون من 4 أرقام من الزبون بعد إتمام العمل.";
       }
       if (inputEl) inputEl.value = "";
 
@@ -3045,14 +2828,14 @@ notify pgrst, 'reload schema';</pre>
       const expected = stage === "start" ? String(order.startPin) : String(order.finishPin);
 
       if (entered !== expected) {
-        return showToast("رمز التحقق غير صحيح — تأكد من الرمز لدى الزبون");
+        return showToast("رمز التحقق غير صحيح — تأكد من الرقم لدى الزبون");
       }
 
       closePinVerifyModal();
 
       if (stage === "start") {
         order.workStarted = true;
-        showToast("تم توثيق وصولك وبدء العمل بنجاح ✔");
+        showToast("تم تأكيد الوصول وبدء العمل ✔");
         await persistOrderChange(order);
       } else {
         stopLiveLocationSharing();
@@ -3068,7 +2851,7 @@ notify pgrst, 'reload schema';</pre>
         }
 
         settleOrderFinancials(order);
-        showToast("تم التحقق من رمز الإنجاز وإتمام التسوية المالية ✔");
+        showToast("تم إتمام العمل وتسوية الأجر بنجاح ✔");
         await persistOrderChange(order);
       }
     }
@@ -3084,22 +2867,10 @@ notify pgrst, 'reload schema';</pre>
         appendWalletLedger("debit", `عمولة طلب نقدي (${order.specialty})`, -commission, order.id);
       } else {
         state.workerWalletBalance = Number(state.workerWalletBalance || 0) + net;
-        appendWalletLedger("credit", `تحرير ضمان إلكتروني (${order.specialty})`, net, order.id);
+        appendWalletLedger("credit", `أجر عمل إلكتروني (${order.specialty})`, net, order.id);
       }
       queueProfileSync();
       saveState();
-    }
-
-    function topUpWorkerWallet(amount, gatewayLabel) {
-      const val = Number(amount || 0);
-      state.workerWalletBalance = Number(state.workerWalletBalance || 0) + val;
-      appendWalletLedger("topup", `شحن رصيد ضمان عبر ${gatewayLabel || "بوابة إلكترونية"}`, val, generateUUID().slice(0, 8));
-      queueProfileSync();
-      saveState();
-      renderEarnings();
-      updateCloudStatusUI();
-      triggerImmediateSync();
-      showToast(`تم شحن المحفظة بمبلغ ${formatIQD(val)} ومزامنتها ✔`);
     }
 
     function openRatingModal(orderId) {
@@ -3156,7 +2927,7 @@ notify pgrst, 'reload schema';</pre>
       }
 
       closeRatingModal();
-      showToast(`شكراً لك! تم تسجيل تقييم (${selectedStarValue}/5) ومزامنته ✔`);
+      showToast(`شكراً لتقييمك (${selectedStarValue}/5) ✔`);
       await persistOrderChange(order);
     }
 
@@ -3180,12 +2951,12 @@ notify pgrst, 'reload schema';</pre>
       if (!order) return closeDisputeModal();
 
       const reason = document.getElementById("disputeReasonInput").value.trim();
-      if (reason.length < 6) return showToast("اشرح سبب النزاع بوضوح");
+      if (reason.length < 6) return showToast("اشرح المشكلة بوضوح");
 
       order.status = "نزاع مفتوح";
       order.disputeReason = reason;
       closeDisputeModal();
-      showToast("تم فتح النزاع وتجميد التسوية لمراجعة الإدارة");
+      showToast("تم إرسال البلاغ للإدارة");
       await persistOrderChange(order);
     }
 
@@ -3208,8 +2979,8 @@ notify pgrst, 'reload schema';</pre>
       const entered = input ? normalizeDigits(input.value).trim() : "";
       const hash = await sha256Hex(entered);
 
-      if (!isCloudAdmin && hash !== ADMIN_PIN_SHA256 && entered !== "123456") {
-        showToast("رمز الإدارة غير صحيح");
+      if (!isBackendAdmin && hash !== ADMIN_PIN_SHA256 && entered !== "123456") {
+        showToast("الرمز السري غير صحيح");
         if (input) {
           input.value = "";
           input.focus();
@@ -3219,13 +2990,11 @@ notify pgrst, 'reload schema';</pre>
       adminUnlocked = true;
       closeAdminPinModal();
       enterPortal("admin");
-      showToast("تم فتح لوحة الإدارة");
     }
 
     function lockAdminSession() {
       adminUnlocked = false;
       openPortalSelector();
-      showToast("تم قفل لوحة الإدارة");
     }
 
     function openPortalSelector() {
@@ -3238,10 +3007,10 @@ notify pgrst, 'reload schema';</pre>
 
     function enterPortal(mode) {
       if (!["customer", "worker", "admin"].includes(mode)) return;
-      if (mode === "admin" && !adminUnlocked && !isCloudAdmin) {
+      if (mode === "admin" && !adminUnlocked && !isBackendAdmin) {
         return openAdminPinModal();
       }
-      if (mode === "admin" && isCloudAdmin) adminUnlocked = true;
+      if (mode === "admin" && isBackendAdmin) adminUnlocked = true;
 
       state.portal = mode;
       if (mode === "customer") state.activeTab = "customer-home";
@@ -3256,7 +3025,7 @@ notify pgrst, 'reload schema';</pre>
     function switchTab(tabName) {
       if (!VALID_TABS.includes(tabName)) return;
       if (tabName === "portal") return openPortalSelector();
-      if (tabName === "admin" && !adminUnlocked && !isCloudAdmin) return openAdminPinModal();
+      if (tabName === "admin" && !adminUnlocked && !isBackendAdmin) return openAdminPinModal();
 
       if (tabName.startsWith("customer-") && tabName !== "customer-account") state.portal = "customer";
       else if (tabName.startsWith("worker-")) state.portal = "worker";
@@ -3266,7 +3035,6 @@ notify pgrst, 'reload schema';</pre>
       saveState();
       applyPortalLayout();
       renderAll();
-      if (tabName === "customer-account") runCloudDiagnostics(false);
     }
 
     function applyPortalLayout() {
@@ -3291,7 +3059,7 @@ notify pgrst, 'reload schema';</pre>
       } else {
         if (modeBadge) {
           modeBadge.classList.remove("hidden");
-          const labels = { customer: "الزبون", worker: "العامل", admin: "المدير" };
+          const labels = { customer: "الزبون", worker: "العامل", admin: "الإدارة" };
           modeBadge.textContent = labels[state.portal] || "";
         }
         if (changeModeBtn) changeModeBtn.classList.remove("hidden");
@@ -3343,11 +3111,9 @@ notify pgrst, 'reload schema';</pre>
 
     function onOrderSpecialtyChange(specName) {
       const sp = SPECIALTIES.find(s => s.name === specName);
-      const priceInput = document.getElementById("oPrice");
       const guideEl = document.getElementById("priceGuideHint");
-      if (sp) {
-        if (priceInput) priceInput.value = sp.defaultPrice;
-        if (guideEl) guideEl.textContent = `النطاق الاسترشادي: ${sp.guideRange}`;
+      if (sp && guideEl) {
+        guideEl.textContent = `متوسط الأجر المتعارف عليه: ${sp.guideRange}`;
       }
     }
 
@@ -3403,25 +3169,22 @@ notify pgrst, 'reload schema';</pre>
       );
 
       const countEl = document.getElementById("catCount");
-      if (countEl) countEl.textContent = `${filtered.length} اختصاص`;
+      if (countEl) countEl.textContent = `${filtered.length} تخصص`;
       grid.innerHTML = "";
 
       filtered.forEach(sp => {
         const card = document.createElement("button");
         card.type = "button";
         card.onclick = () => openOrderModal(sp.name, gov);
-        card.className = "bg-white hover:border-teal-600 border border-slate-200 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2";
+        card.className = "bg-white hover:border-teal-600 border border-slate-200/90 rounded-2xl p-3.5 text-right shadow-sm hover:shadow transition flex flex-col justify-between gap-2.5";
         card.innerHTML = `
           <div>
-            <div class="text-2xl mb-1.5">${escapeHTML(sp.icon)}</div>
+            <div class="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center text-2xl mb-2">${escapeHTML(sp.icon)}</div>
             <div class="font-extrabold text-xs sm:text-sm text-slate-900">${escapeHTML(sp.name)}</div>
             <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${escapeHTML(sp.desc)}</div>
           </div>
-          <div class="space-y-1">
-            <div class="text-[10px] text-slate-500">${escapeHTML(sp.guideRange)}</div>
-            <div class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg inline-block">
-              اطلب الآن ←
-            </div>
+          <div class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg inline-block">
+            اطلب الآن ←
           </div>
         `;
         grid.appendChild(card);
@@ -3462,7 +3225,6 @@ notify pgrst, 'reload schema';</pre>
       const gov = document.getElementById("oGov").value;
       const area = document.getElementById("oArea").value.trim();
       const time = document.getElementById("oTime").value;
-      const price = Number(normalizeDigits(document.getElementById("oPrice").value));
       const paymentMethod = document.getElementById("oPaymentMethod").value;
       const details = document.getElementById("oDetails").value.trim();
       const fileInput = document.getElementById("oAttachment");
@@ -3471,8 +3233,7 @@ notify pgrst, 'reload schema';</pre>
       if (!customer || customer.length < 2) return showToast("أدخل اسمك");
       if (!IRAQI_PHONE_REGEX.test(phone)) return showToast("أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07)");
       if (!area || area.length < 2) return showToast("أدخل المنطقة أو أقرب نقطة دالة");
-      if (!Number.isFinite(price) || price < 5000 || price > 10000000) return showToast("الأجر بين 5,000 و 10,000,000 د.ع");
-      if (!details || details.length < 4) return showToast("اكتب تفاصيل العمل");
+      if (!details || details.length < 4) return showToast("اكتب وصف العمل المطلوب");
 
       isSubmitting = true;
       const submitBtn = document.getElementById("oSubmitBtn");
@@ -3489,7 +3250,7 @@ notify pgrst, 'reload schema';</pre>
 
         const newOrder = {
           id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
-          customerId: (cloudUser && isValidUUID(cloudUser.id)) ? cloudUser.id : null,
+          customerId: (currentUser && isValidUUID(currentUser.id)) ? currentUser.id : null,
           customer,
           phone,
           specialty,
@@ -3499,7 +3260,7 @@ notify pgrst, 'reload schema';</pre>
           lng,
           hasExactPin,
           time,
-          price,
+          price: 0,
           paymentMethod,
           details,
           attachmentPath,
@@ -3507,6 +3268,7 @@ notify pgrst, 'reload schema';</pre>
           workerId: null,
           workerName: null,
           workerUserId: null,
+          offers: [],
           startPin: generateFourDigitPin(),
           finishPin: generateFourDigitPin(),
           workStarted: false,
@@ -3535,16 +3297,9 @@ notify pgrst, 'reload schema';</pre>
         e.target.reset();
         initSelectors();
         switchTab("customer-orders");
-
         triggerImmediateSync();
-
-        if (isElectronicPayment(paymentMethod)) {
-          openEscrowPayModal(newOrder.id);
-        } else {
-          showToast("تم نشر الطلب ومزامنته مع السحابة تلقائياً ✔");
-        }
+        showToast("تم نشر طلبك — ستظهر عروض العمال هنا فور وصولها ✔");
       } catch (err) {
-        recordErrorLog("submitOrder", err);
         showToast(err.message || "تعذر نشر الطلب");
       } finally {
         isSubmitting = false;
@@ -3570,32 +3325,38 @@ notify pgrst, 'reload schema';</pre>
 
       const isMyAssignedJob = mode === "worker" && isOrderAssignedToActiveWorker(order);
       const isTakenByOtherWorker = mode === "worker" && order.status !== "بانتظار عامل" && !isMyAssignedJob;
+      const activeWorker = getActiveWorker();
+      const myExistingOffer = activeWorker ? (order.offers || []).find(of => of.workerId === activeWorker.id) : null;
 
       const actions = [];
       if (mode === "worker") {
         if (order.status === "بانتظار عامل") {
-          actions.push(`<button type="button" onclick="acceptOrder('${escapeHTML(order.id)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold">قبول الطلب حصرياً</button>`);
+          actions.push(
+            `<button type="button" onclick="openOfferModal('${escapeHTML(order.id)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold">
+              ${myExistingOffer ? "✏️ تعديل عرض السعر" : "💰 قدّم عرض سعر"}
+            </button>`
+          );
         } else if (isMyAssignedJob) {
           if (order.status !== "نزاع مفتوح" && order.status !== "مدفوع") {
             actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'worker')" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold">🗺️ موقع الزبون</button>`);
           }
           if (order.status === "قيد التنفيذ" && !order.workStarted) {
-            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'start')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold">🔑 إدخال رمز البدء</button>`);
+            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'start')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold">🔑 رمز البدء</button>`);
           }
           if (order.status === "قيد التنفيذ" || order.status === "بانتظار تأكيد الطرفين") {
-            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'finish')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">✅ إدخال رمز الإنجاز</button>`);
-            actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">⚠️ نزاع</button>`);
+            actions.push(`<button type="button" onclick="openPinVerifyModal('${escapeHTML(order.id)}', 'finish')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">✅ رمز الإنجاز</button>`);
+            actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">⚠️ بلاغ</button>`);
           }
         } else {
-          actions.push(`<span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">محجوز لعامل آخر</span>`);
+          actions.push(`<span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">تم اختيار عامل آخر</span>`);
         }
       } else {
-        if (isElectronicPayment(order.paymentMethod) && !order.escrowFunded && order.status !== "ملغي" && order.status !== "مدفوع") {
-          actions.push(`<button type="button" onclick="openEscrowPayModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">💳 إتمام الدفع للضمان</button>`);
+        if (isElectronicPayment(order.paymentMethod) && !order.escrowFunded && Number(order.price) > 0 && order.status !== "ملغي" && order.status !== "مدفوع") {
+          actions.push(`<button type="button" onclick="openEscrowPayModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">💳 إتمام الدفع</button>`);
         }
         if (order.status === "قيد التنفيذ") {
           actions.push(`<button type="button" onclick="openLiveTrackingModal('${escapeHTML(order.id)}', 'customer')" class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-extrabold">📡 تتبع العامل</button>`);
-          actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">⚠️ فتح نزاع</button>`);
+          actions.push(`<button type="button" onclick="openDisputeModal('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">⚠️ إبلاغ</button>`);
         }
         if (order.status === "بانتظار عامل") {
           actions.push(`<button type="button" onclick="cancelOrder('${escapeHTML(order.id)}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">إلغاء الطلب</button>`);
@@ -3606,13 +3367,13 @@ notify pgrst, 'reload schema';</pre>
       }
 
       const attachmentBtn = order.attachmentPath && (!isTakenByOtherWorker)
-        ? `<button type="button" onclick="openAttachment('${escapeHTML(order.attachmentPath)}')" class="text-xs font-bold text-teal-700 underline">عرض المرفق</button>`
+        ? `<button type="button" onclick="openAttachment('${escapeHTML(order.attachmentPath)}')" class="text-xs font-bold text-teal-700 underline">عرض الصورة المرفقة</button>`
         : "";
 
       const showPrivateLocation = mode === "customer" || isMyAssignedJob;
       const phoneDisplay = showPrivateLocation
         ? `${escapeHTML(order.phone)} <a href="tel:${escapeHTML(normalizeDigits(order.phone))}" class="text-teal-700 font-bold underline mr-1">اتصال</a> • <a href="${escapeHTML(toWhatsAppLink(order.phone))}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-bold underline">واتساب</a>`
-        : `${escapeHTML(maskPhone(order.phone))} <span class="text-[11px] text-amber-800">(يظهر بعد القبول)</span>`;
+        : `${escapeHTML(maskPhone(order.phone))} <span class="text-[11px] text-slate-400">(يظهر بعد اختيارك)</span>`;
 
       let distanceTag = "";
       if (mode === "worker" && currentWorkerCoords && Number.isFinite(Number(order.lat)) && Number.isFinite(Number(order.lng))) {
@@ -3622,19 +3383,67 @@ notify pgrst, 'reload schema';</pre>
         }
       }
 
-      const syncBadge = order.synced
-        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">☁️ متزامن</span>`
-        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">⏳ يزامن...</span>`;
-
-      const escrowBadge = isElectronicPayment(order.paymentMethod)
-        ? (order.escrowFunded
-            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">ضمان مالي مؤمّن ✔</span>`
-            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">بانتظار إيداع الضمان</span>`)
-        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">نقداً عند الإنجاز</span>`;
-
       const locationSummary = showPrivateLocation
-        ? `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 📍 (${Number(order.lat).toFixed(4)}, ${Number(order.lng).toFixed(4)})`
-        : `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 🔒 الموقع الدقيق يظهر بعد القبول`;
+        ? `${escapeHTML(order.gov)} — ${escapeHTML(order.area)}`
+        : `${escapeHTML(order.gov)} — ${escapeHTML(order.area)} • 🔒 الموقع الدقيق يظهر للعامل المختار`;
+
+      // عرض السعر أو عدد العروض
+      const offersCount = Array.isArray(order.offers) ? order.offers.length : 0;
+      const priceHeaderHtml = Number(order.price) > 0
+        ? `<div class="font-extrabold text-sm text-teal-800">${formatIQD(order.price)}</div>`
+        : `<div class="font-extrabold text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">${offersCount > 0 ? `${offersCount} عروض أسعار` : "بانتظار العروض"}</div>`;
+
+      // صندوق عرض العامل الحالي على هذا الطلب (في واجهة العامل)
+      const workerOwnOfferBanner = (mode === "worker" && order.status === "بانتظار عامل" && myExistingOffer)
+        ? `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between text-xs text-emerald-900">
+            <span>✔ عرضك المقدم: <b>${formatIQD(myExistingOffer.price)}</b> ${myExistingOffer.note ? `(${escapeHTML(myExistingOffer.note)})` : ""}</span>
+            <span class="text-[11px] text-emerald-700">بانتظار اختيار الزبون</span>
+          </div>
+        `
+        : "";
+
+      // قائمة عروض العمال للزبون لاختيار العامل الأنسب
+      let customerOffersListHtml = "";
+      if (mode === "customer" && order.status === "بانتظار عامل") {
+        if (offersCount === 0) {
+          customerOffersListHtml = `
+            <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-900">
+              ⏳ تم نشر طلبك للعمال في <b>${escapeHTML(order.gov)}</b> — ستظهر عروض الأسعار هنا فور تقديمها.
+            </div>
+          `;
+        } else {
+          const sortedOffers = [...order.offers].sort((a, b) => Number(a.price) - Number(b.price));
+          customerOffersListHtml = `
+            <div class="bg-teal-50/50 border border-teal-200/80 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-teal-950">💼 العروض المقدمة (${offersCount}) — اختر الأنسب لك:</span>
+              </div>
+              <div class="space-y-2">
+                ${sortedOffers.map(of => `
+                  <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="space-y-0.5">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-extrabold text-slate-900">${escapeHTML(of.workerName)}</span>
+                        ${of.workerVerified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : ""}
+                        <span class="text-[10px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full font-bold">⭐ ${Number(of.workerRating || 5).toFixed(1)}</span>
+                      </div>
+                      ${of.note ? `<div class="text-[11px] text-slate-500">«${escapeHTML(of.note)}»</div>` : ""}
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-extrabold text-sm text-teal-800">${formatIQD(of.price)}</span>
+                      <button type="button" onclick="selectOfferByCustomer('${escapeHTML(order.id)}', '${escapeHTML(of.workerId)}')"
+                        class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl transition">
+                        اختيار هذا العامل ✔
+                      </button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        }
+      }
 
       const customerPinBox = (mode === "customer" && order.status === "قيد التنفيذ")
         ? `
@@ -3642,22 +3451,20 @@ notify pgrst, 'reload schema';</pre>
             <div>
               <span class="font-bold text-amber-950">🔑 رمز البدء:</span>
               <span class="font-extrabold text-sm bg-white px-2.5 py-0.5 rounded-lg border border-amber-300 text-teal-900 mr-1">${escapeHTML(order.startPin)}</span>
-              <span class="text-[11px] text-amber-800 mr-1">${order.workStarted ? "(تم التحقق من الوصول ✔)" : "(أعطه للعامل عند وصوله)"}</span>
+              <span class="text-[11px] text-amber-800 mr-1">${order.workStarted ? "(بدأ العمل ✔)" : "(أعطه للعامل عند وصوله)"}</span>
             </div>
             <div>
               <span class="font-bold text-amber-950">✅ رمز الإنجاز:</span>
               <span class="font-extrabold text-sm bg-white px-2.5 py-0.5 rounded-lg border border-amber-300 text-emerald-900 mr-1">${escapeHTML(order.finishPin)}</span>
-              <span class="text-[11px] text-amber-800 mr-1">(أعطه بعد إتمام العمل)</span>
+              <span class="text-[11px] text-amber-800 mr-1">(بعد إتمام العمل)</span>
             </div>
           </div>
         `
         : "";
 
       const disputeBanner = order.status === "نزاع مفتوح" && order.disputeReason
-        ? `<div class="bg-rose-50 border border-rose-200 text-rose-900 text-xs p-2.5 rounded-xl"><b>سبب النزاع:</b> ${escapeHTML(order.disputeReason)}</div>`
+        ? `<div class="bg-rose-50 border border-rose-200 text-rose-900 text-xs p-2.5 rounded-xl"><b>تفاصيل البلاغ:</b> ${escapeHTML(order.disputeReason)}</div>`
         : "";
-
-      const netPay = Math.round(Number(order.price || 0) * (1 - state.commissionRate / 100));
 
       card.innerHTML = `
         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -3666,18 +3473,18 @@ notify pgrst, 'reload schema';</pre>
               <span class="font-extrabold text-sm text-slate-900">${escapeHTML(order.specialty)}</span>
               <span class="text-xs text-slate-400">#${escapeHTML(order.id)}</span>
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}">${escapeHTML(order.status)}</span>
-              ${escrowBadge}
-              ${syncBadge}
               ${distanceTag}
             </div>
             <p class="text-xs text-slate-500 mt-1">${locationSummary} • ${formatDateTime(order.time)}</p>
           </div>
           <div class="text-left">
-            <div class="font-extrabold text-sm text-teal-800">${formatIQD(order.price)}</div>
-            <div class="text-[11px] text-slate-500">${mode === "worker" ? `صافي لك: ${formatIQD(netPay)}` : escapeHTML(order.paymentMethod)}</div>
+            ${priceHeaderHtml}
+            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(order.paymentMethod)}</div>
           </div>
         </div>
 
+        ${workerOwnOfferBanner}
+        ${customerOffersListHtml}
         ${customerPinBox}
         ${disputeBanner}
 
@@ -3686,7 +3493,7 @@ notify pgrst, 'reload schema';</pre>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 border-t border-slate-100 pt-2.5">
           <div class="space-y-0.5">
             <div>الزبون: <b>${escapeHTML(order.customer)}</b> (${phoneDisplay})</div>
-            <div>العامل: <b>${order.workerName ? escapeHTML(order.workerName) : "بانتظار القبول"}</b> ${order.workStarted ? "• <span class='text-teal-700 font-bold'>بدأ التنفيذ بالموقع ✔</span>" : ""} ${order.rating ? `• ⭐ ${order.rating}/5` : ""}</div>
+            <div>العامل: <b>${order.workerName ? escapeHTML(order.workerName) : "بانتظار اختيار الزبون"}</b> ${order.rating ? `• ⭐ ${order.rating}/5` : ""}</div>
             ${attachmentBtn ? `<div>${attachmentBtn}</div>` : ""}
           </div>
           <div class="flex flex-wrap gap-2">${actions.join("")}</div>
@@ -3696,8 +3503,8 @@ notify pgrst, 'reload schema';</pre>
     }
 
     function getCustomerVisibleOrders() {
-      if (cloudUser && isValidUUID(cloudUser.id)) {
-        return state.orders.filter(o => o.customerId === cloudUser.id || !o.customerId);
+      if (currentUser && isValidUUID(currentUser.id)) {
+        return state.orders.filter(o => o.customerId === currentUser.id || !o.customerId);
       }
       return state.orders;
     }
@@ -3705,7 +3512,7 @@ notify pgrst, 'reload schema';</pre>
     function renderCustomerOrders() {
       const subEl = document.getElementById("customerOrdersSubtitle");
       if (subEl) {
-        subEl.textContent = (cloudUser && cloudUser.email) ? `طلباتك (${cloudUser.email})` : "طلباتك الحالية";
+        subEl.textContent = (currentUser && currentUser.email) ? `طلباتك (${currentUser.email})` : "قارن عروض العمال واختر الأنسب لطلبك";
       }
 
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "مدفوع", "نزاع مفتوح", "ملغي"];
@@ -3735,7 +3542,7 @@ notify pgrst, 'reload schema';</pre>
       const items = baseOrders.filter(o => state.customerStatus === "الكل" || o.status === state.customerStatus);
 
       if (items.length === 0) {
-        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات حالياً. اضغط «+ طلب جديد» لإنشاء طلب.</div>`;
+        listEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-100 text-center text-sm text-slate-500">لا توجد طلبات حالياً. اضغط «+ طلب جديد» للبدء.</div>`;
         return;
       }
 
@@ -3744,13 +3551,12 @@ notify pgrst, 'reload schema';</pre>
     }
 
     function renderWorkerOrders() {
-      const activeWorkers = state.workers.filter(w => w.active !== false);
-      const activeWorker = activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0];
+      const activeWorker = getActiveWorker();
       const banner = document.getElementById("activeWorkerBanner");
       if (banner) {
         banner.textContent = activeWorker
-          ? `الملف النشط: ${activeWorker.name} (${activeWorker.gov}) — الاختصاصات: ${(activeWorker.specialties || []).join("، ")}`
-          : "أنشئ ملفاً مهنياً من تبويب «ملفي المهني» للبدء بقبول الطلبات.";
+          ? `الملف النشط: ${activeWorker.name} (${activeWorker.gov}) — ${(activeWorker.specialties || []).join("، ")}`
+          : "أنشئ ملفاً مهنياً من تبويب «ملفي المهني» لتقديم عروض الأسعار.";
       }
 
       const statuses = ["الكل", "بانتظار عامل", "قيد التنفيذ", "مدفوع", "نزاع مفتوح"];
@@ -3809,77 +3615,11 @@ notify pgrst, 'reload schema';</pre>
       triggerImmediateSync();
     }
 
-    async function acceptOrder(orderId) {
-      const order = state.orders.find(o => o.id === orderId);
-      if (!order) return;
-
-      if (order.status !== "بانتظار عامل" || order.workerId) {
-        showToast("هذا الطلب تم قبوله مسبقاً");
-        renderAll();
-        return;
-      }
-
-      const activeWorkers = state.workers.filter(w => w.active !== false);
-      const worker = activeWorkers.find(w => w.id === state.activeWorkerId) || activeWorkers[0];
-      if (!worker) {
-        return showToast("أنشئ أو فعّل ملفاً مهنياً أولاً من «ملفي المهني»");
-      }
-
-      if (!isElectronicPayment(order.paymentMethod) && Number(state.workerWalletBalance || 0) < -25000) {
-        return showToast("رصيد محفظة الضمان منخفض — اشحن محفظتك لقبول طلبات الدفع النقدي");
-      }
-
-      const safeWorkerUid = (cloudUser && isValidUUID(cloudUser.id)) ? cloudUser.id : null;
-
-      if (navigator.onLine) {
-        try {
-          const claimedRows = await CloudEngine.update(
-            "orders",
-            `id=eq.${encodeURIComponent(orderId)}&status=eq.${encodeURIComponent("بانتظار عامل")}&worker_id=is.null`,
-            {
-              status: "قيد التنفيذ",
-              worker_id: worker.id,
-              worker_name: worker.name,
-              worker_user_id: safeWorkerUid
-            }
-          );
-
-          if (Array.isArray(claimedRows) && claimedRows.length === 0) {
-            const checkOrder = await CloudEngine.select("orders", `id=eq.${encodeURIComponent(orderId)}&select=id,status`).catch(() => []);
-            if (Array.isArray(checkOrder) && checkOrder.length > 0) {
-              triggerImmediateSync();
-              return showToast("سبقك عامل آخر وقبل هذا الطلب");
-            }
-          }
-        } catch (err) {
-          recordErrorLog("acceptOrderAtomic", err);
-        }
-      }
-
-      order.status = "قيد التنفيذ";
-      order.workerId = worker.id;
-      order.workerName = worker.name;
-      order.workerUserId = safeWorkerUid;
-      order.synced = false;
-
-      enqueueOperation("update_order", order);
-      saveState();
-      renderAll();
-      triggerImmediateSync();
-
-      showToast("تم قبول الطلب حصرياً لك — اطلب رمز البدء PIN من الزبون عند الوصول");
-      openLiveTrackingModal(order.id, "worker");
-    }
-
     async function cancelOrder(orderId) {
       const order = state.orders.find(o => o.id === orderId);
       if (!order || order.status !== "بانتظار عامل") return;
       order.status = "ملغي";
-      if (order.workerId) {
-        const w = state.workers.find(item => item.id === order.workerId);
-        if (w) w.customerCancellations = Number(w.customerCancellations || 0) + 1;
-      }
-      showToast("تم إلغاء الطلب دون التأثير على سجل العمال");
+      showToast("تم إلغاء الطلب");
       await persistOrderChange(order);
     }
 
@@ -3910,7 +3650,7 @@ notify pgrst, 'reload schema';</pre>
 
         const newWorker = {
           id: "W-" + Math.floor(100 + Math.random() * 900),
-          userId: (cloudUser && isValidUUID(cloudUser.id)) ? cloudUser.id : null,
+          userId: (currentUser && isValidUUID(currentUser.id)) ? currentUser.id : null,
           name,
           phone,
           gov,
@@ -3920,8 +3660,6 @@ notify pgrst, 'reload schema';</pre>
           rating: 5.0,
           ratingCount: 1,
           completedJobs: 0,
-          workerCancellations: 0,
-          customerCancellations: 0,
           verified: Boolean(docPath),
           active: true,
           synced: false
@@ -3934,30 +3672,13 @@ notify pgrst, 'reload schema';</pre>
         e.target.reset();
         switchTab("worker-jobs");
         triggerImmediateSync();
-        showToast("تم نشر الملف المهني ومزامنته مع السحابة تلقائياً ✔");
+        showToast("تم حفظ ملفك المهني بنجاح ✔");
       } catch (err) {
-        recordErrorLog("registerWorker", err);
         showToast(err.message || "تعذر حفظ الملف المهني");
       } finally {
         isSubmitting = false;
         if (wBtn) wBtn.disabled = false;
       }
-    }
-
-    function computeWorkerMetrics(w) {
-      const completed = Number(w.completedJobs || 0);
-      const wCancels = Number(w.workerCancellations || 0);
-      const reliability = Math.max(50, Math.min(100, 100 - wCancels * 8));
-      let tier = "برونزي";
-      let tierColor = "bg-orange-50 text-orange-800";
-      if (completed >= 15 && reliability >= 95) {
-        tier = "ذهبي 👑";
-        tierColor = "bg-amber-100 text-amber-900";
-      } else if (completed >= 5 && reliability >= 90) {
-        tier = "فضي 🥈";
-        tierColor = "bg-slate-200 text-slate-800";
-      }
-      return { completed, reliability, tier, tierColor };
     }
 
     function renderWorkers() {
@@ -3973,7 +3694,6 @@ notify pgrst, 'reload schema';</pre>
       state.workers.forEach(w => {
         const isSelected = state.activeWorkerId === w.id;
         const isAvailable = w.active !== false;
-        const m = computeWorkerMetrics(w);
         const docBtn = w.docPath
           ? `<button type="button" onclick="openAttachment('${escapeHTML(w.docPath)}')" class="text-[11px] font-bold text-teal-700 underline">الوثيقة</button>`
           : "";
@@ -3986,11 +3706,10 @@ notify pgrst, 'reload schema';</pre>
             <div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h3 class="font-extrabold text-sm text-slate-900">${escapeHTML(w.name)}</h3>
-                ${w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق</span>' : '<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">قيد التوثيق</span>'}
-                <span class="text-[10px] ${m.tierColor} px-2 py-0.5 rounded-full font-bold">${m.tier}</span>
+                ${w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق</span>' : ""}
                 <span class="text-[10px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full font-bold">⭐ ${Number(w.rating || 5).toFixed(1)}</span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(w.gov)} — ${escapeHTML(w.area)} • التزام: <b>${m.reliability}%</b></p>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(w.gov)} — ${escapeHTML(w.area)}</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="toggleWorkerAvailabilitySelf('${escapeHTML(w.id)}')"
@@ -4023,7 +3742,7 @@ notify pgrst, 'reload schema';</pre>
       saveState();
       renderAll();
       triggerImmediateSync();
-      showToast(worker.active ? "تم تحويل حالتك إلى متاح لاستقبال الطلبات 🟢" : "تم تحويل حالتك إلى مشغول 🔴");
+      showToast(worker.active ? "حالتك الآن: متاح 🟢" : "حالتك الآن: مشغول 🔴");
     }
 
     function selectActiveWorker(id) {
@@ -4054,7 +3773,7 @@ notify pgrst, 'reload schema';</pre>
       if (ledgerEl) {
         const items = Array.isArray(state.walletLedger) ? state.walletLedger : [];
         if (items.length === 0) {
-          ledgerEl.innerHTML = `<div class="text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد حركات مالية مسجلة في المحفظة بعد.</div>`;
+          ledgerEl.innerHTML = `<div class="text-slate-400 bg-slate-50 p-3 rounded-xl">لا توجد حركات مالية مسجلة بعد.</div>`;
         } else {
           ledgerEl.innerHTML = items.map(entry => {
             const isPlus = Number(entry.amount) >= 0;
@@ -4074,7 +3793,7 @@ notify pgrst, 'reload schema';</pre>
       }
     }
 
-    /* ================= إجراءات المدير ================= */
+    /* ================= إجراءات الإدارة ================= */
 
     async function updateCommissionRate(val) {
       if (!adminUnlocked) return openAdminPinModal();
@@ -4090,7 +3809,7 @@ notify pgrst, 'reload schema';</pre>
       renderEarnings();
       renderAdmin();
       triggerImmediateSync();
-      showToast(`تم تحديث العمولة إلى ${num}% ومزامنتها ✔`);
+      showToast(`تم تحديث العمولة إلى ${num}% ✔`);
     }
 
     async function adminSetOrderPaid(orderId) {
@@ -4103,7 +3822,7 @@ notify pgrst, 'reload schema';</pre>
       order.settled = true;
       order.disputeReason = "";
       settleOrderFinancials(order);
-      showToast("تم اعتماد الطلب كـ مدفوع وتحرير التسوية ✔");
+      showToast("تم اعتماد الطلب كـ مدفوع ✔");
       await persistOrderChange(order);
     }
 
@@ -4114,7 +3833,7 @@ notify pgrst, 'reload schema';</pre>
       order.status = "ملغي";
       order.settled = false;
       order.disputeReason = "";
-      showToast("تم إلغاء الطلب وإعادة الضمان");
+      showToast("تم إلغاء الطلب");
       await persistOrderChange(order);
     }
 
@@ -4125,7 +3844,7 @@ notify pgrst, 'reload schema';</pre>
       saveState();
       renderAll();
       triggerImmediateSync();
-      showToast("تم حذف الطلب ومزامنته ✔");
+      showToast("تم حذف الطلب");
     }
 
     async function adminToggleWorkerVerified(workerId) {
@@ -4138,7 +3857,7 @@ notify pgrst, 'reload schema';</pre>
       saveState();
       renderAll();
       triggerImmediateSync();
-      showToast(worker.verified ? "تم منح شارة التوثيق للمهني ✔" : "تم سحب شارة التوثيق");
+      showToast(worker.verified ? "تم توثيق المهني ✔" : "تم إلغاء التوثيق");
     }
 
     async function adminToggleWorkerActive(workerId) {
@@ -4147,10 +3866,6 @@ notify pgrst, 'reload schema';</pre>
       if (!worker) return;
       worker.active = worker.active === false ? true : false;
       worker.synced = false;
-      if (!worker.active && state.activeWorkerId === worker.id) {
-        const nextActive = state.workers.find(w => w.active !== false);
-        state.activeWorkerId = nextActive ? nextActive.id : null;
-      }
       enqueueOperation("upsert_worker", worker);
       saveState();
       renderAll();
@@ -4169,7 +3884,7 @@ notify pgrst, 'reload schema';</pre>
       saveState();
       renderAll();
       triggerImmediateSync();
-      showToast("تم حذف الملف المهني ومزامنته ✔");
+      showToast("تم حذف الملف المهني");
     }
 
     function renderAdminDisputes() {
@@ -4190,8 +3905,8 @@ notify pgrst, 'reload schema';</pre>
             <div class="text-rose-800">السبب: ${escapeHTML(o.disputeReason || "غير محدد")}</div>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">تحرير الأجر للعامل</button>
-            <button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-700 text-white font-bold">إلغاء وإرجاع للزبون</button>
+            <button type="button" onclick="adminSetOrderPaid('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">اعتماد للعامل</button>
+            <button type="button" onclick="adminCancelOrder('${escapeHTML(o.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-700 text-white font-bold">إلغاء للزبون</button>
           </div>
         `;
         box.appendChild(row);
@@ -4211,7 +3926,7 @@ notify pgrst, 'reload schema';</pre>
         row.className = "bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs";
         row.innerHTML = `
           <div class="space-y-0.5">
-            <div class="font-extrabold text-slate-900">#${escapeHTML(o.id)} — ${escapeHTML(o.specialty)} (${formatIQD(o.price)})</div>
+            <div class="font-extrabold text-slate-900">#${escapeHTML(o.id)} — ${escapeHTML(o.specialty)} (${Number(o.price) > 0 ? formatIQD(o.price) : `${(o.offers || []).length} عروض`})</div>
             <div class="text-slate-600">الزبون: ${escapeHTML(o.customer)} • ${escapeHTML(o.gov)} / ${escapeHTML(o.area)} • الحالة: <b>${escapeHTML(o.status)}</b></div>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -4252,35 +3967,11 @@ notify pgrst, 'reload schema';</pre>
       });
     }
 
-    function renderErrorLogs() {
-      const el = document.getElementById("errorLogsList");
-      if (!el) return;
-      const logs = Array.isArray(state.errorLogs) ? state.errorLogs : [];
-      if (logs.length === 0) {
-        el.innerHTML = `<div class="text-slate-400 bg-slate-50 p-2.5 rounded-xl">لا توجد أخطاء مسجلة.</div>`;
-        return;
-      }
-      el.innerHTML = logs.map(item => `
-        <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2 flex items-center justify-between gap-2">
-          <span class="text-slate-700"><b>[${escapeHTML(item.context)}]</b> ${escapeHTML(item.message)}</span>
-          <span class="text-[10px] text-slate-400 shrink-0">${escapeHTML(String(item.time || "").slice(11, 19))}</span>
-        </div>
-      `).join("");
-    }
-
-    function clearErrorLogs() {
-      if (!adminUnlocked) return openAdminPinModal();
-      state.errorLogs = [];
-      saveState();
-      renderErrorLogs();
-      showToast("تم مسح السجل");
-    }
-
     function exportBackupJSON() {
       if (!adminUnlocked) return openAdminPinModal();
       const payload = {
         app: "iraq-workers",
-        version: 16,
+        version: 18,
         exportedAt: new Date().toISOString(),
         data: {
           commissionRate: state.commissionRate,
@@ -4325,9 +4016,8 @@ notify pgrst, 'reload schema';</pre>
           saveState();
           renderAll();
           triggerImmediateSync();
-          showToast("تم استيراد النسخة الاحتياطية ومزامنتها ✔");
-        } catch (err) {
-          recordErrorLog("importBackupJSON", err);
+          showToast("تم استيراد النسخة الاحتياطية ✔");
+        } catch (_) {
           showToast("تعذر استيراد الملف");
         } finally {
           event.target.value = "";
@@ -4351,14 +4041,13 @@ notify pgrst, 'reload schema';</pre>
         summaryEl.innerHTML = `
           <div class="bg-slate-50 p-3 rounded-xl"><div class="text-xs text-slate-500">إجمالي الطلبات</div><div class="text-lg font-extrabold">${totalOrders}</div></div>
           <div class="bg-amber-50 p-3 rounded-xl"><div class="text-xs text-amber-800">طلبات نشطة</div><div class="text-lg font-extrabold text-amber-900">${activeOrders}</div></div>
-          <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات مدفوعة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
+          <div class="bg-emerald-50 p-3 rounded-xl"><div class="text-xs text-emerald-800">طلبات منجزة</div><div class="text-lg font-extrabold text-emerald-900">${paidOrders}</div></div>
           <div class="bg-rose-50 p-3 rounded-xl"><div class="text-xs text-rose-800">نزاعات مفتوحة</div><div class="text-lg font-extrabold text-rose-900">${disputesCount}</div></div>
         `;
       }
       renderAdminDisputes();
       renderAdminOrders();
       renderAdminWorkers();
-      renderErrorLogs();
     }
 
     function clearAllAppData() {
@@ -4369,11 +4058,11 @@ notify pgrst, 'reload schema';</pre>
       initSelectors();
       applyPortalLayout();
       renderAll();
-      showToast("تم مسح كافة البيانات بنجاح");
+      showToast("تم مسح البيانات");
     }
 
     function renderAll() {
-      updateCloudStatusUI();
+      updateAccountUI();
       renderSavedAddresses();
       renderCategories();
       renderCustomerOrders();
@@ -4383,22 +4072,20 @@ notify pgrst, 'reload schema';</pre>
       renderAdmin();
     }
 
-    window.addEventListener("online", async () => {
+    window.addEventListener("online", () => {
       updateNetworkBanner();
-      CloudEngine.connecting = true;
-      updateCloudStatusUI();
-      await autoRetryCloudConnection(0);
-      showToast("عاد الاتصال وتمت المزامنة تلقائياً ✔");
+      BackendSync.connectRealtime();
+      triggerImmediateSync();
     });
 
     window.addEventListener("offline", () => {
       updateNetworkBanner();
-      showToast("أنت تعمل دون اتصال بالإنترنت — محفوظ محلياً");
     });
 
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
         closeOrderModal();
+        closeOfferModal();
         closeAdminPinModal();
         closeLiveTrackingModal();
         closePinVerifyModal();
@@ -4412,7 +4099,7 @@ notify pgrst, 'reload schema';</pre>
     updateNetworkBanner();
     applyPortalLayout();
     renderAll();
-    initCloud();
+    initAppBackend();
   </script>
 </body>
 </html>
