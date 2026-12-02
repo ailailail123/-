@@ -49,9 +49,23 @@
       border-radius: 1rem;
       z-index: 10;
       background: #e2e8f0;
+      transition: height 0.22s ease;
     }
-    .leaflet-control-attribution {
+    #orderPickerMap.map-expanded {
+      height: 58vh;
+    }
+    #inAppMapCanvas {
+      height: 60vh;
+      min-height: 320px;
+      width: 100%;
+      border-radius: 1rem;
+      z-index: 10;
+      background: #e2e8f0;
+    }
+    .leaflet-control-attribution,
+    .leaflet-container a {
       display: none !important;
+      pointer-events: none !important;
     }
     .baly-pin-wrap {
       position: relative;
@@ -87,6 +101,31 @@
       height: 6px;
       border-radius: 9999px;
       background: #fbbf24;
+    }
+    .worker-live-wrap {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .worker-live-pulse {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      background: rgba(37, 99, 235, 0.28);
+      animation: balyPulse 1.8s infinite ease-out;
+    }
+    .worker-live-core {
+      position: relative;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
     }
     @keyframes balyPulse {
       0% { transform: scale(0.65); opacity: 0.9; }
@@ -488,6 +527,61 @@
 
   </main>
 
+  <!-- نافذة الخريطة التفاعلية الكاملة داخل التطبيق (بدون مغادرة التطبيق) -->
+  <div id="inAppMapModal" role="dialog" aria-modal="true" aria-labelledby="inAppMapTitle"
+    onclick="if(event.target === this) closeInAppMapModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-950/75 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-teal-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 id="inAppMapTitle" class="font-extrabold text-sm sm:text-base">🗺️ الخريطة المباشرة داخل التطبيق</h3>
+          <p id="inAppMapSub" class="text-[11px] text-teal-200"></p>
+        </div>
+        <button type="button" onclick="closeInAppMapModal()" aria-label="إغلاق"
+          class="bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl">
+          إغلاق ✕
+        </button>
+      </div>
+
+      <div class="p-3 space-y-2.5 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="inAppMapDistance" class="font-extrabold text-teal-900 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full">
+            📡 جاري تحديد المسافة...
+          </span>
+          <span id="inAppMapBadge" class="text-[10px] font-extrabold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-full">
+            🗺️ خريطة عالية الدقة
+          </span>
+        </div>
+
+        <div class="relative">
+          <div id="inAppMapCanvas"></div>
+
+          <div class="absolute bottom-3 inset-x-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+              <button type="button" onclick="focusInAppTarget()"
+                class="text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl shadow-md border border-white/20">
+                📍 موقع الطلب
+              </button>
+              <button type="button" onclick="focusInAppMyLocation()"
+                class="text-[11px] font-extrabold bg-blue-700 hover:bg-blue-600 text-white px-3 py-1.5 rounded-xl shadow-md border border-white/20">
+                🎯 موقعي الحالي
+              </button>
+            </div>
+            <button type="button" id="inAppMapToggleLayerBtn" onclick="toggleInAppMapLayer()"
+              class="pointer-events-auto text-[11px] font-extrabold bg-white/95 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl shadow-md border border-slate-200">
+              🛰️ ستلايت / شوارع
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+          <span>🟢 دبوس موقع الزبون • 🔵 نقطتك المباشرة</span>
+          <span>الخريطة مفتوحة داخل التطبيق</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة تقييمات العامل السابقة -->
   <div id="workerReviewsModal" role="dialog" aria-modal="true" aria-labelledby="workerReviewsTitle"
     onclick="if(event.target === this) closeWorkerReviewsModal()"
@@ -793,7 +887,7 @@
           </div>
         </div>
 
-        <!-- خريطة تحديد الموقع الحديثة شبيهة ببلي مع دعم بدون إنترنت -->
+        <!-- خريطة تحديد الموقع الحديثة شبيهة ببلي مع دعم بدون إنترنت وتكبير داخل التطبيق -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -807,6 +901,13 @@
 
           <div class="relative">
             <div id="orderPickerMap"></div>
+
+            <div class="absolute top-2.5 left-2.5 z-20">
+              <button type="button" id="expandPickerMapBtn" onclick="toggleExpandPickerMap()"
+                class="text-[11px] font-extrabold bg-slate-900/85 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl shadow-md">
+                ⛶ تكبير الخريطة
+              </button>
+            </div>
 
             <div class="absolute bottom-2.5 inset-x-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
               <button type="button" onclick="locateCustomerGPS(false)"
