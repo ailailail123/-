@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="description" content="عمّال العراق — منصة الخدمات المنزلية والعمل الحر في جميع محافظات العراق." />
   <title>عمّال العراق 🇮🇶</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇮🇶</text></svg>">
@@ -26,11 +28,15 @@
       margin: 0;
       -webkit-tap-highlight-color: transparent;
     }
+    body.modal-open {
+      overflow: hidden;
+    }
     button, a, input, select, textarea, label {
       touch-action: manipulation;
       font-family: inherit;
     }
     button { cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     #toast { pointer-events: none; }
     .tab-btn.active {
       color: #0f766e;
@@ -63,9 +69,15 @@
       background: #e2e8f0;
     }
     .leaflet-control-attribution,
-    .leaflet-container a {
+    .leaflet-control-attribution a {
       display: none !important;
       pointer-events: none !important;
+    }
+    .leaflet-control-zoom a {
+      display: block !important;
+      pointer-events: auto !important;
+      color: #0f172a !important;
+      font-weight: 800 !important;
     }
     .baly-pin-wrap {
       position: relative;
@@ -354,16 +366,16 @@
 
         <div id="authLoggedOutBox" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input id="authEmail" type="email" placeholder="البريد الإلكتروني"
+            <input id="authEmail" type="email" autocomplete="email" placeholder="البريد الإلكتروني"
               class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
-            <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف+)"
+            <input id="authPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف+)"
               class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
             <div class="flex gap-2">
-              <button type="button" onclick="signInCloud()"
+              <button type="button" id="btnSignIn" onclick="signInCloud()"
                 class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2.5 rounded-xl">
                 تسجيل الدخول
               </button>
-              <button type="button" onclick="signUpCloud()"
+              <button type="button" id="btnSignUp" onclick="signUpCloud()"
                 class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2.5 rounded-xl">
                 حساب جديد
               </button>
@@ -371,11 +383,11 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <button type="button" onclick="sendMagicLinkCloud()"
+            <button type="button" id="btnMagicLink" onclick="sendMagicLinkCloud()"
               class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">
               ✉️ إرسال رابط دخول سريع
             </button>
-            <button type="button" onclick="resetPasswordCloud()"
+            <button type="button" id="btnResetPass" onclick="resetPasswordCloud()"
               class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
               🔑 نسيت كلمة المرور؟
             </button>
@@ -384,7 +396,7 @@
 
         <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
           <span id="authLoggedInLabel" class="text-xs text-emerald-900 font-bold">تم تسجيل الدخول بنجاح ✔</span>
-          <button type="button" onclick="signOutCloud()"
+          <button type="button" id="btnSignOut" onclick="signOutCloud()"
             class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl">
             تسجيل الخروج
           </button>
@@ -396,12 +408,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="profName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
-            <input id="profName" type="text" placeholder="اكتب اسمك"
+            <input id="profName" type="text" minlength="2" maxlength="60" placeholder="اكتب اسمك"
               class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
           </div>
           <div>
             <label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
             <input id="profPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="07700000000"
+              oninput="normalizeDigitsInput(this)"
               pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
               class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
           </div>
@@ -411,7 +424,7 @@
           </div>
         </div>
         <div class="flex justify-end pt-1">
-          <button type="submit"
+          <button type="submit" id="btnSaveProfile"
             class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl">
             حفظ المعلومات
           </button>
@@ -462,6 +475,7 @@
             <div>
               <label for="wPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
               <input id="wPhone" required type="tel" inputmode="numeric" maxlength="11"
+                oninput="normalizeDigitsInput(this)"
                 placeholder="07700000000" pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
                 class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
             </div>
@@ -735,7 +749,7 @@
             class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold">
             إلغاء
           </button>
-          <button type="submit"
+          <button type="submit" id="offerSubmitBtn"
             class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold">
             إرسال العرض ✔
           </button>
@@ -766,7 +780,7 @@
             class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
-          <button type="submit"
+          <button type="submit" id="ratingSubmitBtn"
             class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
             إرسال التقييم
           </button>
@@ -788,6 +802,7 @@
       <form onsubmit="submitOrderPinVerification(event)" class="p-5 space-y-3">
         <p id="pinVerifyDesc" class="text-xs text-slate-600 leading-relaxed"></p>
         <input id="orderPinInput" type="text" inputmode="numeric" maxlength="4" required autocomplete="off"
+          oninput="normalizeDigitsInput(this)"
           placeholder="أدخل الرمز المكون من 4 أرقام"
           class="w-full px-3.5 py-3 text-center text-lg font-extrabold tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600" />
         <div class="flex items-center justify-end gap-2 pt-1">
@@ -795,7 +810,7 @@
             class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
-          <button type="submit"
+          <button type="submit" id="pinSubmitBtn"
             class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
             تأكيد
           </button>
@@ -827,7 +842,7 @@
             class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
             إلغاء
           </button>
-          <button type="submit"
+          <button type="submit" id="disputeSubmitBtn"
             class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">
             إرسال
           </button>
@@ -857,6 +872,7 @@
           <div>
             <label for="oPhone" class="block text-xs font-bold mb-1">رقم الهاتف</label>
             <input id="oPhone" required type="tel" inputmode="numeric" maxlength="11"
+              oninput="normalizeDigitsInput(this)"
               placeholder="07800000000" pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
