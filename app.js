@@ -1,4 +1,4 @@
-/* عمّال العراق 🇮🇶 — app.js (نسخة مدقّقة ومؤمّنة بالكامل بدون ثغرات XSS أو تكرار طلبات)
+/* عمّال العراق 🇮🇶 — app.js (خريطة تفاعلية كاملة داخل التطبيق بدون أي تحويل خارجي)
    الإدارة تتم من لوحة Supabase فقط — لا توجد لوحة إدارة داخل التطبيق. */
 (function () {
   'use strict';
@@ -48,13 +48,9 @@
   };
   const QUICK_REPLIES_CUSTOMER = ['متى تكدر توصل؟', 'السعر شامل المواد؟', 'أني جاهز حالياً', 'ممكن تفاصيل أكثر؟'];
   const QUICK_REPLIES_WORKER = ['أصل خلال 30 دقيقة', 'السعر أجور عمل فقط', 'ممكن صورة للعطل؟', 'تم، بالخدمة'];
-  const ALLOWED_DOC_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-  const ALLOWED_DOC_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
 
   let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null, tileErrorCount = 0;
   let inAppMap = null, inAppTiles = null, inAppTargetMarker = null, inAppMyMarker = null, inAppRouteLine = null, inAppWatchId = null;
-  let gpsRequestToken = 0;
-  const activeLocks = new Set();
 
   const S = {
     user: null, profile: null, me: null, myWorkerPhone: '',
@@ -63,7 +59,7 @@
   };
   const ui = {
     role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all',
-    chat: null, chatWorkerId: null, chatIsCustomer: false, edit: null, offer: null,
+    chat: null, chatWorkerId: null, edit: null, offer: null,
     rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null,
     sat: false, offlineMap: false, pickerExpanded: false,
     inAppTarget: null, inAppMyPos: null
@@ -71,27 +67,10 @@
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const safeId = id => /^[a-zA-Z0-9_-]{1,64}$/.test(String(id || '')) ? String(id) : '';
   const iqd = n => Math.round(Number(n) || 0).toLocaleString('en-US') + ' د.ع';
   const dt = v => { const d = new Date(v); return !v || isNaN(d) ? 'غير محدد' : d.toLocaleString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-
-  function toEnglishDigits(str) {
-    return String(str || '')
-      .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
-      .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)]);
-  }
-  function normalizeDigitsInput(el) {
-    if (!el) return;
-    el.value = toEnglishDigits(el.value).replace(/\D/g, '');
-  }
-
-  const phoneOk = p => /^07[3-9]\d{8}$/.test(toEnglishDigits(p).trim());
-  const validCoords = (lat, lng) => {
-    const la = Number(lat), ln = Number(lng);
-    return Number.isFinite(la) && Number.isFinite(ln) && la >= -90 && la <= 90 && ln >= -180 && ln <= 180;
-  };
+  const phoneOk = p => /^07[3-9]\d{8}$/.test(String(p || '').trim());
   const spec = n => SPECS.find(s => s.name === n) || SPECS[SPECS.length - 1];
-  const specById = id => SPECS.find(s => s.id === id) || null;
   const govOf = n => GOVS.find(g => g.name === n) || GOVS[0];
   const nearestGov = (lat, lng) => GOVS.reduce((best, g) => {
     const d = Math.hypot(g.lat - lat, g.lng - lng);
@@ -118,28 +97,8 @@
     clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 3800);
   }
   const fail = e => toast((e && e.message) || 'حدث خطأ غير متوقع');
-
-  function syncBodyModalLock() {
-    const anyOpen = ['inAppMapModal', 'orderChatModal', 'workerReviewsModal', 'editOrderModal', 'offerModal', 'ratingModal', 'pinVerifyModal', 'disputeModal', 'orderModal']
-      .some(id => { const el = $(id); return el && !el.classList.contains('hidden'); });
-    document.body.classList.toggle('modal-open', anyOpen);
-  }
-  const show = id => { const el = $(id); if (el) { el.classList.remove('hidden'); syncBodyModalLock(); } };
-  const hide = id => { const el = $(id); if (el) { el.classList.add('hidden'); syncBodyModalLock(); } };
-
-  /* قفل لمنع النقر المزدوج وتكرار إرسال الطلبات */
-  async function withLock(key, btnEl, fn) {
-    if (activeLocks.has(key)) return;
-    activeLocks.add(key);
-    const prevDisabled = btnEl ? btnEl.disabled : false;
-    if (btnEl) btnEl.disabled = true;
-    try {
-      return await fn();
-    } finally {
-      activeLocks.delete(key);
-      if (btnEl) btnEl.disabled = prevDisabled;
-    }
-  }
+  const show = id => $(id) && $(id).classList.remove('hidden');
+  const hide = id => $(id) && $(id).classList.add('hidden');
 
   function notifySound() {
     try {
@@ -209,24 +168,20 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, scheduleLoad)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'workers' }, scheduleLoad)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, p => {
-        if (p.eventType === 'INSERT' && p.new && myOrders().some(o => o.id === p.new.order_id)) {
-          toast('وصلك عرض سعر جديد على طلبك 💰');
+        if (p.eventType === 'INSERT' && (!S.me || p.new.worker_id !== S.me.id)) {
+          toast('وصلك عرض سعر جديد 💰');
           notifySound();
         }
         scheduleLoad();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => {
-        if (p.new && p.new.sender_id !== uid() && p.new.sender_role !== 'system' && S.orders.some(o => o.id === p.new.order_id)) {
+        if (p.new.sender_id !== uid() && p.new.sender_role !== 'system') {
           toast('رسالة جديدة 💬');
           notifySound();
         }
         scheduleLoad();
       })
-      .subscribe(st => {
-        if (st === 'SUBSCRIBED') setBadge('☁️ متصل');
-        else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') setBadge('⚠️ إعادة الربط');
-        else setBadge('⏳ جاري الربط');
-      });
+      .subscribe(st => setBadge(st === 'SUBSCRIBED' ? '☁️ متصل' : '⏳ جاري الربط'));
   }
 
   function setBadge(t) { const b = $('cloudSyncBadge'); if (b) b.textContent = t; }
@@ -292,9 +247,9 @@
   function populateSelects() {
     ['filterGov', 'profGov', 'wGov', 'oGov', 'editOGov'].forEach(id => {
       const el = $(id); if (!el) return;
-      el.innerHTML = (id === 'filterGov' ? '<option value="">كل محافظات العراق (18 محافظة)</option>' : '') + GOVS.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+      el.innerHTML = (id === 'filterGov' ? '<option value="">كل محافظات العراق (18 محافظة)</option>' : '') + GOVS.map(g => `<option value="${g.name}">${g.name}</option>`).join('');
     });
-    ['oSpecialty', 'editOSpecialty'].forEach(id => { const el = $(id); if (el) el.innerHTML = SPECS.map(s => `<option value="${esc(s.name)}">${s.icon} ${esc(s.name)}</option>`).join(''); });
+    ['oSpecialty', 'editOSpecialty'].forEach(id => { const el = $(id); if (el) el.innerHTML = SPECS.map(s => `<option value="${s.name}">${s.icon} ${s.name}</option>`).join(''); });
     const box = $('wSpecialtiesCheckboxes');
     if (box) box.innerHTML = SPECS.map(s => `<label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-bold cursor-pointer"><input type="checkbox" name="wSpec" value="${esc(s.name)}" class="accent-teal-700 w-4 h-4" /><span>${s.icon} ${esc(s.name)}</span></label>`).join('');
   }
@@ -306,7 +261,7 @@
     if ($('catCount')) $('catCount').textContent = list.length + ' تخصص';
     grid.innerHTML = list.map(s => {
       const n = Object.values(S.workers).filter(w => !w.suspended && w.is_available && w.specialties.includes(s.name) && (!g || w.gov === g)).length;
-      return `<button type="button" onclick="openOrderModalBySpec('${esc(s.id)}')" class="bg-white hover:border-teal-600 border border-slate-200/90 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2">
+      return `<button type="button" onclick="openOrderModal('${esc(s.name)}')" class="bg-white hover:border-teal-600 border border-slate-200/90 rounded-2xl p-3.5 text-right shadow-sm transition flex flex-col justify-between gap-2">
         <div class="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center text-xl">${s.icon}</div>
         <div><div class="font-extrabold text-xs sm:text-sm text-slate-900">${esc(s.name)}</div>
         <div class="text-[10px] text-slate-500 mt-0.5">${n ? n + ' عامل متاح' : 'اطلب واستقبل العروض'}</div></div></button>`;
@@ -517,15 +472,12 @@
       if (!silent) toast('المتصفح لا يدعم تحديد الموقع التلقائي.');
       return;
     }
-    const token = ++gpsRequestToken;
     $('orderPinStatus').textContent = '📡 جاري تحديد موقعك تلقائياً عبر GPS...';
     if (!silent) toast('جاري تحديد موقعك...');
     navigator.geolocation.getCurrentPosition(
       p => {
-        if (token !== gpsRequestToken || $('orderModal')?.classList.contains('hidden')) return;
         const lat = p.coords.latitude;
         const lng = p.coords.longitude;
-        if (!validCoords(lat, lng)) return;
         const acc = Math.round(p.coords.accuracy || 0);
         ui.pick = { lat, lng };
         const matchedGov = nearestGov(lat, lng);
@@ -534,7 +486,6 @@
         if (!silent) toast('تم تحديد موقعك الدقيق ✔');
       },
       () => {
-        if (token !== gpsRequestToken || $('orderModal')?.classList.contains('hidden')) return;
         const c = ui.pick || govOf($('oGov')?.value || 'بغداد');
         pinText(c.lat, c.lng, 'اسحب المؤشر أو انقر على الخريطة لتحديد موقعك');
         if (!silent) toast('فعّل إذن الموقع (GPS) أو انقر على الخريطة مباشرة.');
@@ -543,26 +494,9 @@
     );
   }
 
-  /* ---- فتح الخريطة التفاعلية الكاملة داخل التطبيق بالاعتماد الآمن على معرّف الطلب ---- */
-  function openInAppMapByOrder(orderId) {
-    const id = safeId(orderId);
-    const o = S.orders.find(x => x.id === id);
-    if (!o) return toast('الطلب غير موجود.');
-    const pv = S.priv[id];
-    const hasPriv = pv && validCoords(pv.lat, pv.lng);
-    const hasOrderCoords = validCoords(o.lat, o.lng);
-    if (!hasPriv && !hasOrderCoords) return toast('إحداثيات الموقع غير متوفرة لهذا الطلب.');
-
-    const lat = Number(hasPriv ? pv.lat : o.lat);
-    const lng = Number(hasPriv ? pv.lng : o.lng);
-    const title = hasPriv && pv.customer_name ? pv.customer_name : o.specialty;
-    const subtitle = `${o.gov} - ${o.area}`;
-    openInAppMapModal(lat, lng, title, subtitle);
-  }
-
+  /* ---- نافذة الخريطة التفاعلية الكاملة داخل التطبيق (للعامل والزبون بدون مغادرة التطبيق) ---- */
   function openInAppMapModal(lat, lng, title, subtitle) {
     if (!window.L) return toast('تعذر تحميل الخريطة حالياً.');
-    if (!validCoords(lat, lng)) return toast('إحداثيات الموقع غير صالحة.');
     ui.inAppTarget = { lat: Number(lat), lng: Number(lng) };
     ui.inAppMyPos = null;
     ui.offlineMap = !navigator.onLine;
@@ -594,7 +528,6 @@
           if (!ui.inAppTarget || !inAppMap) return;
           const myLat = pos.coords.latitude;
           const myLng = pos.coords.longitude;
-          if (!validCoords(myLat, myLng)) return;
           const firstFix = !ui.inAppMyPos;
           ui.inAppMyPos = { lat: myLat, lng: myLng };
 
@@ -665,11 +598,6 @@
     }
   }
 
-  function openOrderModalBySpec(specId) {
-    const found = specById(specId);
-    openOrderModal(found ? found.name : '');
-  }
-
   function openOrderModal(sp) {
     if (!requireLogin()) return;
     const p = S.profile || {}, g = $('filterGov')?.value || p.gov || 'بغداد';
@@ -686,7 +614,7 @@
     initPicker(c.lat, c.lng);
     locateCustomerGPS(true);
   }
-  const closeOrderModal = () => { gpsRequestToken++; hide('orderModal'); };
+  const closeOrderModal = () => hide('orderModal');
   function onOrderSpecialtyChange(v) { const s = spec(v); $('priceGuideHint').textContent = `السعر الاسترشادي: ${iqd(s.min)} – ${iqd(s.max)}`; }
   function onOrderGovChange(n) { const c = govOf(n); ui.pick = { lat: c.lat, lng: c.lng }; movePin(c.lat, c.lng, true, `مركز ${n}`); }
 
@@ -694,30 +622,26 @@
     e.preventDefault();
     if (!requireLogin()) return;
     if (!navigator.onLine) return toast('تم حفظ إحداثيات موقعك — يرجى الاتصال بالإنترنت لإرسال الطلب.');
-    const phone = toEnglishDigits($('oPhone').value).trim();
+    const phone = $('oPhone').value.trim();
     if (!phoneOk(phone)) return toast('أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07).');
-    const sched = new Date($('oTime').value);
-    if (isNaN(sched.getTime())) return toast('اختر موعداً صحيحاً للطلب.');
-    const g = $('oGov').value, c = (ui.pick && validCoords(ui.pick.lat, ui.pick.lng)) ? ui.pick : govOf(g);
-
-    await withLock('submitOrder', $('oSubmitBtn'), async () => {
-      const { error } = await sb.rpc('create_order', {
-        p_name: $('oCustomer').value.trim(), p_phone: phone, p_specialty: $('oSpecialty').value, p_gov: g,
-        p_area: $('oArea').value.trim(), p_time: sched.toISOString(), p_payment: $('oPaymentMethod').value,
-        p_details: $('oDetails').value.trim(), p_lat: c.lat, p_lng: c.lng
-      });
-      if (error) return fail(error);
-      closeOrderModal(); await loadAll(); switchTab('customer-orders'); toast('تم نشر طلبك! ستصلك عروض العمال قريباً.');
+    const g = $('oGov').value, c = ui.pick || govOf(g);
+    const btn = $('oSubmitBtn'); btn.disabled = true;
+    const { error } = await sb.rpc('create_order', {
+      p_name: $('oCustomer').value.trim(), p_phone: phone, p_specialty: $('oSpecialty').value, p_gov: g,
+      p_area: $('oArea').value.trim(), p_time: new Date($('oTime').value).toISOString(), p_payment: $('oPaymentMethod').value,
+      p_details: $('oDetails').value.trim(), p_lat: c.lat, p_lng: c.lng
     });
+    btn.disabled = false;
+    if (error) return fail(error);
+    closeOrderModal(); await loadAll(); switchTab('customer-orders'); toast('تم نشر طلبك! ستصلك عروض العمال قريباً.');
   }
 
   /* ------------------------------ تعديل وإلغاء الطلب ------------------------------ */
   function openEditOrderModal(id) {
-    const cleanId = safeId(id);
-    const o = S.orders.find(x => x.id === cleanId);
+    const o = S.orders.find(x => x.id === id);
     if (!o || o.status !== 'open') return toast('لا يمكن تعديل الطلب بعد اختيار العامل.');
-    ui.edit = cleanId;
-    $('editOrderModalSub').textContent = '#' + cleanId.slice(-5);
+    ui.edit = id;
+    $('editOrderModalSub').textContent = '#' + id.slice(-5);
     $('editOSpecialty').value = o.specialty; $('editOGov').value = o.gov; $('editOArea').value = o.area;
     $('editOTime').value = toLocalInput(o.scheduled_at); $('editOPaymentMethod').value = o.payment_method; $('editODetails').value = o.details;
     show('editOrderModal');
@@ -725,32 +649,22 @@
   const closeEditOrderModal = () => { ui.edit = null; hide('editOrderModal'); };
   async function submitEditOrder(e) {
     e.preventDefault();
-    if (!ui.edit) return;
-    const sched = new Date($('editOTime').value);
-    if (isNaN(sched.getTime())) return toast('اختر موعداً صحيحاً.');
-    await withLock('editOrder', $('editOSubmitBtn'), async () => {
-      const { error } = await sb.from('orders').update({
-        specialty: $('editOSpecialty').value, gov: $('editOGov').value, area: $('editOArea').value.trim(),
-        scheduled_at: sched.toISOString(), payment_method: $('editOPaymentMethod').value, details: $('editODetails').value.trim()
-      }).eq('id', ui.edit);
-      if (error) return fail(error);
-      closeEditOrderModal(); await loadAll(); toast('تم حفظ التعديلات ✔');
-    });
+    const { error } = await sb.from('orders').update({
+      specialty: $('editOSpecialty').value, gov: $('editOGov').value, area: $('editOArea').value.trim(),
+      scheduled_at: new Date($('editOTime').value).toISOString(), payment_method: $('editOPaymentMethod').value, details: $('editODetails').value.trim()
+    }).eq('id', ui.edit);
+    if (error) return fail(error);
+    closeEditOrderModal(); await loadAll(); toast('تم حفظ التعديلات ✔');
   }
   async function cancelCustomerOrder(id) {
-    const cleanId = safeId(id);
-    if (!cleanId) return;
-    await withLock('cancel_' + cleanId, null, async () => {
-      const { error } = await sb.rpc('cancel_order', { p_order: cleanId });
-      if (error) return fail(error);
-      await loadAll(); toast('تم إلغاء الطلب.');
-    });
+    const { error } = await sb.rpc('cancel_order', { p_order: id });
+    if (error) return fail(error);
+    await loadAll(); toast('تم إلغاء الطلب.');
   }
 
   /* ------------------------------ تقييمات العامل السابقة ------------------------------ */
   async function openWorkerReviewsModal(workerId) {
-    const cleanId = safeId(workerId);
-    const w = S.workers[cleanId];
+    const w = S.workers[workerId];
     if (!w) return;
     $('workerReviewsTitle').textContent = 'تقييمات: ' + w.name;
     $('workerReviewsSub').textContent = w.rating_count
@@ -758,22 +672,19 @@
       : 'عامل جديد بدون تقييمات سابقة';
     $('workerReviewsList').innerHTML = '<p class="text-center text-slate-400 py-6">جاري التحميل...</p>';
     show('workerReviewsModal');
-    const { data, error } = await sb.rpc('get_worker_reviews', { p_worker: cleanId });
+    const { data, error } = await sb.rpc('get_worker_reviews', { p_worker: workerId });
     if (error) { $('workerReviewsList').innerHTML = '<p class="text-center text-rose-600 py-4">تعذر تحميل التقييمات.</p>'; return; }
     if (!data || !data.length) {
       $('workerReviewsList').innerHTML = '<p class="text-center text-slate-500 py-6">لا توجد تعليقات مكتوبة بعد.</p>';
       return;
     }
-    $('workerReviewsList').innerHTML = data.map(rv => {
-      const starsCount = Math.max(1, Math.min(5, Math.round(Number(rv.rating) || 5)));
-      return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-amber-600">${'⭐'.repeat(starsCount)}</span>
-          <span class="text-[10px] text-slate-400">${esc(rv.specialty)} • ${dt(rv.created_at)}</span>
-        </div>
-        <p class="text-slate-700">${rv.rating_comment ? '«' + esc(rv.rating_comment) + '»' : 'تقييم بدون تعليق'}</p>
-      </div>`;
-    }).join('');
+    $('workerReviewsList').innerHTML = data.map(rv => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-amber-600">${'⭐'.repeat(rv.rating)}</span>
+        <span class="text-[10px] text-slate-400">${esc(rv.specialty)} • ${dt(rv.created_at)}</span>
+      </div>
+      <p class="text-slate-700">${rv.rating_comment ? '«' + esc(rv.rating_comment) + '»' : 'تقييم بدون تعليق'}</p>
+    </div>`).join('');
   }
   const closeWorkerReviewsModal = () => hide('workerReviewsModal');
 
@@ -788,31 +699,29 @@
     const list = myOrders().filter(o => ({ all: true, open: o.status === 'open', active: ['assigned', 'in_progress', 'disputed'].includes(o.status), completed: ['completed', 'cancelled'].includes(o.status) }[ui.cFilter]));
     if (!list.length) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center space-y-2"><div class="text-3xl">📋</div><p class="font-extrabold text-sm">لا توجد طلبات في هذا القسم</p></div>'; return; }
     le.innerHTML = list.map(o => {
-      const oid = safeId(o.id);
-      const st = STATUS[o.status] || STATUS.open, offs = offersOf(oid), sec = S.secrets[oid], pv = S.priv[oid];
-      const hasCoords = (pv && validCoords(pv.lat, pv.lng)) || validCoords(o.lat, o.lng);
+      const st = STATUS[o.status] || STATUS.open, offs = offersOf(o.id), sec = S.secrets[o.id], pv = S.priv[o.id];
+      const loc = (pv && pv.lat != null) ? pv : (o.lat != null ? o : null);
       let offersHtml = '';
       if (o.status === 'open') {
         offersHtml = !offs.length
           ? `<div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-900">⏳ بانتظار عروض الأسعار في <b>${esc(o.gov)}</b>...</div>`
           : `<div class="space-y-2"><div class="text-xs font-extrabold">عروض العمال (${offs.length}):</div>${offs.map(f => {
-              const fid = safeId(f.id), wid = safeId(f.worker_id);
-              const w = S.workers[wid];
+              const w = S.workers[f.worker_id];
               const r = w && w.rating_count ? `⭐ ${(w.rating_sum / w.rating_count).toFixed(1)} (${w.rating_count})` : 'جديد';
-              const msgCount = S.msgs.filter(m => m.order_id === oid && m.worker_id === wid).length;
+              const msgCount = S.msgs.filter(m => m.order_id === o.id && m.worker_id === f.worker_id).length;
               return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div class="space-y-0.5">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="font-extrabold text-xs">👷 ${esc(w ? w.name : 'عامل')}</span>
-                    <button type="button" onclick="openWorkerReviewsModal('${wid}')" class="text-[11px] font-bold text-amber-700 underline bg-transparent border-0 p-0">${r}</button>
+                    <button type="button" onclick="openWorkerReviewsModal('${f.worker_id}')" class="text-[11px] font-bold text-amber-700 underline bg-transparent border-0 p-0">${r}</button>
                     ${w && w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">موثّق ✔</span>' : ''}
                   </div>
                   <div class="text-sm font-extrabold text-teal-800">${iqd(f.price)}</div>
                   ${f.note ? `<p class="text-[11px] text-slate-600">«${esc(f.note)}»</p>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="openOrderChatModal('${oid}','${wid}')" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl">💬 محادثة${msgCount ? ' (' + msgCount + ')' : ''}</button>
-                  <button type="button" onclick="acceptWorkerOffer('${oid}','${fid}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl">قبول العرض ✔</button>
+                  <button type="button" onclick="openOrderChatModal('${o.id}','${f.worker_id}')" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl">💬 محادثة${msgCount ? ' (' + msgCount + ')' : ''}</button>
+                  <button type="button" onclick="acceptWorkerOffer('${o.id}','${f.id}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl">قبول العرض ✔</button>
                 </div>
               </div>`;
             }).join('')}</div>`;
@@ -828,29 +737,26 @@
           ${o.escrow_status === 'unpaid' ? `<div class="text-[11px] text-amber-950 bg-amber-100 border border-amber-300 px-3 py-2 rounded-lg space-y-1">
             <div class="font-extrabold">⏳ بانتظار إتمام وتأكيد الدفع الإلكتروني (${iqd(o.agreed_price)})</div>
             <p class="leading-relaxed">${esc(S.paymentInfo)}</p>
-            <div class="font-mono text-[10px] text-amber-900">رمز الطلب للملاحظات: #${esc(oid.slice(-5))}</div>
+            <div class="font-mono text-[10px] text-amber-900">رمز الطلب للملاحظات: #${o.id.slice(-5)}</div>
           </div>`
             : o.escrow_status === 'funded' ? '<div class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1.5 rounded-lg">✔ المبلغ مؤكَّد في الضمان</div>' : ''}
-          <button type="button" onclick="callWorker('${oid}')" class="w-full bg-white border border-teal-300 text-teal-900 font-bold py-2 rounded-xl">📞 الاتصال بالعامل</button></div>`;
+          <button type="button" onclick="callWorker('${o.id}')" class="w-full bg-white border border-teal-300 text-teal-900 font-bold py-2 rounded-xl">📞 الاتصال بالعامل</button></div>`;
       }
       const btns = [];
-      if (hasCoords) {
-        btns.push(`<button type="button" onclick="openInAppMapByOrder('${oid}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">🗺️ موقع الطلب</button>`);
+      if (loc) {
+        btns.push(`<button type="button" onclick="openInAppMapModal(${loc.lat}, ${loc.lng}, '${esc(o.specialty)}', '${esc(o.gov + ' - ' + o.area)}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">🗺️ موقع الطلب</button>`);
       }
       if (o.assigned_worker_id) {
-        btns.push(`<button type="button" onclick="openOrderChatModal('${oid}','${safeId(o.assigned_worker_id)}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">💬 محادثة العامل</button>`);
+        btns.push(`<button type="button" onclick="openOrderChatModal('${o.id}','${o.assigned_worker_id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2 rounded-xl">💬 محادثة العامل</button>`);
       }
-      if (o.status === 'open') btns.push(`<button type="button" onclick="openEditOrderModal('${oid}')" class="bg-slate-100 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">✏️ تعديل</button>`,
-        `<button type="button" onclick="cancelCustomerOrder('${oid}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">إلغاء الطلب</button>`);
-      if (['assigned', 'in_progress'].includes(o.status)) btns.push(`<button type="button" onclick="openDisputeModal('${oid}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">⚠️ نزاع</button>`);
-      if (o.status === 'completed') {
-        const starsVal = Math.max(1, Math.min(5, Math.round(Number(o.rating) || 0)));
-        btns.push(starsVal ? `<span class="text-xs font-bold text-amber-700">تقييمك: ${'⭐'.repeat(starsVal)}</span>`
-          : `<button type="button" onclick="openRatingModal('${oid}')" class="bg-amber-400 text-teal-950 text-xs font-extrabold px-3.5 py-2 rounded-xl">⭐ قيّم العامل</button>`);
-      }
+      if (o.status === 'open') btns.push(`<button type="button" onclick="openEditOrderModal('${o.id}')" class="bg-slate-100 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">✏️ تعديل</button>`,
+        `<button type="button" onclick="cancelCustomerOrder('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">إلغاء الطلب</button>`);
+      if (['assigned', 'in_progress'].includes(o.status)) btns.push(`<button type="button" onclick="openDisputeModal('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl">⚠️ نزاع</button>`);
+      if (o.status === 'completed') btns.push(o.rating ? `<span class="text-xs font-bold text-amber-700">تقييمك: ${'⭐'.repeat(o.rating)}</span>`
+        : `<button type="button" onclick="openRatingModal('${o.id}')" class="bg-amber-400 text-teal-950 text-xs font-extrabold px-3.5 py-2 rounded-xl">⭐ قيّم العامل</button>`);
       return `<article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
         <div class="flex items-start justify-between gap-2"><div><div class="flex items-center gap-2 flex-wrap"><h3 class="font-extrabold text-sm sm:text-base">${esc(o.specialty)}</h3><span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st[1]}">${st[0]}</span></div>
-        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-mono">#${esc(oid.slice(-5))}</span></div>
+        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-mono">#${o.id.slice(-5)}</span></div>
         <p class="text-xs sm:text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">${esc(o.details)}</p>${offersHtml}${active}
         ${o.status === 'disputed' ? `<div class="text-xs bg-rose-50 border border-rose-200 rounded-xl p-3 text-rose-900">النزاع قيد مراجعة الإدارة: ${esc(o.dispute_reason)}</div>` : ''}
         <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">${btns.join('')}</div></article>`;
@@ -858,22 +764,14 @@
   }
 
   async function acceptWorkerOffer(oid, fid) {
-    const cleanOid = safeId(oid), cleanFid = safeId(fid);
-    if (!cleanOid || !cleanFid) return;
-    await withLock('accept_' + cleanOid, null, async () => {
-      const { error } = await sb.rpc('accept_offer', { p_order: cleanOid, p_offer: cleanFid });
-      if (error) return fail(error);
-      await loadAll(); toast('تم اختيار العامل ✔');
-    });
+    const { error } = await sb.rpc('accept_offer', { p_order: oid, p_offer: fid });
+    if (error) return fail(error);
+    await loadAll(); toast('تم اختيار العامل ✔');
   }
   async function callWorker(oid) {
-    const cleanOid = safeId(oid);
-    if (!cleanOid) return;
-    await withLock('call_' + cleanOid, null, async () => {
-      const { data, error } = await sb.rpc('get_worker_contact', { p_order: cleanOid });
-      if (error || !data || !phoneOk(data)) return toast('تعذر جلب رقم العامل.');
-      location.href = 'tel:' + toEnglishDigits(data).trim();
-    });
+    const { data, error } = await sb.rpc('get_worker_contact', { p_order: oid });
+    if (error || !data) return toast('تعذر جلب رقم العامل.');
+    location.href = 'tel:' + data;
   }
 
   /* ------------------------------ واجهة العامل ------------------------------ */
@@ -882,13 +780,11 @@
 
   async function toggleWorkerAvailability() {
     if (!requireWorker()) return;
-    await withLock('toggleAvail', null, async () => {
-      const next = !S.me.is_available;
-      const { error } = await sb.from('workers').update({ is_available: next }).eq('id', S.me.id);
-      if (error) return fail(error);
-      await loadAll();
-      toast(next ? 'تم تفعيل حالة الاستعداد للعمل 🟢' : 'تم تحويل حالتك إلى غير متاح مؤقتاً 🔴');
-    });
+    const next = !S.me.is_available;
+    const { error } = await sb.from('workers').update({ is_available: next }).eq('id', S.me.id);
+    if (error) return fail(error);
+    await loadAll();
+    toast(next ? 'تم تفعيل حالة الاستعداد للعمل 🟢' : 'تم تحويل حالتك إلى غير متاح مؤقتاً 🔴');
   }
 
   function renderWorkerJobs() {
@@ -920,42 +816,38 @@
     if (!list.length) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center space-y-2"><div class="text-3xl">🛠️</div><p class="font-extrabold text-sm">لا توجد طلبات مطابقة حالياً</p></div>'; return; }
 
     le.innerHTML = list.map(o => {
-      const oid = safeId(o.id), meId = safeId(me.id);
-      const st = STATUS[o.status] || STATUS.open, mine = o.assigned_worker_id === meId, my = offersOf(oid).find(f => f.worker_id === meId), pv = S.priv[oid];
+      const st = STATUS[o.status] || STATUS.open, mine = o.assigned_worker_id === me.id, my = offersOf(o.id).find(f => f.worker_id === me.id), pv = S.priv[o.id];
       const canChat = mine || (o.status === 'open' && !!my);
-      const safePhone = pv && phoneOk(pv.phone) ? toEnglishDigits(pv.phone).trim() : '';
-      const hasMapCoords = pv && validCoords(pv.lat, pv.lng);
       const box = mine && pv
         ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-2"><div class="font-extrabold text-emerald-950">🔓 بيانات الزبون (لك فقط):</div>
-           <div>الزبون: <b>${esc(pv.customer_name)}</b> • ${safePhone ? `<a href="tel:${esc(safePhone)}" class="font-extrabold text-teal-800 underline">${esc(safePhone)}</a>` : esc(pv.phone || '')}</div>
-           ${hasMapCoords ? `<button type="button" onclick="openInAppMapByOrder('${oid}')" class="inline-flex items-center gap-1.5 bg-teal-800 hover:bg-teal-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">🗺️ فتح الخريطة داخل التطبيق</button>` : ''}</div>`
+           <div>الزبون: <b>${esc(pv.customer_name)}</b> • <a href="tel:${esc(pv.phone)}" class="font-extrabold text-teal-800 underline">${esc(pv.phone)}</a></div>
+           ${pv.lat != null ? `<button type="button" onclick="openInAppMapModal(${pv.lat}, ${pv.lng}, '${esc(pv.customer_name)}', '${esc(o.gov + ' - ' + o.area)}')" class="inline-flex items-center gap-1.5 bg-teal-800 hover:bg-teal-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">🗺️ فتح الخريطة داخل التطبيق</button>` : ''}</div>`
         : '<div class="text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border">🔒 يظهر الموقع الدقيق ورقم الزبون فور اختياره لعرضك.</div>';
       let act = '';
       if (o.status === 'open') act = my
         ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs w-full"><span>عرضك: <b>${iqd(my.price)}</b></span><div class="flex gap-1.5">
-           <button type="button" onclick="openOfferModal('${oid}')" class="bg-white border border-slate-300 font-bold px-2.5 py-1 rounded-lg">تعديل</button>
-           <button type="button" onclick="withdrawWorkerOffer('${safeId(my.id)}')" class="bg-rose-100 text-rose-800 font-bold px-2.5 py-1 rounded-lg">سحب</button></div></div>`
-        : `<button type="button" onclick="openOfferModal('${oid}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">💰 قدّم عرض سعر</button>`;
+           <button type="button" onclick="openOfferModal('${o.id}')" class="bg-white border border-slate-300 font-bold px-2.5 py-1 rounded-lg">تعديل</button>
+           <button type="button" onclick="withdrawWorkerOffer('${my.id}')" class="bg-rose-100 text-rose-800 font-bold px-2.5 py-1 rounded-lg">سحب</button></div></div>`
+        : `<button type="button" onclick="openOfferModal('${o.id}')" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">💰 قدّم عرض سعر</button>`;
       else if (mine && o.status === 'assigned') act = o.escrow_status === 'unpaid'
         ? '<span class="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-2 rounded-xl">⏳ بانتظار تأكيد الدفع من الإدارة</span>'
-        : `<button type="button" onclick="openPinVerifyModal('${oid}','start')" class="bg-sky-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">▶️ وصلت — إدخال رمز البدء</button>`;
-      else if (mine && o.status === 'in_progress') act = `<button type="button" onclick="openPinVerifyModal('${oid}','complete')" class="bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">✅ إتمام العمل — رمز الإنجاز</button>`;
-      if (mine && ['assigned', 'in_progress'].includes(o.status)) act += `<button type="button" onclick="openDisputeModal('${oid}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">⚠️ نزاع</button>`;
+        : `<button type="button" onclick="openPinVerifyModal('${o.id}','start')" class="bg-sky-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">▶️ وصلت — إدخال رمز البدء</button>`;
+      else if (mine && o.status === 'in_progress') act = `<button type="button" onclick="openPinVerifyModal('${o.id}','complete')" class="bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl">✅ إتمام العمل — رمز الإنجاز</button>`;
+      if (mine && ['assigned', 'in_progress'].includes(o.status)) act += `<button type="button" onclick="openDisputeModal('${o.id}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">⚠️ نزاع</button>`;
       return `<article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
         <div class="flex items-start justify-between gap-2"><div><div class="flex items-center gap-2 flex-wrap"><h3 class="font-extrabold text-sm sm:text-base">${esc(o.specialty)}</h3><span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st[1]}">${st[0]}</span></div>
-        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-mono">#${esc(oid.slice(-5))}</span></div>
+        <p class="text-xs text-slate-500 mt-0.5">📍 ${esc(o.gov)} - ${esc(o.area)} • 🕒 ${dt(o.scheduled_at)}</p></div><span class="text-[11px] text-slate-400 font-mono">#${o.id.slice(-5)}</span></div>
         <p class="text-xs sm:text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">${esc(o.details)}</p>${box}
         <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">${act}
-        ${canChat ? `<button type="button" onclick="openOrderChatModal('${oid}','${meId}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2.5 rounded-xl">💬 محادثة الزبون</button>` : ''}</div></article>`;
+        ${canChat ? `<button type="button" onclick="openOrderChatModal('${o.id}','${me.id}')" class="bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-extrabold px-3.5 py-2.5 rounded-xl">💬 محادثة الزبون</button>` : ''}</div></article>`;
     }).join('');
   }
 
   function openOfferModal(oid) {
     if (!requireWorker()) return;
-    const cleanOid = safeId(oid);
-    const o = S.orders.find(x => x.id === cleanOid); if (!o || o.status !== 'open') return;
-    const sp = spec(o.specialty), ex = offersOf(cleanOid).find(f => f.worker_id === S.me.id);
-    ui.offer = cleanOid;
+    const o = S.orders.find(x => x.id === oid); if (!o || o.status !== 'open') return;
+    const sp = spec(o.specialty), ex = offersOf(oid).find(f => f.worker_id === S.me.id);
+    ui.offer = oid;
     $('offerModalSub').textContent = `${o.specialty} — ${o.gov}`;
     $('offerPriceInput').value = ex ? ex.price : sp.min; $('offerNoteInput').value = ex ? ex.note : '';
     $('offerGuideHint').textContent = `السعر المعتاد: ${iqd(sp.min)} – ${iqd(sp.max)}`;
@@ -964,30 +856,21 @@
   const closeOfferModal = () => { ui.offer = null; hide('offerModal'); };
   async function submitWorkerOffer(e) {
     e.preventDefault();
-    if (!requireWorker() || !ui.offer) return;
     const price = Number($('offerPriceInput').value);
-    if (!Number.isFinite(price) || price < 5000 || price > 10000000) return toast('أدخل سعراً صحيحاً (بين 5,000 و 10,000,000 د.ع).');
-    await withLock('offer_' + ui.offer, $('offerSubmitBtn'), async () => {
-      const { error } = await sb.from('offers').upsert({ order_id: ui.offer, worker_id: S.me.id, price, note: $('offerNoteInput').value.trim() }, { onConflict: 'order_id,worker_id' });
-      if (error) return fail(error);
-      closeOfferModal(); await loadAll(); toast('تم إرسال عرض السعر ✔');
-    });
+    if (!Number.isFinite(price) || price < 5000) return toast('أدخل سعراً صحيحاً (5,000 د.ع فأكثر).');
+    const { error } = await sb.from('offers').upsert({ order_id: ui.offer, worker_id: S.me.id, price, note: $('offerNoteInput').value.trim() }, { onConflict: 'order_id,worker_id' });
+    if (error) return fail(error);
+    closeOfferModal(); await loadAll(); toast('تم إرسال عرض السعر ✔');
   }
   async function withdrawWorkerOffer(fid) {
-    const cleanFid = safeId(fid);
-    if (!cleanFid) return;
-    await withLock('withdraw_' + cleanFid, null, async () => {
-      const { error } = await sb.from('offers').delete().eq('id', cleanFid);
-      if (error) return fail(error);
-      await loadAll(); toast('تم سحب عرضك.');
-    });
+    const { error } = await sb.from('offers').delete().eq('id', fid);
+    if (error) return fail(error);
+    await loadAll(); toast('تم سحب عرضك.');
   }
 
   /* ------------------------------ رموز التحقق (بالسيرفر) ------------------------------ */
   function openPinVerifyModal(oid, type) {
-    const cleanOid = safeId(oid);
-    if (!cleanOid || !['start', 'complete'].includes(type)) return;
-    ui.pin = cleanOid; ui.pinType = type;
+    ui.pin = oid; ui.pinType = type;
     $('pinVerifyTitle').textContent = type === 'start' ? 'تأكيد بدء العمل' : 'تأكيد إنجاز العمل';
     $('pinVerifyDesc').textContent = type === 'start' ? 'اطلب رمز بدء العمل (4 أرقام) من الزبون عند وصولك:' : 'اطلب رمز الإنجاز (4 أرقام) من الزبون بعد فحص العمل:';
     $('orderPinInput').value = ''; show('pinVerifyModal');
@@ -995,78 +878,56 @@
   const closePinVerifyModal = () => { ui.pin = null; hide('pinVerifyModal'); };
   async function submitOrderPinVerification(e) {
     e.preventDefault();
-    if (!ui.pin) return;
-    const pin = toEnglishDigits($('orderPinInput').value).trim();
-    if (!/^\d{4}$/.test(pin)) return toast('أدخل رمزاً مكوّناً من 4 أرقام.');
-    await withLock('pin_' + ui.pin, $('pinSubmitBtn'), async () => {
-      const { data, error } = await sb.rpc(ui.pinType === 'start' ? 'verify_start' : 'verify_complete', { p_order: ui.pin, p_pin: pin });
-      if (error) return fail(error);
-      if (data === 'wrong') return toast('الرمز غير صحيح.');
-      if (data === 'locked') return toast('تم تجاوز عدد المحاولات — تواصل مع الإدارة.');
-      const t = ui.pinType; closePinVerifyModal(); await loadAll();
-      toast(t === 'start' ? 'تم تأكيد الوصول وبدء العمل ✔' : 'تم إتمام العمل وإضافة الأرباح لمحفظتك 🎉');
-    });
+    const pin = $('orderPinInput').value.trim();
+    const { data, error } = await sb.rpc(ui.pinType === 'start' ? 'verify_start' : 'verify_complete', { p_order: ui.pin, p_pin: pin });
+    if (error) return fail(error);
+    if (data === 'wrong') return toast('الرمز غير صحيح.');
+    if (data === 'locked') return toast('تم تجاوز عدد المحاولات — تواصل مع الإدارة.');
+    const t = ui.pinType; closePinVerifyModal(); await loadAll();
+    toast(t === 'start' ? 'تم تأكيد الوصول وبدء العمل ✔' : 'تم إتمام العمل وإضافة الأرباح لمحفظتك 🎉');
   }
 
   /* ------------------------------ التقييم والنزاعات ------------------------------ */
-  function openRatingModal(id) {
-    const cleanId = safeId(id);
-    if (!cleanId) return;
-    ui.rate = cleanId; ui.stars = 5; $('ratingCommentInput').value = ''; stars(); show('ratingModal');
-  }
+  function openRatingModal(id) { ui.rate = id; ui.stars = 5; $('ratingCommentInput').value = ''; stars(); show('ratingModal'); }
   const closeRatingModal = () => { ui.rate = null; hide('ratingModal'); };
-  function setRatingStars(n) { ui.stars = Math.max(1, Math.min(5, Number(n) || 5)); stars(); }
+  function setRatingStars(n) { ui.stars = n; stars(); }
   function stars() { $('starPickerRow').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" onclick="setRatingStars(${n})" class="text-2xl ${n <= ui.stars ? '' : 'opacity-30'}">⭐</button>`).join(''); }
   async function submitWorkerRating(e) {
     e.preventDefault();
-    if (!ui.rate) return;
-    await withLock('rate_' + ui.rate, $('ratingSubmitBtn'), async () => {
-      const { error } = await sb.rpc('rate_order', { p_order: ui.rate, p_stars: ui.stars, p_comment: $('ratingCommentInput').value.trim() });
-      if (error) return fail(error);
-      closeRatingModal(); await loadAll(); toast('شكراً لتقييمك ⭐');
-    });
+    const { error } = await sb.rpc('rate_order', { p_order: ui.rate, p_stars: ui.stars, p_comment: $('ratingCommentInput').value.trim() });
+    if (error) return fail(error);
+    closeRatingModal(); await loadAll(); toast('شكراً لتقييمك ⭐');
   }
-  function openDisputeModal(id) {
-    const cleanId = safeId(id);
-    if (!cleanId) return;
-    ui.dispute = cleanId; $('disputeReasonInput').value = ''; show('disputeModal');
-  }
+  function openDisputeModal(id) { ui.dispute = id; $('disputeReasonInput').value = ''; show('disputeModal'); }
   const closeDisputeModal = () => { ui.dispute = null; hide('disputeModal'); };
   async function submitDisputeTicket(e) {
     e.preventDefault();
-    if (!ui.dispute) return;
-    await withLock('dispute_' + ui.dispute, $('disputeSubmitBtn'), async () => {
-      const { error } = await sb.rpc('open_dispute', { p_order: ui.dispute, p_reason: $('disputeReasonInput').value.trim() });
-      if (error) return fail(error);
-      closeDisputeModal(); await loadAll(); toast('تم إرسال البلاغ للإدارة.');
-    });
+    const { error } = await sb.rpc('open_dispute', { p_order: ui.dispute, p_reason: $('disputeReasonInput').value.trim() });
+    if (error) return fail(error);
+    closeDisputeModal(); await loadAll(); toast('تم إرسال البلاغ للإدارة.');
   }
 
   /* ------------------------------ المحادثة المعزولة لكل عامل ------------------------------ */
   function openOrderChatModal(orderId, workerId) {
-    const cleanOid = safeId(orderId), cleanWid = safeId(workerId);
-    const o = S.orders.find(x => x.id === cleanOid); if (!o) return;
+    const o = S.orders.find(x => x.id === orderId); if (!o) return;
     const asCustomer = o.customer_id === uid();
-    const targetWorker = asCustomer ? (cleanWid || safeId(o.assigned_worker_id)) : (S.me && safeId(S.me.id));
+    const targetWorker = asCustomer ? (workerId || o.assigned_worker_id) : (S.me && S.me.id);
     if (!targetWorker) return toast('لا يمكن فتح المحادثة حالياً.');
-    ui.chat = cleanOid;
+    ui.chat = orderId;
     ui.chatWorkerId = targetWorker;
-    ui.chatIsCustomer = asCustomer;
     const w = S.workers[targetWorker];
     $('orderChatTitle').textContent = asCustomer ? ('💬 محادثة مع: ' + (w ? w.name : 'العامل')) : ('💬 محادثة: ' + o.specialty);
-    $('orderChatSub').textContent = `${o.gov} - ${o.area} (#${cleanOid.slice(-5)})`;
+    $('orderChatSub').textContent = `${o.gov} - ${o.area} (#${orderId.slice(-5)})`;
     const chips = asCustomer ? QUICK_REPLIES_CUSTOMER : QUICK_REPLIES_WORKER;
-    $('orderChatQuickReplies').innerHTML = chips.map((txt, idx) =>
-      `<button type="button" onclick="useQuickReply(${idx})" class="text-[11px] bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-900 font-bold px-2.5 py-1 rounded-lg shrink-0 border border-slate-200">${esc(txt)}</button>`
+    $('orderChatQuickReplies').innerHTML = chips.map(txt =>
+      `<button type="button" onclick="useQuickReply('${esc(txt)}')" class="text-[11px] bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-900 font-bold px-2.5 py-1 rounded-lg shrink-0 border border-slate-200">${esc(txt)}</button>`
     ).join('');
     renderChat(); show('orderChatModal');
     setTimeout(() => $('orderChatInput') && $('orderChatInput').focus(), 100);
   }
-  function useQuickReply(idx) {
-    const chips = ui.chatIsCustomer ? QUICK_REPLIES_CUSTOMER : QUICK_REPLIES_WORKER;
-    const txt = chips[Number(idx)];
+  function useQuickReply(txt) {
     const inp = $('orderChatInput');
-    if (inp && txt) { inp.value = txt; inp.focus(); }
+    if (inp) { inp.value = txt; inp.focus(); }
   }
   function closeOrderChatModal() { ui.chat = null; ui.chatWorkerId = null; hide('orderChatModal'); }
   function renderChat() {
@@ -1087,53 +948,46 @@
     if (e && e.preventDefault) e.preventDefault();
     const o = S.orders.find(x => x.id === ui.chat), input = $('orderChatInput');
     const body = input.value.trim(); if (!o || !ui.chatWorkerId || !body) return;
-    await withLock('chat_' + o.id, $('orderChatSendBtn'), async () => {
-      const asCustomer = o.customer_id === uid();
-      const { error } = await sb.from('messages').insert({
-        order_id: o.id, worker_id: ui.chatWorkerId, sender_id: uid(),
-        sender_role: asCustomer ? 'customer' : 'worker',
-        sender_name: asCustomer ? ((S.profile && S.profile.name) || 'الزبون') : (S.me ? S.me.name : 'عامل'),
-        body
-      });
-      if (error) return fail(error);
-      input.value = ''; await loadAll();
+    const asCustomer = o.customer_id === uid();
+    const { error } = await sb.from('messages').insert({
+      order_id: o.id, worker_id: ui.chatWorkerId, sender_id: uid(),
+      sender_role: asCustomer ? 'customer' : 'worker',
+      sender_name: asCustomer ? ((S.profile && S.profile.name) || 'الزبون') : (S.me ? S.me.name : 'عامل'),
+      body
     });
+    if (error) return fail(error);
+    input.value = ''; await loadAll();
   }
 
   /* ------------------------------ ملف العامل والمحفظة ------------------------------ */
   async function registerWorker(e) {
     e.preventDefault();
     if (!requireLogin()) return;
-    const phone = toEnglishDigits($('wPhone').value).trim();
+    const phone = $('wPhone').value.trim();
     if (!phoneOk(phone)) return toast('أدخل رقم هاتف عراقي صحيح يبدأ بـ 07.');
     const specs = [...document.querySelectorAll('input[name="wSpec"]:checked')].map(x => x.value);
     if (!specs.length) return toast('اختر اختصاصاً واحداً على الأقل.');
-
-    await withLock('registerWorker', $('wSubmitBtn'), async () => {
-      try {
-        let doc_path;
-        const f = $('wDocFile').files[0];
-        if (f) {
-          if (f.size > 5 * 1024 * 1024) throw new Error('حجم الملف أكبر من 5 ميغابايت.');
-          const ext = (f.name.split('.').pop() || '').toLowerCase();
-          if (!ALLOWED_DOC_EXTS.includes(ext) || (f.type && !ALLOWED_DOC_TYPES.includes(f.type))) {
-            throw new Error('يُسمح فقط بملفات الصور (JPG, PNG, WEBP) أو PDF.');
-          }
-          doc_path = `${uid()}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-          const up = await sb.storage.from('worker-docs').upload(doc_path, f, { contentType: f.type || undefined });
-          if (up.error) throw up.error;
-        }
-        const row = { name: $('wName').value.trim(), phone, gov: $('wGov').value, area: $('wArea').value.trim(), specialties: specs };
-        if (doc_path) row.doc_path = doc_path;
-        const r = S.me ? await sb.from('workers').update(row).eq('id', S.me.id) : await sb.from('workers').insert({ ...row, user_id: uid() });
-        if (r.error) throw r.error;
-        $('wDocFile').value = '';
-        await loadAll();
-        toast(doc_path
-          ? 'تم حفظ ملفك المهني وهو ظاهر للزبائن الآن، وستُراجع الإدارة وثيقة التوثيق قريباً 👷'
-          : 'تم حفظ ملفك المهني وأصبح نشطاً وظاهراً للزبائن فوراً 👷');
-      } catch (err) { fail(err); }
-    });
+    const btn = $('wSubmitBtn'); btn.disabled = true;
+    try {
+      let doc_path;
+      const f = $('wDocFile').files[0];
+      if (f) {
+        if (f.size > 5 * 1024 * 1024) throw new Error('حجم الملف أكبر من 5 ميغابايت.');
+        doc_path = `${uid()}/${Date.now()}_${f.name.replace(/[^\w.\-]/g, '_')}`;
+        const up = await sb.storage.from('worker-docs').upload(doc_path, f);
+        if (up.error) throw up.error;
+      }
+      const row = { name: $('wName').value.trim(), phone, gov: $('wGov').value, area: $('wArea').value.trim(), specialties: specs };
+      if (doc_path) row.doc_path = doc_path;
+      const r = S.me ? await sb.from('workers').update(row).eq('id', S.me.id) : await sb.from('workers').insert({ ...row, user_id: uid() });
+      if (r.error) throw r.error;
+      $('wDocFile').value = '';
+      await loadAll();
+      toast(doc_path
+        ? 'تم حفظ ملفك المهني وهو ظاهر للزبائن الآن، وستُراجع الإدارة وثيقة التوثيق قريباً 👷'
+        : 'تم حفظ ملفك المهني وأصبح نشطاً وظاهراً للزبائن فوراً 👷');
+    } catch (err) { fail(err); }
+    btn.disabled = false;
   }
 
   function renderWorkerProfile() {
@@ -1197,59 +1051,33 @@
     if (!email || password.length < 6) { toast('أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.'); return null; }
     return { email, password };
   }
-  async function signInCloud() {
-    const c = creds(); if (!c) return;
-    await withLock('signIn', $('btnSignIn'), async () => {
-      const { error } = await sb.auth.signInWithPassword(c);
-      if (error) return fail(error);
-      toast('تم تسجيل الدخول ✔');
-    });
-  }
+  async function signInCloud() { const c = creds(); if (!c) return; const { error } = await sb.auth.signInWithPassword(c); if (error) return fail(error); toast('تم تسجيل الدخول ✔'); }
   async function signUpCloud() {
     const c = creds(); if (!c) return;
-    await withLock('signUp', $('btnSignUp'), async () => {
-      const { data, error } = await sb.auth.signUp(c);
-      if (error) return fail(error);
-      toast(data.session ? 'تم إنشاء الحساب ✔' : 'تم إنشاء الحساب — فعّله من الرابط المرسل لبريدك ثم سجّل الدخول.');
-    });
+    const { data, error } = await sb.auth.signUp(c); if (error) return fail(error);
+    toast(data.session ? 'تم إنشاء الحساب ✔' : 'تم إنشاء الحساب — فعّله من الرابط المرسل لبريدك ثم سجّل الدخول.');
   }
   async function sendMagicLinkCloud() {
     const email = $('authEmail').value.trim();
     if (!sb || !email) return toast('اكتب بريدك الإلكتروني أولاً.');
-    await withLock('magicLink', $('btnMagicLink'), async () => {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-      if (error) return fail(error);
-      toast('تم إرسال رابط الدخول إلى ' + email + ' ✉️');
-    });
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) return fail(error); toast('تم إرسال رابط الدخول إلى ' + email + ' ✉️');
   }
   async function resetPasswordCloud() {
     const email = $('authEmail').value.trim();
     if (!sb || !email) return toast('اكتب بريدك الإلكتروني أولاً.');
-    await withLock('resetPass', $('btnResetPass'), async () => {
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-      if (error) return fail(error);
-      toast('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك 🔑');
-    });
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if (error) return fail(error); toast('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك 🔑');
   }
-  async function signOutCloud() {
-    if (!sb) return;
-    await withLock('signOut', $('btnSignOut'), async () => {
-      await sb.auth.signOut();
-      toast('تم تسجيل الخروج.');
-    });
-  }
+  async function signOutCloud() { if (sb) await sb.auth.signOut(); toast('تم تسجيل الخروج.'); }
   async function saveAccountProfile(e) {
     e.preventDefault();
     if (!requireLogin()) return;
-    const name = $('profName').value.trim();
-    const phone = toEnglishDigits($('profPhone').value).trim();
-    if (name && name.length < 2) return toast('أدخل اسماً من حرفين على الأقل.');
+    const phone = $('profPhone').value.trim();
     if (phone && !phoneOk(phone)) return toast('أدخل رقم هاتف عراقي صحيح يبدأ بـ 07.');
-    await withLock('saveProfile', $('btnSaveProfile'), async () => {
-      const { error } = await sb.from('profiles').update({ name, phone, gov: $('profGov').value }).eq('id', uid());
-      if (error) return fail(error);
-      await loadAll(); toast('تم حفظ معلوماتك ✔');
-    });
+    const { error } = await sb.from('profiles').update({ name: $('profName').value.trim(), phone, gov: $('profGov').value }).eq('id', uid());
+    if (error) return fail(error);
+    await loadAll(); toast('تم حفظ معلوماتك ✔');
   }
 
   /* ------------------------------ التهيئة ------------------------------ */
@@ -1278,9 +1106,9 @@
   }
 
   Object.assign(window, {
-    normalizeDigitsInput, openPortalSelector, enterPortal, openAccountTab: () => switchTab('customer-account'), switchTab, renderCategories,
-    openOrderModal, openOrderModalBySpec, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, toggleExpandPickerMap, locateCustomerGPS, submitOrder,
-    openInAppMapByOrder, openInAppMapModal, closeInAppMapModal, focusInAppTarget, focusInAppMyLocation, toggleInAppMapLayer,
+    openPortalSelector, enterPortal, openAccountTab: () => switchTab('customer-account'), switchTab, renderCategories,
+    openOrderModal, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, toggleExpandPickerMap, locateCustomerGPS, submitOrder,
+    openInAppMapModal, closeInAppMapModal, focusInAppTarget, focusInAppMyLocation, toggleInAppMapLayer,
     openEditOrderModal, closeEditOrderModal, submitEditOrder, cancelCustomerOrder, setCustomerStatusFilter, acceptWorkerOffer, callWorker,
     openWorkerReviewsModal, closeWorkerReviewsModal, toggleWorkerAvailability,
     setWorkerScope, setWorkerStatusFilter, openOfferModal, closeOfferModal, submitWorkerOffer, withdrawWorkerOffer,
