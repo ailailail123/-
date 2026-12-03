@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.basemaps.cartocdn.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.basemaps.cartocdn.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://get.geojs.io https://ipwho.is https://ipapi.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="description" content="عمّال العراق — منصة الخدمات المنزلية والعمل الحر في جميع محافظات العراق." />
   <title>عمّال العراق 🇮🇶</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇮🇶</text></svg>">
@@ -15,9 +15,11 @@
   <meta name="apple-mobile-web-app-title" content="عمّال العراق" />
   <meta name="theme-color" content="#115e59" />
 
-  <!-- اتصال مسبق بسيرفر الخرائط السريع والخطوط -->
+  <!-- اتصال مسبق بسيرفرات الخرائط والموقع والخطوط -->
   <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
   <link rel="dns-prefetch" href="https://server.arcgisonline.com">
+  <link rel="preconnect" href="https://get.geojs.io" crossorigin>
+  <link rel="preconnect" href="https://ipwho.is" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -913,7 +915,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-xs font-extrabold text-slate-900">📍 موقعك على الخريطة</span>
-              <p class="text-[11px] text-slate-500">اضغط «تحديد موقعي» أو انقر على الخريطة أو اسحب المؤشر</p>
+              <p class="text-[11px] text-slate-500">يتم التقاط موقعك عبر GPS أو اتصال الإنترنت، ويمكنك سحب المؤشر</p>
             </div>
             <span id="mapLayerBadge" class="text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full">
               🗺️ خريطة الشوارع السريعة
@@ -943,7 +945,7 @@
           </div>
 
           <div id="orderPinStatus" class="text-[11px] font-bold text-teal-800">
-            📍 موقعك محدّد على الخريطة
+            📍 جاري تحديد موقعك...
           </div>
         </div>
 
