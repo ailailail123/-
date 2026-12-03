@@ -1,6 +1,7 @@
-const CACHE_NAME = 'iraq-workers-v8';
-const APP_SHELL = ['./', './index.html', './app.js', './manifest.json'];
+const CACHE_NAME = 'iraq-workers-v9';
+const APP_SHELL = ['./', './index.html', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 const VENDOR_ASSETS = [
+  'https://cdn.tailwindcss.com',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
@@ -34,7 +35,7 @@ self.addEventListener('fetch', event => {
 
   const url = req.url;
   const isMapTile = url.includes('arcgisonline.com') || url.includes('basemaps.cartocdn.com');
-  const isVendorCdn = url.includes('cdnjs.cloudflare.com') || url.includes('cdn.jsdelivr.net') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com');
+  const isVendorCdn = url.includes('cdn.tailwindcss.com') || url.includes('cdnjs.cloudflare.com') || url.includes('cdn.jsdelivr.net') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com');
 
   if (isMapTile || isVendorCdn) {
     event.respondWith(
