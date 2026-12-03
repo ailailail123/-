@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iraq-workers-v5';
+const CACHE_NAME = 'iraq-workers-v6';
 const APP_SHELL = ['./', './index.html', './app.js', './manifest.json'];
 const VENDOR_ASSETS = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',
@@ -33,10 +33,10 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = req.url;
-  const isMapTile = url.includes('basemaps.cartocdn.com') || url.includes('arcgisonline.com');
+  const isMapTile = url.includes('arcgisonline.com') || url.includes('basemaps.cartocdn.com');
   const isVendorCdn = url.includes('cdnjs.cloudflare.com') || url.includes('cdn.jsdelivr.net') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com');
 
-  /* Cache-First صارم للخرائط والمكتبات: يُعرض فوراً من الكاش دون إشغال الشبكة */
+  /* Cache-First صارم لبلاطات الخرائط والمكتبات */
   if (isMapTile || isVendorCdn) {
     event.respondWith(
       caches.open(CACHE_NAME).then(cache =>
