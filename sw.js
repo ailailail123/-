@@ -1,9 +1,20 @@
-const CACHE_NAME = 'iraq-workers-v3';
+const CACHE_NAME = 'iraq-workers-v4';
 const APP_SHELL = ['./', './index.html', './app.js', './manifest.json'];
+const VENDOR_ASSETS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME).then(async cache => {
+      await Promise.allSettled(
+        [...APP_SHELL, ...VENDOR_ASSETS].map(url =>
+          fetch(url).then(res => (res && res.ok ? cache.put(url, res) : null)).catch(() => null)
+        )
+      );
+    })
   );
   self.skipWaiting();
 });
@@ -23,15 +34,18 @@ self.addEventListener('fetch', event => {
 
   const url = req.url;
   const isMapTile = url.includes('basemaps.cartocdn.com') || url.includes('arcgisonline.com');
+  const isVendorCdn = url.includes('cdnjs.cloudflare.com') || url.includes('cdn.jsdelivr.net') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com');
 
-  if (isMapTile) {
+  if (isMapTile || isVendorCdn) {
     event.respondWith(
       caches.open(CACHE_NAME).then(cache =>
         cache.match(req).then(cached => {
-          const networkFetch = fetch(req).then(res => {
-            if (res && res.ok) cache.put(req, res.clone());
-            return res;
-          });
+          const networkFetch = fetch(req)
+            .then(res => {
+              if (res && res.ok) cache.put(req, res.clone());
+              return res;
+            })
+            .catch(() => cached || Response.error());
           return cached || networkFetch;
         })
       )
