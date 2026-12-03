@@ -1,10 +1,14 @@
-/* عمّال العراق 🇮🇶 — app.js (محسّن لفتح الخرائط بسرعة فائقة مع العمل بدون إنترنت)
+/* عمّال العراق 🇮🇶 — app.js (خرائط شوارع وستلايت فائقة السرعة + تحديث فوري لموقع الزبون)
    الإدارة تتم من لوحة Supabase فقط — لا توجد لوحة إدارة داخل التطبيق. */
 (function () {
   'use strict';
 
   const SUPABASE_URL = 'https://iprkevhpfunqtfhxubot.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz';
+
+  /* خوادم الخرائط السريعة (Esri ArcGIS CDN السريع في العراق لخريطة الشوارع والستلايت) */
+  const STREET_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+  const SAT_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 
   const WCOLS = 'id,user_id,name,gov,area,specialties,doc_path,verified,suspended,is_available,rating_sum,rating_count';
   const GOVS = ['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','بابل','كربلاء','النجف','ديالى','واسط','صلاح الدين','ذي قار','ميسان','الديوانية','المثنى']
@@ -53,7 +57,7 @@
 
   let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null, tileErrorCount = 0;
   let inAppMap = null, inAppTiles = null, inAppTargetMarker = null, inAppMyMarker = null, inAppRouteLine = null, inAppWatchId = null;
-  let gpsRequestToken = 0, cachedFastCoords = null;
+  let gpsRequestToken = 0, cachedFastCoords = null, userManuallyPicked = false;
   const prewarmedCoords = new Set();
   const activeLocks = new Set();
 
@@ -200,7 +204,6 @@
       S.paymentInfo = r[8].data.payment_info || '';
     }
     refresh();
-    // تسخين مسبق لبلاطات محافظة المستخدم وطلباته النشطة في الخلفية
     if (S.profile && S.profile.gov) {
       const pg = govOf(S.profile.gov);
       prewarmTilesAt(pg.lat, pg.lng, [13, 15]);
@@ -332,7 +335,7 @@
     }).join('');
   }
 
-  /* ------------------------------ الخريطة السريعة والتحميل المسبق في الخلفية ------------------------------ */
+  /* ------------------------------ الخرائط السريعة وتحديد الموقع الفوري ------------------------------ */
   function latLngToTileXY(lat, lng, z) {
     const n = Math.pow(2, z);
     const x = Math.floor(((lng + 180) / 360) * n);
@@ -341,14 +344,13 @@
     return { x, y };
   }
 
-  /* تحميل مسبق صامت للبلاطات في الكاش قبل أن يفتح المستخدم الخريطة */
+  /* تسخين مسبق لبلاطات خريطة الشوارع Esri عبر Image() لتطابق طلبات Leaflet وتفتح بـ 0 ثانية */
   function prewarmTilesAt(lat, lng, zooms) {
     if (!navigator.onLine || !validCoords(lat, lng)) return;
     const key = `${lat.toFixed(2)}_${lng.toFixed(2)}_${zooms.join(',')}`;
     if (prewarmedCoords.has(key)) return;
     prewarmedCoords.add(key);
 
-    const subs = ['a', 'b', 'c', 'd'];
     const urls = [];
     zooms.forEach(z => {
       const center = latLngToTileXY(lat, lng, z);
@@ -356,17 +358,22 @@
         for (let dy = -1; dy <= 1; dy++) {
           const tx = center.x + dx;
           const ty = center.y + dy;
-          const s = subs[Math.abs(tx + ty) % subs.length];
-          urls.push(`https://${s}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${tx}/${ty}.png`);
+          urls.push(
+            STREET_TILE_URL
+              .replace('{z}', String(z))
+              .replace('{y}', String(ty))
+              .replace('{x}', String(tx))
+          );
         }
       }
     });
 
-    // تنزيل البلاطات بهدوء دون إشغال واجهة المستخدم
     urls.forEach((url, idx) => {
       setTimeout(() => {
-        fetch(url, { mode: 'cors', cache: 'force-cache' }).catch(() => {});
-      }, idx * 35);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+      }, idx * 25);
     });
   }
 
@@ -464,14 +471,14 @@
         badge.className = 'text-[10px] font-extrabold bg-slate-800 text-white px-2.5 py-1 rounded-full';
         if (btn) btn.textContent = '🗺️ خريطة الشوارع';
       } else {
-        badge.textContent = '🗺️ خريطة سريعة';
+        badge.textContent = '🗺️ خريطة الشوارع السريعة';
         badge.className = 'text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full';
         if (btn) btn.textContent = '🛰️ ستلايت / شوارع';
       }
     });
   }
 
-  /* استخدام بلاطات قياسية 256px (بدون @2x الثقيلة) مع keepBuffer لفتح فوري */
+  /* استخدام خادم Esri السريع لكلا الخريطتين (الشوارع والستلايت) مع التحميل الفوري */
   function buildTileLayer() {
     if (ui.offlineMap || !navigator.onLine) {
       ui.offlineMap = true;
@@ -479,14 +486,19 @@
       return createOfflineIraqLayer();
     }
     updateMapBadges();
-    const opts = { maxZoom: 19, detectRetina: false, keepBuffer: 4, updateWhenIdle: false };
-    const layer = ui.sat
-      ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opts)
-      : L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', { ...opts, subdomains: 'abcd' });
+    const opts = {
+      maxZoom: 19,
+      maxNativeZoom: 18,
+      detectRetina: false,
+      keepBuffer: 4,
+      updateWhenIdle: false,
+      updateWhenZooming: false
+    };
+    const layer = L.tileLayer(ui.sat ? SAT_TILE_URL : STREET_TILE_URL, opts);
 
     layer.on('tileerror', () => {
       tileErrorCount++;
-      if (!navigator.onLine || tileErrorCount >= 5) {
+      if (!navigator.onLine || tileErrorCount >= 6) {
         tileErrorCount = 0;
         switchToOfflineMap(true);
       }
@@ -508,28 +520,63 @@
     updateMapBadges();
   }
 
-  /* ---- خريطة تحديد موقع الطلب داخل نافذة الطلب ---- */
+  /* ---- خريطة تحديد موقع الزبون داخل نافذة الطلب ---- */
+  function setCustomerPickedLocation(lat, lng, centerMap, label, isManual) {
+    if (!validCoords(lat, lng)) return;
+    if (isManual) {
+      userManuallyPicked = true;
+      gpsRequestToken++;
+    }
+    ui.pick = { lat: Number(lat), lng: Number(lng) };
+    if (pickerMarker) pickerMarker.setLatLng([ui.pick.lat, ui.pick.lng]);
+    if (pickerMap && centerMap) {
+      pickerMap.invalidateSize(false);
+      pickerMap.setView([ui.pick.lat, ui.pick.lng], Math.max(pickerMap.getZoom() || 15, 15), { animate: false });
+    }
+    const prefix = label || 'موقعك المحدد';
+    if ($('orderPinStatus')) {
+      $('orderPinStatus').textContent = `${prefix}: ${ui.pick.lat.toFixed(5)}, ${ui.pick.lng.toFixed(5)} ✔`;
+    }
+  }
+
   function initPicker(lat, lng) {
-    if (!window.L) { $('orderPinStatus').textContent = 'تعذر تحميل الخريطة — سيُستخدم مركز المحافظة.'; return; }
+    if (!window.L) {
+      if ($('orderPinStatus')) $('orderPinStatus').textContent = 'تعذر تحميل الخريطة — سيُستخدم مركز المحافظة.';
+      return;
+    }
     ui.offlineMap = !navigator.onLine;
     if (!pickerMap) {
       pickerMap = L.map('orderPickerMap', { zoomControl: true, attributionControl: false, fadeAnimation: false }).setView([lat, lng], 15);
       pickerTiles = buildTileLayer().addTo(pickerMap);
       pickerMarker = L.marker([lat, lng], { draggable: true, icon: balyPinIcon() }).addTo(pickerMap);
+
       pickerMarker.on('dragend', () => {
         const p = pickerMarker.getLatLng();
-        ui.pick = { lat: p.lat, lng: p.lng };
-        pinText(p.lat, p.lng, 'تم تثبيت المؤشر يدوياً');
+        setCustomerPickedLocation(p.lat, p.lng, false, 'تم تثبيت المؤشر يدوياً', true);
       });
       pickerMap.on('click', e => {
-        ui.pick = { lat: e.latlng.lat, lng: e.latlng.lng };
-        movePin(e.latlng.lat, e.latlng.lng, false, 'تم تحديد الموقع على الخريطة');
+        setCustomerPickedLocation(e.latlng.lat, e.latlng.lng, false, 'تم تحديد الموقع على الخريطة', true);
       });
+
+      if (window.ResizeObserver && $('orderPickerMap')) {
+        new ResizeObserver(() => {
+          if (pickerMap && !$('orderModal')?.classList.contains('hidden')) {
+            pickerMap.invalidateSize(false);
+          }
+        }).observe($('orderPickerMap'));
+      }
     } else {
       switchToOfflineMap(!navigator.onLine);
-      movePin(lat, lng, true);
+      setCustomerPickedLocation(lat, lng, true, 'موقعك المحدد', false);
     }
-    requestAnimationFrame(() => pickerMap && pickerMap.invalidateSize(false));
+
+    const syncSize = () => {
+      if (!pickerMap || !ui.pick) return;
+      pickerMap.invalidateSize(false);
+      pickerMap.setView([ui.pick.lat, ui.pick.lng], 15, { animate: false });
+    };
+    requestAnimationFrame(syncSize);
+    setTimeout(syncSize, 130);
   }
 
   function toggleExpandPickerMap() {
@@ -546,18 +593,6 @@
     }
   }
 
-  /* انتقال فوري setView بدون flyTo البطيئة */
-  function movePin(lat, lng, center, label) {
-    if (pickerMarker) pickerMarker.setLatLng([lat, lng]);
-    if (pickerMap && center) pickerMap.setView([lat, lng], 15, { animate: false });
-    pinText(lat, lng, label);
-  }
-
-  const pinText = (lat, lng, label) => {
-    const prefix = label || 'موقعك المحدد';
-    $('orderPinStatus').textContent = `${prefix}: ${lat.toFixed(5)}, ${lng.toFixed(5)} ✔`;
-  };
-
   function toggleOrderMapLayer() {
     if (ui.offlineMap) {
       if (!navigator.onLine) return toast('أنت بدون إنترنت حالياً — الخريطة تعمل بوضع بدون نت.');
@@ -571,50 +606,66 @@
     }
   }
 
-  /* تحديد الموقع على مرحلتين: استجابة فورية خلال جزء من الثانية + تدقيق عالي الدقة */
+  /* تحديد موقع الزبون الفعلي: يتجاوز الكاش عند الضغط ويعتمد GPS + Wi-Fi fallback */
   function locateCustomerGPS(silent) {
     if (!navigator.geolocation) {
-      if (!silent) toast('المتصفح لا يدعم تحديد الموقع التلقائي.');
+      if (!silent) toast('المتصفح لا يدعم تحديد الموقع التلقائي — انقر على الخريطة مباشرة.');
       return;
     }
+    if (!silent) {
+      userManuallyPicked = false;
+      toast('جاري تحديد موقعك الحالي...');
+      if ($('orderPinStatus')) $('orderPinStatus').textContent = '⏳ جاري التقاط موقعك الحالي...';
+    }
+
     const token = ++gpsRequestToken;
-    const applyPos = (p, isRefined) => {
+    const applyPos = (p, sourceLabel) => {
       if (token !== gpsRequestToken || $('orderModal')?.classList.contains('hidden')) return;
+      if (silent && userManuallyPicked) return;
       const lat = p.coords.latitude;
       const lng = p.coords.longitude;
       if (!validCoords(lat, lng)) return;
       cachedFastCoords = { lat, lng };
       const acc = Math.round(p.coords.accuracy || 0);
-      ui.pick = { lat, lng };
       const matchedGov = nearestGov(lat, lng);
       if ($('oGov') && matchedGov) $('oGov').value = matchedGov.name;
-      movePin(lat, lng, true, isRefined && acc ? `تم تحديد موقعك بدقة (${acc}م)` : 'تم تحديد موقعك تلقائياً');
-      if (!silent && isRefined) toast('تم تحديد موقعك الدقيق ✔');
+      const label = acc ? `${sourceLabel} (دقة ${acc}م)` : sourceLabel;
+      setCustomerPickedLocation(lat, lng, true, label, false);
+      if (!silent) toast('تم تحديث موقعك على الخريطة ✔');
     };
 
-    if (!silent) toast('جاري تحديد موقعك...');
-    // المرحلة 1: قراءة سريعة من الشبكة أو آخر موقع محفوظ (تستغرق أقل من 0.3 ثانية)
+    const handleGeoError = err => {
+      if (token !== gpsRequestToken || $('orderModal')?.classList.contains('hidden')) return;
+      if (err && err.code === 1) {
+        if ($('orderPinStatus')) $('orderPinStatus').textContent = '⚠️ إذن الموقع مرفوض — فعّل الموقع من إعدادات المتصفح أو انقر على الخريطة.';
+        if (!silent) toast('يرجى السماح بالوصول للموقع أو النقر على الخريطة لتحديد مكانك.');
+        return;
+      }
+      // إذا فشل GPS عالي الدقة (مثلاً داخل المنزل أو على iPad Wi-Fi)، نطلب موقع الشبكة/الواي فاي فوراً
+      navigator.geolocation.getCurrentPosition(
+        p => applyPos(p, 'تم تحديد موقعك عبر الشبكة'),
+        () => {
+          if (token !== gpsRequestToken || $('orderModal')?.classList.contains('hidden')) return;
+          if ($('orderPinStatus')) $('orderPinStatus').textContent = '📍 اسحب المؤشر أو انقر على الخريطة لتحديد موقعك بدقة';
+          if (!silent) toast('تعذر التقاط الإشارة — اسحب المؤشر أو انقر على الخريطة مباشرة.');
+        },
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 0 }
+      );
+    };
+
+    // عند الضغط اليدوي (silent=false) نجبر المتصفح على قراءة جديدة (maximumAge: 0)
     navigator.geolocation.getCurrentPosition(
-      p => applyPos(p, false),
-      () => {},
-      { enableHighAccuracy: false, timeout: 2500, maximumAge: 120000 }
-    );
-    // المرحلة 2: قراءة عالية الدقة GPS في الخلفية
-    navigator.geolocation.getCurrentPosition(
-      p => applyPos(p, true),
-      () => {
-        if (token !== gpsRequestToken || $('orderModal')?.classList.contains('hidden')) return;
-        if (!cachedFastCoords) {
-          const c = ui.pick || govOf($('oGov')?.value || 'بغداد');
-          pinText(c.lat, c.lng, 'اسحب المؤشر أو انقر على الخريطة لتحديد موقعك');
-          if (!silent) toast('فعّل إذن الموقع (GPS) أو انقر على الخريطة مباشرة.');
-        }
-      },
-      { enableHighAccuracy: true, timeout: 9000, maximumAge: 15000 }
+      p => applyPos(p, 'تم تحديد موقعك بدقة'),
+      handleGeoError,
+      {
+        enableHighAccuracy: true,
+        timeout: silent ? 7000 : 8000,
+        maximumAge: silent ? 30000 : 0
+      }
     );
   }
 
-  /* ---- فتح الخريطة التفاعلية الكاملة داخل التطبيق فوراً ---- */
+  /* ---- فتح الخريطة التفاعلية الكاملة داخل التطبيق ---- */
   function openInAppMapByOrder(orderId) {
     const id = safeId(orderId);
     const o = S.orders.find(x => x.id === id);
@@ -631,11 +682,38 @@
     openInAppMapModal(lat, lng, title, subtitle);
   }
 
+  function updateInAppMyPosition(myLat, myLng, shouldFit) {
+    if (!ui.inAppTarget || !inAppMap || !validCoords(myLat, myLng)) return;
+    cachedFastCoords = { lat: myLat, lng: myLng };
+    ui.inAppMyPos = { lat: myLat, lng: myLng };
+
+    if (!inAppMyMarker) {
+      inAppMyMarker = L.marker([myLat, myLng], { icon: workerLiveIcon() }).addTo(inAppMap);
+    } else {
+      inAppMyMarker.setLatLng([myLat, myLng]);
+    }
+
+    const lineCoords = [[myLat, myLng], [ui.inAppTarget.lat, ui.inAppTarget.lng]];
+    if (!inAppRouteLine) {
+      inAppRouteLine = L.polyline(lineCoords, { color: '#0f766e', weight: 4, dashArray: '8, 8' }).addTo(inAppMap);
+    } else {
+      inAppRouteLine.setLatLngs(lineCoords);
+    }
+
+    const meters = calcDistanceMeters(myLat, myLng, ui.inAppTarget.lat, ui.inAppTarget.lng);
+    const distLabel = meters >= 1000 ? `${(meters / 1000).toFixed(2)} كم` : `${Math.round(meters)} متر`;
+    if ($('inAppMapDistance')) $('inAppMapDistance').textContent = `📏 المسافة المباشرة: ${distLabel}`;
+
+    if (shouldFit) {
+      inAppMap.fitBounds(L.latLngBounds(lineCoords), { padding: [55, 55], maxZoom: 16, animate: false });
+    }
+  }
+
   function openInAppMapModal(lat, lng, title, subtitle) {
     if (!window.L) return toast('تعذر تحميل الخريطة حالياً.');
     if (!validCoords(lat, lng)) return toast('إحداثيات الموقع غير صالحة.');
     ui.inAppTarget = { lat: Number(lat), lng: Number(lng) };
-    ui.inAppMyPos = cachedFastCoords ? { ...cachedFastCoords } : null;
+    ui.inAppMyPos = null;
     ui.offlineMap = !navigator.onLine;
 
     $('inAppMapTitle').textContent = '🗺️ موقع الطلب: ' + (title || 'الزبون');
@@ -647,6 +725,14 @@
       inAppMap = L.map('inAppMapCanvas', { zoomControl: true, attributionControl: false, fadeAnimation: false }).setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 15);
       inAppTiles = buildTileLayer().addTo(inAppMap);
       inAppTargetMarker = L.marker([ui.inAppTarget.lat, ui.inAppTarget.lng], { icon: balyPinIcon() }).addTo(inAppMap);
+
+      if (window.ResizeObserver && $('inAppMapCanvas')) {
+        new ResizeObserver(() => {
+          if (inAppMap && !$('inAppMapModal')?.classList.contains('hidden')) {
+            inAppMap.invalidateSize(false);
+          }
+        }).observe($('inAppMapCanvas'));
+      }
     } else {
       if (inAppTiles) inAppMap.removeLayer(inAppTiles);
       inAppTiles = buildTileLayer().addTo(inAppMap);
@@ -656,43 +742,24 @@
       inAppMap.setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 15, { animate: false });
     }
 
-    requestAnimationFrame(() => inAppMap && inAppMap.invalidateSize(false));
+    const syncInAppSize = () => {
+      if (!inAppMap || !ui.inAppTarget) return;
+      inAppMap.invalidateSize(false);
+      if (!ui.inAppMyPos) inAppMap.setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 15, { animate: false });
+    };
+    requestAnimationFrame(syncInAppSize);
+    setTimeout(syncInAppSize, 130);
+
+    if (cachedFastCoords) {
+      updateInAppMyPosition(cachedFastCoords.lat, cachedFastCoords.lng, true);
+    }
 
     if (navigator.geolocation) {
       if (inAppWatchId != null) navigator.geolocation.clearWatch(inAppWatchId);
       inAppWatchId = navigator.geolocation.watchPosition(
-        pos => {
-          if (!ui.inAppTarget || !inAppMap) return;
-          const myLat = pos.coords.latitude;
-          const myLng = pos.coords.longitude;
-          if (!validCoords(myLat, myLng)) return;
-          cachedFastCoords = { lat: myLat, lng: myLng };
-          const firstFix = !ui.inAppMyPos;
-          ui.inAppMyPos = { lat: myLat, lng: myLng };
-
-          if (!inAppMyMarker) {
-            inAppMyMarker = L.marker([myLat, myLng], { icon: workerLiveIcon() }).addTo(inAppMap);
-          } else {
-            inAppMyMarker.setLatLng([myLat, myLng]);
-          }
-
-          const lineCoords = [[myLat, myLng], [ui.inAppTarget.lat, ui.inAppTarget.lng]];
-          if (!inAppRouteLine) {
-            inAppRouteLine = L.polyline(lineCoords, { color: '#0f766e', weight: 4, dashArray: '8, 8' }).addTo(inAppMap);
-          } else {
-            inAppRouteLine.setLatLngs(lineCoords);
-          }
-
-          const meters = calcDistanceMeters(myLat, myLng, ui.inAppTarget.lat, ui.inAppTarget.lng);
-          const distLabel = meters >= 1000 ? `${(meters / 1000).toFixed(2)} كم` : `${Math.round(meters)} متر`;
-          $('inAppMapDistance').textContent = `📏 المسافة المباشرة: ${distLabel}`;
-
-          if (firstFix) {
-            inAppMap.fitBounds(L.latLngBounds(lineCoords), { padding: [55, 55], maxZoom: 16, animate: false });
-          }
-        },
+        pos => updateInAppMyPosition(pos.coords.latitude, pos.coords.longitude, !ui.inAppMyPos),
         () => {},
-        { enableHighAccuracy: false, timeout: 6000, maximumAge: 15000 }
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
       );
     }
   }
@@ -708,16 +775,33 @@
 
   function focusInAppTarget() {
     if (inAppMap && ui.inAppTarget) {
+      inAppMap.invalidateSize(false);
       inAppMap.setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 16, { animate: false });
     }
   }
 
   function focusInAppMyLocation() {
-    if (inAppMap && ui.inAppMyPos) {
+    if (!inAppMap) return;
+    if (ui.inAppMyPos) {
+      inAppMap.invalidateSize(false);
       inAppMap.setView([ui.inAppMyPos.lat, ui.inAppMyPos.lng], 16, { animate: false });
-    } else {
-      toast('جاري التقاط موقعك الحالي عبر GPS...');
     }
+    if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع.');
+    toast('جاري تحديث موقعك الحالي...');
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        updateInAppMyPosition(pos.coords.latitude, pos.coords.longitude, false);
+        if (inAppMap && ui.inAppMyPos) {
+          inAppMap.invalidateSize(false);
+          inAppMap.setView([ui.inAppMyPos.lat, ui.inAppMyPos.lng], 16, { animate: false });
+        }
+        toast('تم تحديد موقعك الحالي ✔');
+      },
+      () => {
+        if (!ui.inAppMyPos) toast('تعذر التقاط موقعك — فعّل إذن الموقع (GPS).');
+      },
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 0 }
+    );
   }
 
   function toggleInAppMapLayer() {
@@ -740,6 +824,7 @@
 
   function openOrderModal(sp) {
     if (!requireLogin()) return;
+    userManuallyPicked = false;
     const p = S.profile || {}, g = $('filterGov')?.value || p.gov || 'بغداد';
     $('oCustomer').value = p.name || ''; $('oPhone').value = p.phone || ''; $('oGov').value = g;
     if (sp) $('oSpecialty').value = sp;
@@ -750,7 +835,6 @@
     if ($('expandPickerMapBtn')) $('expandPickerMapBtn').textContent = '⛶ تكبير الخريطة';
     show('orderModal');
     const c = cachedFastCoords || govOf(g);
-    ui.pick = { lat: c.lat, lng: c.lng };
     initPicker(c.lat, c.lng);
     locateCustomerGPS(true);
   }
@@ -758,9 +842,8 @@
   function onOrderSpecialtyChange(v) { const s = spec(v); $('priceGuideHint').textContent = `السعر الاسترشادي: ${iqd(s.min)} – ${iqd(s.max)}`; }
   function onOrderGovChange(n) {
     const c = govOf(n);
-    ui.pick = { lat: c.lat, lng: c.lng };
     prewarmTilesAt(c.lat, c.lng, [15]);
-    movePin(c.lat, c.lng, true, `مركز ${n}`);
+    setCustomerPickedLocation(c.lat, c.lng, true, `مركز ${n}`, true);
   }
 
   async function submitOrder(e) {
@@ -1338,7 +1421,7 @@
     });
     if (!navigator.onLine) show('networkBanner');
 
-    // تسخين مسبق لبلاطات بغداد وموقع الجهاز فور هدوء الصفحة لفتح الخريطة بسرعة 0 ثانية
+    // تسخين مسبق لبلاطات خريطة الشوارع السريعة وموقع الجهاز فور هدوء الصفحة
     setTimeout(() => {
       prewarmTilesAt(GOVS[0].lat, GOVS[0].lng, [13, 15]);
       if (navigator.geolocation) {
@@ -1347,9 +1430,9 @@
             cachedFastCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
             prewarmTilesAt(p.coords.latitude, p.coords.longitude, [14, 15, 16]);
           }
-        }, () => {}, { enableHighAccuracy: false, timeout: 4000, maximumAge: 120000 });
+        }, () => {}, { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 });
       }
-    }, 1200);
+    }, 900);
 
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
