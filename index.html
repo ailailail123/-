@@ -59,7 +59,6 @@
       touch-action: manipulation;
       font-family: inherit;
     }
-    /* منع التكبير التلقائي على أندرويد وآيباد ومنع خروج القوائم المنسدلة عن الشاشة */
     input, select, textarea {
       font-size: 16px !important;
       line-height: 1.6;
@@ -75,7 +74,6 @@
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     #toast { pointer-events: none; }
 
-    /* حواف شاشة الأندرويد والآيفون الآمنة */
     header.app-header {
       padding-top: max(12px, env(safe-area-inset-top, 12px));
       padding-bottom: 12px;
@@ -223,7 +221,11 @@
 
       <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
         <span id="cloudSyncBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">📴 محلي</span>
-        <span id="modeBadge" class="hidden text-[11px] bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold max-w-[130px] truncate"></span>
+        <span id="modeBadge" class="hidden text-[11px] bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold max-w-[125px] truncate"></span>
+        <button type="button" onclick="openSettingsTab()" title="الإعدادات وخدمة العملاء"
+          class="text-[11px] bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm">
+          ⚙️ الإعدادات
+        </button>
         <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
           class="hidden text-[11px] bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
           تبديل الدور
@@ -232,7 +234,7 @@
     </div>
   </header>
 
-  <!-- إشعار سريع (مضبوط لوضع RTL دون التسبب بانزلاق الشاشة) -->
+  <!-- إشعار سريع -->
   <div id="toast" role="status" aria-live="polite"
     class="fixed top-20 inset-x-4 mx-auto w-fit max-w-[calc(100vw-2rem)] z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 text-center leading-relaxed break-words"></div>
 
@@ -328,8 +330,11 @@
         </button>
       </div>
 
-      <div class="flex items-center justify-between px-2 pt-1 text-xs text-slate-500">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-2 pt-1 text-xs text-slate-500">
         <span>جميع الحقوق محفوظة © عمّال العراق</span>
+        <button type="button" onclick="openSupportModal()" class="text-teal-800 font-extrabold underline bg-transparent border-0 p-0">
+          🤖 خدمة العملاء والدعم الفني
+        </button>
       </div>
     </section>
 
@@ -404,12 +409,57 @@
       <div id="customerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- ================= حسابي ================= -->
+    <!-- ================= الإعدادات المتكاملة وربط الحساب وخدمة العملاء ================= -->
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
+      <!-- ترويسة الإعدادات -->
+      <div class="bg-gradient-to-l from-teal-900 to-teal-800 text-white p-4 sm:p-5 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-extrabold text-base sm:text-lg">⚙️ الإعدادات وربط الحساب</h2>
+          <p class="text-xs text-teal-100 mt-0.5 leading-relaxed">إدارة حسابك السحابي، بياناتك الشخصية، وخدمة العملاء الذكية</p>
+        </div>
+        <span id="settingsAccountStatusPill" class="text-[11px] font-extrabold bg-white/15 px-3 py-1.5 rounded-full whitespace-nowrap">
+          حالة الحساب: جاري الفحص...
+        </span>
+      </div>
+
+      <!-- 1. بطاقة خدمة العملاء الذكية والدعم البشري -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-teal-600/30 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xl">🤖</span>
+              <h3 class="font-extrabold text-sm sm:text-base text-slate-900">خدمة العملاء والمساعد الذكي</h3>
+              <span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">رد فوري 24/7</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              اسأل المساعد الذكي عن أي مشكلة في الطلبات، الأرباح، الخريطة أو الحساب — ويمكنك تحويل محادثتك للدعم البشري بضغطة واحدة.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="openSupportModal(false)"
+            class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <span>💬 محادثة المساعد الذكي</span>
+          </button>
+          <button type="button" onclick="openSupportModal(true)"
+            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <span>🎧 تحويل مباشر للدعم البشري</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. بطاقة ربط الحساب السحابي والأمان -->
       <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-        <div class="border-b border-slate-100 pb-3">
-          <h2 class="font-extrabold text-base text-slate-900">👤 حسابي</h2>
-          <p id="authUserInfo" class="text-xs text-slate-500 mt-0.5 leading-relaxed">سجّل دخولك لحفظ طلباتك وبياناتك على جميع أجهزتك</p>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="min-w-0">
+            <h3 class="font-extrabold text-sm sm:text-base text-slate-900">☁️ ربط الحساب السحابي</h3>
+            <p id="authUserInfo" class="text-xs text-slate-500 mt-0.5 leading-relaxed">سجّل دخولك لحفظ طلباتك وبياناتك على جميع أجهزتك</p>
+          </div>
+          <button type="button" id="btnManualSync" onclick="manualCloudSync()"
+            class="hidden text-xs font-extrabold bg-teal-50 hover:bg-teal-100 text-teal-900 px-3 py-1.5 rounded-xl border border-teal-200 whitespace-nowrap">
+            🔄 مزامنة الآن
+          </button>
         </div>
 
         <div id="authLoggedOutBox" class="space-y-3">
@@ -443,7 +493,10 @@
         </div>
 
         <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
-          <span id="authLoggedInLabel" class="text-xs text-emerald-900 font-bold break-all">تم تسجيل الدخول بنجاح ✔</span>
+          <div class="min-w-0 space-y-0.5">
+            <span id="authLoggedInLabel" class="text-xs text-emerald-900 font-bold block break-all">تم تسجيل الدخول بنجاح ✔</span>
+            <span id="authLoggedInId" class="text-[10px] text-emerald-700 font-mono block"></span>
+          </div>
           <button type="button" id="btnSignOut" onclick="signOutCloud()"
             class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
             تسجيل الخروج
@@ -451,8 +504,9 @@
         </div>
       </div>
 
+      <!-- 3. بطاقة المعلومات الشخصية -->
       <form onsubmit="saveAccountProfile(event)" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-        <h3 class="font-extrabold text-sm text-slate-900">معلوماتي الشخصية</h3>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">👤 معلوماتي الشخصية</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="profName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
@@ -588,6 +642,92 @@
     </section>
 
   </main>
+
+  <!-- ================= نافذة خدمة العملاء الذكية + التحويل للدعم البشري ================= -->
+  <div id="supportModal" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle"
+    onclick="if(event.target === this) closeSupportModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
+      <!-- رأس النافذة -->
+      <div class="bg-teal-900 text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 id="supportModalTitle" class="font-extrabold text-sm sm:text-base truncate">🤖 خدمة العملاء الذكية</h3>
+            <span id="supportRoleTag" class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-bold shrink-0"></span>
+          </div>
+          <p class="text-[11px] text-teal-200 truncate">مساعد فوري • وإمكانية التحويل للدعم البشري</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="resetSupportChat()" title="بدء محادثة جديدة"
+            class="text-[11px] bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-xl">
+            محادثة جديدة
+          </button>
+          <button type="button" onclick="closeSupportModal()" aria-label="إغلاق"
+            class="text-teal-200 hover:text-white text-2xl leading-none px-1">&times;</button>
+        </div>
+      </div>
+
+      <!-- سجل رسائل المساعد الذكي -->
+      <div id="supportChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50 min-h-[210px] max-h-[42dvh]"></div>
+
+      <!-- نموذج التحويل للدعم البشري (يظهر عند الضغط على زر التحويل) -->
+      <div id="humanEscalationBox" class="hidden bg-amber-50 border-t-2 border-amber-300 p-3.5 space-y-2.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-amber-950">🎧 تحويل المحادثة إلى فريق الدعم البشري</span>
+          <button type="button" onclick="toggleHumanEscalationBox(false)" class="text-xs font-bold text-amber-800 underline">إلغاء</button>
+        </div>
+        <form onsubmit="submitHumanSupportTicket(event)" class="space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="supportContactPhone" type="tel" inputmode="numeric" maxlength="11"
+              oninput="normalizeDigitsInput(this)"
+              placeholder="رقم هاتفك للتواصل (07xxxxxxxxx)"
+              class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white" />
+            <input id="supportExtraNote" type="text" maxlength="200"
+              placeholder="ملاحظة إضافية لفريق الدعم..."
+              class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-amber-900">سيُرفق ملخص محادثتك مع الذكاء الاصطناعي تلقائياً.</span>
+            <button type="submit" id="btnSubmitSupportTicket"
+              class="bg-teal-800 hover:bg-teal-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm whitespace-nowrap">
+              إرسال التذكرة للدعم 📩
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- بطاقة تأكيد إرسال التذكرة -->
+      <div id="humanTicketSuccessBox" class="hidden bg-emerald-50 border-t border-emerald-200 p-3 text-xs text-emerald-950 space-y-2 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <span id="humanTicketRefText" class="font-extrabold">✔ تم تسجيل طلبك للدعم البشري</span>
+          <button type="button" onclick="copyLastSupportTicket()"
+            class="bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg whitespace-nowrap">
+            📋 نسخ التذكرة
+          </button>
+        </div>
+      </div>
+
+      <!-- أسئلة سريعة + زر التحويل للدعم البشري -->
+      <div class="px-3 pt-2 pb-1.5 bg-white border-t border-slate-100 space-y-2 shrink-0">
+        <div id="supportQuickChips" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+        <button type="button" onclick="toggleHumanEscalationBox(true)"
+          class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+          <span>🎧 لم تُحل مشكلتي — تحويل للدعم البشري</span>
+        </button>
+      </div>
+
+      <!-- مربع كتابة السؤال للذكاء الاصطناعي -->
+      <form onsubmit="sendSupportMessage(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
+        <input id="supportChatInput" type="text" maxlength="250" autocomplete="off"
+          placeholder="اكتب استفسارك هنا ليرد عليك المساعد الذكي..."
+          class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
+        <button type="submit"
+          class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0 transition">
+          إرسال
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- نافذة الخريطة التفاعلية الكاملة داخل التطبيق -->
   <div id="inAppMapModal" role="dialog" aria-modal="true" aria-labelledby="inAppMapTitle"
@@ -951,7 +1091,6 @@
           </div>
         </div>
 
-        <!-- خريطة تحديد الموقع السريعة -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
@@ -1046,8 +1185,8 @@
 
       <button type="button" onclick="switchTab('customer-account')" data-tab="customer-account"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👤</span>
-        <span>حسابي</span>
+        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">⚙️</span>
+        <span>الإعدادات</span>
       </button>
     </div>
   </nav>
@@ -1077,17 +1216,17 @@
         <span>المحفظة</span>
       </button>
 
-      <button type="button" onclick="openAccountTab()" data-tab="customer-account"
+      <button type="button" onclick="openSettingsTab()" data-tab="customer-account"
         class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👤</span>
-        <span>حسابي</span>
+        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">⚙️</span>
+        <span>الإعدادات</span>
       </button>
     </div>
   </nav>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(function () {});
