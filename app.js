@@ -1,4 +1,4 @@
-/* عمّال العراق 🇮🇶 — app.js (v10: الإعدادات المتكاملة + ربط الحساب + خدمة العملاء الذكية + التحويل للدعم البشري) */
+/* عمّال العراق 🇮🇶 — app.js (v11: لوحة الإدارة المتكاملة + الإعدادات + ربط الحساب + خدمة العملاء الذكية) */
 (function () {
   'use strict';
 
@@ -9,6 +9,7 @@
   const PREF_GOV_STORAGE_KEY = 'iraq_workers_pref_gov_v2';
   const SUPPORT_CHAT_STORAGE_KEY = 'iraq_workers_support_chat_v1';
   const SUPPORT_TICKETS_LOCAL_KEY = 'iraq_workers_support_tickets_v1';
+  const ADMIN_PASSCODE = '2026';
 
   const STREET_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
   const SAT_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
@@ -115,7 +116,7 @@
     commission: 10, paymentInfo: ''
   };
   const ui = {
-    role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all',
+    role: null, tab: 'portal', cFilter: 'all', wScope: 'available', wFilter: 'all', adminTab: 'workers', adminUnlocked: false,
     chat: null, chatWorkerId: null, chatIsCustomer: false, edit: null, offer: null,
     rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null,
     sat: false, offlineMap: false, pickerExpanded: false,
@@ -328,7 +329,7 @@
   const fail = e => toast((e && e.message) || 'حدث خطأ غير متوقع');
 
   function syncBodyModalLock() {
-    const anyOpen = ['supportModal', 'inAppMapModal', 'orderChatModal', 'workerReviewsModal', 'editOrderModal', 'offerModal', 'ratingModal', 'pinVerifyModal', 'disputeModal', 'orderModal']
+    const anyOpen = ['adminPinModal', 'supportModal', 'inAppMapModal', 'orderChatModal', 'workerReviewsModal', 'editOrderModal', 'offerModal', 'ratingModal', 'pinVerifyModal', 'disputeModal', 'orderModal']
       .some(id => { const el = $(id); return el && !el.classList.contains('hidden'); });
     document.body.classList.toggle('modal-open', anyOpen);
   }
@@ -465,13 +466,14 @@
   }
 
   /* ------------------------------ التنقل ------------------------------ */
-  const VIEWS = ['view-portal', 'view-customer-home', 'view-customer-orders', 'view-customer-account', 'view-worker-jobs', 'view-worker-profile', 'view-worker-earnings'];
+  const VIEWS = ['view-portal', 'view-customer-home', 'view-customer-orders', 'view-customer-account', 'view-worker-jobs', 'view-worker-profile', 'view-worker-earnings', 'view-admin'];
 
   function header() {
     const mb = $('modeBadge'), cb = $('changeModeBtn');
     hide('nav-customer'); hide('nav-worker');
     if (!ui.role) { mb.classList.add('hidden'); cb.classList.add('hidden'); return; }
     mb.classList.remove('hidden'); cb.classList.remove('hidden');
+    if (ui.role === 'admin') { mb.textContent = 'وضع الإدارة 🛡️'; return; }
     if (ui.role === 'customer') { mb.textContent = 'وضع الزبون 🙋‍♂️'; show('nav-customer'); }
     else { mb.textContent = S.me ? S.me.name : 'وضع العامل 👷'; show('nav-worker'); }
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
@@ -503,13 +505,15 @@
   function switchTab(t) {
     ui.tab = t; VIEWS.forEach(hide); show('view-' + t); header();
     ({ 'customer-home': renderCategories, 'customer-orders': renderCustomerOrders, 'customer-account': renderAccount,
-       'worker-jobs': renderWorkerJobs, 'worker-profile': renderWorkerProfile, 'worker-earnings': renderEarnings }[t] || (() => {}))();
+       'worker-jobs': renderWorkerJobs, 'worker-profile': renderWorkerProfile, 'worker-earnings': renderEarnings,
+       'admin': renderAdminDashboard }[t] || (() => {}))();
   }
   function refresh() {
     header();
     if (ui.chat) renderChat();
     ({ 'customer-home': renderCategories, 'customer-orders': renderCustomerOrders, 'customer-account': renderAccount,
-       'worker-jobs': renderWorkerJobs, 'worker-profile': renderWorkerProfile, 'worker-earnings': renderEarnings }[ui.tab] || (() => {}))();
+       'worker-jobs': renderWorkerJobs, 'worker-profile': renderWorkerProfile, 'worker-earnings': renderEarnings,
+       'admin': renderAdminDashboard }[ui.tab] || (() => {}))();
   }
 
   /* ------------------------------ خدمة العملاء الذكية + التحويل للدعم البشري ------------------------------ */
@@ -833,7 +837,7 @@
       const el = $(id); if (!el) return;
       el.innerHTML = (id === 'filterGov' ? '<option value="">كل محافظات العراق (18 محافظة)</option>' : '') + GOVS.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
     });
-    ['oSpecialty', 'editOSpecialty'].forEach(id => { const el = $(id); if (el) el.innerHTML = SPECS.map(s => `<option value="${esc(s.name)}">${s.icon} ${esc(s.name)}</option>`).join(''); });
+    ['oSpecialty', 'editOSpecialty'].forEach(id => { const el = $(id); if (!el) return; el.innerHTML = SPECS.map(s => `<option value="${esc(s.name)}">${s.icon} ${esc(s.name)}</option>`).join(''); });
     const box = $('wSpecialtiesCheckboxes');
     if (box) box.innerHTML = SPECS.map(s => `<label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-bold cursor-pointer min-w-0"><input type="checkbox" name="wSpec" value="${esc(s.name)}" class="accent-teal-700 w-4 h-4 shrink-0" /><span class="leading-snug">${s.icon} ${esc(s.name)}</span></label>`).join('');
   }
@@ -2107,6 +2111,253 @@
     });
   }
 
+  /* ------------------------------ لوحة تحكم الإدارة ------------------------------ */
+  function openAdminGate() {
+    if (ui.adminUnlocked) {
+      ui.role = 'admin';
+      switchTab('admin');
+      return;
+    }
+    if ($('adminPinInput')) $('adminPinInput').value = '';
+    show('adminPinModal');
+    setTimeout(() => $('adminPinInput') && $('adminPinInput').focus(), 100);
+  }
+
+  function closeAdminPinModal() {
+    hide('adminPinModal');
+  }
+
+  function submitAdminPin(e) {
+    e.preventDefault();
+    const entered = toEnglishDigits($('adminPinInput')?.value || '').trim();
+    if (entered !== ADMIN_PASSCODE) {
+      return toast('الرمز السري للإدارة غير صحيح.');
+    }
+    ui.adminUnlocked = true;
+    closeAdminPinModal();
+    ui.role = 'admin';
+    switchTab('admin');
+    toast('مرحباً بك في لوحة الإدارة 🛡️');
+  }
+
+  function setAdminTab(tab) {
+    ui.adminTab = tab;
+    renderAdminDashboard();
+  }
+
+  function renderAdminDashboard() {
+    const statsEl = $('adminStatsGrid'), tabsEl = $('adminTabsBar'), contentEl = $('adminTabContent');
+    if (!statsEl || !tabsEl || !contentEl) return;
+
+    const allWorkers = Object.values(S.workers);
+    const pendingVerify = allWorkers.filter(w => !w.verified && !w.suspended);
+    const unpaidEscrow = S.orders.filter(o => o.escrow_status === 'unpaid' && ['assigned', 'in_progress'].includes(o.status));
+    const disputes = S.orders.filter(o => o.status === 'disputed');
+    let localTickets = [];
+    try { localTickets = JSON.parse(localStorage.getItem(SUPPORT_TICKETS_LOCAL_KEY) || '[]'); } catch (_) {}
+
+    statsEl.innerHTML = [
+      ['العمال المسجلون', allWorkers.length + ' عامل', 'text-teal-800 border-teal-200'],
+      ['بانتظار التوثيق', pendingVerify.length + ' طلب', 'text-sky-800 border-sky-200'],
+      ['ضمان بانتظار التأكيد', unpaidEscrow.length + ' طلب', 'text-amber-800 border-amber-200'],
+      ['نزاعات نشطة', disputes.length + ' نزاع', 'text-rose-800 border-rose-200']
+    ].map(([label, val, cls]) => `<div class="bg-white p-3.5 rounded-2xl border ${cls} shadow-sm">
+      <p class="text-[11px] text-slate-500">${label}</p>
+      <p class="text-base sm:text-lg font-extrabold mt-0.5">${val}</p>
+    </div>`).join('');
+
+    const tabs = [
+      ['workers', `👷 العمال (${allWorkers.length})`],
+      ['escrow', `💳 الضمان المالي (${unpaidEscrow.length})`],
+      ['disputes', `⚠️ النزاعات (${disputes.length})`],
+      ['tickets', `🎧 تذاكر الدعم (${localTickets.length})`],
+      ['settings', '⚙️ إعدادات المنصة']
+    ];
+    tabsEl.innerHTML = tabs.map(([id, label]) =>
+      `<button type="button" onclick="setAdminTab('${id}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 border whitespace-nowrap ${ui.adminTab === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${label}</button>`
+    ).join('');
+
+    if (!S.user) {
+      contentEl.innerHTML = '<div class="bg-white rounded-2xl border p-6 text-center text-xs font-bold text-slate-700">سجّل دخولك بحساب الإدارة السحابي من «الإعدادات» لتفعيل الصلاحيات الكاملة.</div>';
+      return;
+    }
+
+    if (ui.adminTab === 'workers') {
+      if (!allWorkers.length) {
+        contentEl.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-xs text-slate-500">لا يوجد عمال مسجلون حالياً.</div>';
+        return;
+      }
+      contentEl.innerHTML = allWorkers.map(w => {
+        const wid = safeId(w.id);
+        return `<article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-sm">👷 ${esc(w.name)}</span>
+                ${w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : '<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">غير موثّق</span>'}
+                ${w.suspended ? '<span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${esc(w.gov)} - ${esc(w.area)} • ${w.specialties.map(esc).join('، ')}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${w.doc_path ? `<button type="button" onclick="adminOpenWorkerDoc('${wid}')" class="bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold px-3 py-1.5 rounded-xl border border-sky-200">📄 الوثيقة</button>` : ''}
+              <button type="button" onclick="adminVerifyWorker('${wid}', ${!w.verified})" class="${w.verified ? 'bg-slate-100 text-slate-700' : 'bg-emerald-700 text-white'} text-xs font-extrabold px-3 py-1.5 rounded-xl">
+                ${w.verified ? 'إلغاء التوثيق' : 'منح شارة التوثيق ✔'}
+              </button>
+              <button type="button" onclick="adminToggleSuspendWorker('${wid}', ${!w.suspended})" class="${w.suspended ? 'bg-teal-700 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'} text-xs font-bold px-3 py-1.5 rounded-xl">
+                ${w.suspended ? 'رفع الإيقاف' : 'إيقاف الحساب'}
+              </button>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+      return;
+    }
+
+    if (ui.adminTab === 'escrow') {
+      if (!unpaidEscrow.length) {
+        contentEl.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-xs text-slate-500">لا توجد حوالات ضمان بانتظار التأكيد حالياً ✔</div>';
+        return;
+      }
+      contentEl.innerHTML = unpaidEscrow.map(o => {
+        const oid = safeId(o.id);
+        const w = S.workers[o.assigned_worker_id];
+        return `<article class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="font-extrabold text-sm">${esc(o.specialty)} <span class="font-mono text-xs text-slate-400">#${esc(oid.slice(-5))}</span></div>
+            <div class="text-xs text-slate-600">العامل: <b>${esc(w ? w.name : 'غير محدد')}</b> • طريقة الدفع: <b>${esc(o.payment_method)}</b></div>
+            <div class="text-sm font-extrabold text-teal-800">المبلغ المطلوب تأكيده: ${iqd(o.agreed_price)}</div>
+          </div>
+          <button type="button" onclick="adminConfirmEscrow('${oid}')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm">
+            تأكيد استلام المبلغ ✔
+          </button>
+        </article>`;
+      }).join('');
+      return;
+    }
+
+    if (ui.adminTab === 'disputes') {
+      if (!disputes.length) {
+        contentEl.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-xs text-slate-500">لا توجد نزاعات مفتوحة حالياً ✔</div>';
+        return;
+      }
+      contentEl.innerHTML = disputes.map(o => {
+        const oid = safeId(o.id);
+        return `<article class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-sm text-rose-900">⚠️ نزاع على طلب: ${esc(o.specialty)}</span>
+            <span class="font-mono text-xs text-slate-400">#${esc(oid.slice(-5))}</span>
+          </div>
+          <p class="text-xs bg-rose-50 text-rose-950 p-3 rounded-xl border border-rose-100 leading-relaxed">السبب: ${esc(o.dispute_reason || 'غير مذكور')}</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="adminResolveDispute('${oid}', 'completed')" class="bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl">إنهاء لصالح العامل (مكتمل)</button>
+            <button type="button" onclick="adminResolveDispute('${oid}', 'cancelled')" class="bg-slate-800 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl">إلغاء الطلب وإعادة المبلغ للزبون</button>
+          </div>
+        </article>`;
+      }).join('');
+      return;
+    }
+
+    if (ui.adminTab === 'tickets') {
+      if (!localTickets.length) {
+        contentEl.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-xs text-slate-500">لا توجد تذاكر دعم مسجلة على هذا الجهاز.</div>';
+        return;
+      }
+      contentEl.innerHTML = localTickets.map(t => `<article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-extrabold text-xs text-teal-900">🎫 ${esc(t.ticketCode)}</span>
+          <span class="text-[10px] text-slate-400">${dt(t.createdAt)}</span>
+        </div>
+        <pre class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl whitespace-pre-wrap font-sans leading-relaxed">${esc(t.summary)}</pre>
+      </article>`).join('');
+      return;
+    }
+
+    if (ui.adminTab === 'settings') {
+      contentEl.innerHTML = `<form onsubmit="adminSaveSettings(event)" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <h3 class="font-extrabold text-sm text-slate-900">⚙️ إعدادات العمولة والدفع الإلكتروني</h3>
+        <div>
+          <label for="adminCommissionInput" class="block text-xs font-bold mb-1">نسبة عمولة المنصة (%)</label>
+          <input id="adminCommissionInput" type="number" min="0" max="50" step="1" value="${Number(S.commission) || 10}"
+            class="w-full sm:w-48 px-3.5 py-2 rounded-xl border border-slate-200 font-extrabold" />
+        </div>
+        <div>
+          <label for="adminPaymentInfoInput" class="block text-xs font-bold mb-1">معلومات التحويل الإلكتروني للزبائن (رقم زين كاش / حساب FIB)</label>
+          <textarea id="adminPaymentInfoInput" rows="3" placeholder="مثال: حوّل المبلغ على زين كاش 07800000000 واكتب رمز الطلب بالملاحظات"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200">${esc(S.paymentInfo)}</textarea>
+        </div>
+        <button type="submit" id="btnAdminSaveSettings" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl">
+          حفظ الإعدادات ✔
+        </button>
+      </form>`;
+    }
+  }
+
+  async function adminVerifyWorker(workerId, verified) {
+    const wid = safeId(workerId);
+    if (!wid) return;
+    await withLock('adm_verify_' + wid, null, async () => {
+      const { error } = await sb.from('workers').update({ verified: !!verified }).eq('id', wid);
+      if (error) return fail(error);
+      await loadAll();
+      toast(verified ? 'تم منح شارة التوثيق للعامل ✔' : 'تم إلغاء شارة التوثيق.');
+    });
+  }
+
+  async function adminToggleSuspendWorker(workerId, suspended) {
+    const wid = safeId(workerId);
+    if (!wid) return;
+    await withLock('adm_susp_' + wid, null, async () => {
+      const { error } = await sb.from('workers').update({ suspended: !!suspended }).eq('id', wid);
+      if (error) return fail(error);
+      await loadAll();
+      toast(suspended ? 'تم إيقاف حساب العامل.' : 'تم إعادة تفعيل حساب العامل ✔');
+    });
+  }
+
+  async function adminOpenWorkerDoc(workerId) {
+    const w = S.workers[safeId(workerId)];
+    if (!w || !w.doc_path) return toast('لا توجد وثيقة مرفوعة.');
+    const { data, error } = await sb.storage.from('worker-docs').createSignedUrl(w.doc_path, 120);
+    if (error || !data || !data.signedUrl) return fail(error || { message: 'تعذر فتح الوثيقة.' });
+    window.open(data.signedUrl, '_blank', 'noopener');
+  }
+
+  async function adminConfirmEscrow(orderId) {
+    const oid = safeId(orderId);
+    if (!oid) return;
+    await withLock('adm_escrow_' + oid, null, async () => {
+      const { error } = await sb.from('orders').update({ escrow_status: 'funded' }).eq('id', oid);
+      if (error) return fail(error);
+      await loadAll();
+      toast('تم تأكيد استلام المبلغ في الضمان ✔');
+    });
+  }
+
+  async function adminResolveDispute(orderId, targetStatus) {
+    const oid = safeId(orderId);
+    if (!oid || !['completed', 'cancelled'].includes(targetStatus)) return;
+    await withLock('adm_disp_' + oid, null, async () => {
+      const { error } = await sb.from('orders').update({ status: targetStatus }).eq('id', oid);
+      if (error) return fail(error);
+      await loadAll();
+      toast('تم حسم النزاع وتحديث حالة الطلب ✔');
+    });
+  }
+
+  async function adminSaveSettings(e) {
+    e.preventDefault();
+    const rate = Number($('adminCommissionInput')?.value);
+    const info = ($('adminPaymentInfoInput')?.value || '').trim();
+    if (!Number.isFinite(rate) || rate < 0 || rate > 50) return toast('أدخل نسبة عمولة بين 0 و 50%.');
+    await withLock('adm_settings', $('btnAdminSaveSettings'), async () => {
+      const { error } = await sb.from('app_settings').upsert({ id: 'global', commission_rate: rate, payment_info: info });
+      if (error) return fail(error);
+      await loadAll();
+      toast('تم حفظ إعدادات المنصة ✔');
+    });
+  }
+
   /* ------------------------------ التهيئة ------------------------------ */
   async function init() {
     loadStoredLocationState();
@@ -2142,7 +2393,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      closeSupportModal(); closeInAppMapModal(); closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
+      closeAdminPinModal(); closeSupportModal(); closeInAppMapModal(); closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
     });
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) { setBadge('⚠️ غير مهيأ'); toast('ضع SUPABASE_URL و SUPABASE_ANON_KEY في أول ملف app.js'); return; }
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -2163,7 +2414,8 @@
     openPinVerifyModal, closePinVerifyModal, submitOrderPinVerification,
     openRatingModal, closeRatingModal, setRatingStars, submitWorkerRating, openDisputeModal, closeDisputeModal, submitDisputeTicket,
     openOrderChatModal, closeOrderChatModal, useQuickReply, sendOrderChatMessage, registerWorker,
-    manualCloudSync, signInCloud, signUpCloud, sendMagicLinkCloud, resetPasswordCloud, signOutCloud, saveAccountProfile
+    manualCloudSync, signInCloud, signUpCloud, sendMagicLinkCloud, resetPasswordCloud, signOutCloud, saveAccountProfile,
+    openAdminGate, closeAdminPinModal, submitAdminPin, setAdminTab, adminVerifyWorker, adminToggleSuspendWorker, adminOpenWorkerDoc, adminConfirmEscrow, adminResolveDispute, adminSaveSettings
   });
 
   document.addEventListener('DOMContentLoaded', init);
