@@ -1,5 +1,4 @@
-/* عمّال العراق 🇮🇶 — app.js (إصدار الأندرويد والآيباد الثابت + محرك تحديد الموقع الجذري من 5 مستويات)
-   الإدارة تتم من لوحة Supabase فقط — لا توجد لوحة إدارة داخل التطبيق. */
+/* عمّال العراق 🇮🇶 — app.js (v10: الإعدادات المتكاملة + ربط الحساب + خدمة العملاء الذكية + التحويل للدعم البشري) */
 (function () {
   'use strict';
 
@@ -8,6 +7,8 @@
 
   const GPS_LOC_STORAGE_KEY = 'iraq_workers_verified_gps_v2';
   const PREF_GOV_STORAGE_KEY = 'iraq_workers_pref_gov_v2';
+  const SUPPORT_CHAT_STORAGE_KEY = 'iraq_workers_support_chat_v1';
+  const SUPPORT_TICKETS_LOCAL_KEY = 'iraq_workers_support_tickets_v1';
 
   const STREET_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
   const SAT_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
@@ -84,10 +85,27 @@
   const ALLOWED_DOC_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
   const ALLOWED_DOC_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
 
+  const SUPPORT_CHIPS_CUSTOMER = [
+    'كيف أربط حسابي السحابي؟',
+    'كيف أطلب عامل وأقارن العروض؟',
+    'ما فائدة رمز البدء ورمز الإنجاز؟',
+    'الخريطة لا تحدد موقعي الدقيق',
+    'لدي مشكلة في طلب حالي'
+  ];
+  const SUPPORT_CHIPS_WORKER = [
+    'كيف أقدّم عرض سعر على طلب؟',
+    'متى وكيف أستلم أرباحي؟',
+    'كيف أحصل على شارة التوثيق؟',
+    'كيف أفعّل حالة الاستعداد للعمل؟',
+    'لدي مشكلة في طلب أعمل عليه'
+  ];
+
   let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null, tileErrorCount = 0;
   let inAppMap = null, inAppTiles = null, inAppTargetMarker = null, inAppMyMarker = null, inAppRouteLine = null, inAppWatchId = null;
   let pickerWatchId = null, gpsRequestToken = 0;
   let verifiedDeviceLocation = null, nonBaghdadIpLocation = null, savedPreferredGov = '', userManuallyPicked = false;
+  let supportMessages = [];
+  let lastSupportTicketSummary = '';
   const prewarmedCoords = new Set();
   const activeLocks = new Set();
 
@@ -113,7 +131,7 @@
   function toEnglishDigits(str) {
     return String(str || '')
       .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
-      .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵٦۷۸۹'.indexOf(d)]);
+      .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)]);
   }
   function normalizeDigitsInput(el) {
     if (!el) return;
@@ -310,7 +328,7 @@
   const fail = e => toast((e && e.message) || 'حدث خطأ غير متوقع');
 
   function syncBodyModalLock() {
-    const anyOpen = ['inAppMapModal', 'orderChatModal', 'workerReviewsModal', 'editOrderModal', 'offerModal', 'ratingModal', 'pinVerifyModal', 'disputeModal', 'orderModal']
+    const anyOpen = ['supportModal', 'inAppMapModal', 'orderChatModal', 'workerReviewsModal', 'editOrderModal', 'offerModal', 'ratingModal', 'pinVerifyModal', 'disputeModal', 'orderModal']
       .some(id => { const el = $(id); return el && !el.classList.contains('hidden'); });
     document.body.classList.toggle('modal-open', anyOpen);
   }
@@ -345,9 +363,8 @@
 
   function requireLogin() {
     if (S.user) return true;
-    toast('سجّل دخولك أولاً من تبويب «حسابي».');
-    ui.role = ui.role || 'customer';
-    switchTab('customer-account');
+    toast('سجّل دخولك أولاً من «الإعدادات».');
+    openSettingsTab();
     return false;
   }
   function requireWorker() {
@@ -477,7 +494,11 @@
   function enterPortal(role) {
     ui.role = role;
     switchTab(role === 'customer' ? 'customer-home' : (S.me ? 'worker-jobs' : 'worker-profile'));
-    if (role === 'worker' && !S.me) toast(S.user ? 'أنشئ ملفك المهني أولاً.' : 'سجّل دخولك من «حسابي» ثم أنشئ ملفك المهني.');
+    if (role === 'worker' && !S.me) toast(S.user ? 'أنشئ ملفك المهني أولاً.' : 'سجّل دخولك من «الإعدادات» ثم أنشئ ملفك المهني.');
+  }
+  function openSettingsTab() {
+    if (!ui.role) ui.role = 'customer';
+    switchTab('customer-account');
   }
   function switchTab(t) {
     ui.tab = t; VIEWS.forEach(hide); show('view-' + t); header();
@@ -489,6 +510,321 @@
     if (ui.chat) renderChat();
     ({ 'customer-home': renderCategories, 'customer-orders': renderCustomerOrders, 'customer-account': renderAccount,
        'worker-jobs': renderWorkerJobs, 'worker-profile': renderWorkerProfile, 'worker-earnings': renderEarnings }[ui.tab] || (() => {}))();
+  }
+
+  /* ------------------------------ خدمة العملاء الذكية + التحويل للدعم البشري ------------------------------ */
+  function normalizeArabicForAI(text) {
+    return toEnglishDigits(String(text || ''))
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .trim();
+  }
+
+  function loadSupportMessagesFromSession() {
+    try {
+      const raw = sessionStorage.getItem(SUPPORT_CHAT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) {
+          supportMessages = parsed;
+          return;
+        }
+      }
+    } catch (_) {}
+    supportMessages = [];
+  }
+
+  function saveSupportMessagesToSession() {
+    try {
+      sessionStorage.setItem(SUPPORT_CHAT_STORAGE_KEY, JSON.stringify(supportMessages.slice(-30)));
+    } catch (_) {}
+  }
+
+  function buildSupportWelcomeMessage() {
+    const isWorker = ui.role === 'worker';
+    const userName = (S.profile && S.profile.name) || (S.me && S.me.name) || 'بك';
+    const roleLabel = isWorker ? 'العامل' : 'الزبون';
+    return `أهلاً ${userName} في خدمة عملاء **عمّال العراق** 🇮🇶\nأنا مساعدك الذكي لوضع ${roleLabel}. اسألني عن أي خطوة أو مشكلة في الطلبات، الحساب، الخريطة أو الأرباح، وإذا احتجت موظف دعم بشري اضغط زر التحويل بالأسفل.`;
+  }
+
+  function generateAiSupportReply(rawQuestion) {
+    const q = normalizeArabicForAI(rawQuestion);
+    const isWorker = ui.role === 'worker';
+    const activeCustOrder = myOrders().find(o => ['assigned', 'in_progress'].includes(o.status));
+    const netBalance = S.ledger.reduce((sum, t) => sum + (t.net || 0), 0);
+
+    if (/^(هلا|هلو|مرحبا|السلام|اهلا|صباح|مساء)/.test(q) && q.length < 25) {
+      return `يا هلا بيك! 👋 كيف أقدر أساعدك اليوم في تطبيق عمّال العراق؟ اختر أحد الأسئلة السريعة بالأسفل أو اكتب سؤالك مباشرة.`;
+    }
+
+    if (/(بشري|موظف|اداره|مدير|واتساب|تيليجرام|رقم دعم|اتصل|شكوي|لم تحل)/.test(q)) {
+      setTimeout(() => toggleHumanEscalationBox(true), 150);
+      return `بكل سرور! 🎧 فتحت لك نموذج التحويل المباشر إلى **فريق الدعم البشري** بالأسفل.\nأكد رقم هاتفك واضغط **«إرسال التذكرة للدعم»** وسيتم إرفاق محادثتنا تلقائياً ليراجعها الفريق ويتواصل معك.`;
+    }
+
+    if (/(حساب|تسجيل|دخول|ربط|كلمه مرور|باسورد|ايميل|بريد|مزامن)/.test(q)) {
+      if (S.user) {
+        return `حسابك مرتبط حالياً بالسحابة بنجاح ✅\n• البريد: ${S.user.email}\n• جميع طلباتك وبياناتك محفوظة تلقائياً ويمكنك فتحها من أي هاتف أندرويد أو آيباد بنفس البريد.`;
+      }
+      return `لربط حسابك وحفظ بياناتك على جميع أجهزتك:\n1. اذهب إلى تبويب **⚙️ الإعدادات**.\n2. في قسم **ربط الحساب السحابي**، اكتب بريدك الإلكتروني وكلمة مرور (6 أحرف أو أكثر).\n3. اضغط **«حساب جديد»** إذا كانت أول مرة، أو **«تسجيل الدخول»**، كما يمكنك استخدام **«رابط دخول سريع»** بدون حفظ كلمة مرور.`;
+    }
+
+    if (/(رمز|كود|pin|بدء|انجاز|تحقق)/.test(q)) {
+      if (isWorker) {
+        return `آلية الرموز السرية للعامل:\n• **رمز البدء (4 أرقام):** تطلبه من الزبون فور وصولك لموقع العمل لإثبات الحضور وبدء التنفيذ.\n• **رمز الإنجاز (4 أرقام):** تطلبه من الزبون بعد إتمام العمل بالكامل؛ وفور إدخاله يُغلق الطلب وتُضاف أرباحك الصافية لمحفظتك فوراً.`;
+      }
+      if (activeCustOrder && S.secrets[activeCustOrder.id]) {
+        const sec = S.secrets[activeCustOrder.id];
+        return `لديك طلب نشط حالياً (${activeCustOrder.specialty}):\n• **رمز بدء العمل:** ${sec.start_pin} (أعطه للعامل عند وصوله لمنزلك).\n• **رمز الإنجاز:** ${sec.complete_pin} (**تنبيه:** لا تعطه للعامل إلا بعد التأكد من إتمام العمل بالكامل).`;
+      }
+      return `كل طلب يوافق عليه عامل يولّد تلقائياً رمزين في تبويب **«طلباتي»**:\n1. **رمز البدء:** يُعطى للعامل عند وصوله.\n2. **رمز الإنجاز:** يُعطى للعامل فقط بعد انتهاء العمل تماماً لضمان حقك.`;
+    }
+
+    if (/(ربح|ارباح|محفظ|فلوس|مال|عمول|دفع|زين كاش|zaincash|fib|wayl|سحب)/.test(q)) {
+      if (isWorker) {
+        return `تفاصيل محفظتك وأرباحك:\n• رصيدك الحالي المسجّل: **${iqd(netBalance)}**.\n• عمولة المنصة الحالية هي **${S.commission}%** تُحسب تلقائياً عند إتمام الطلب عبر رمز الإنجاز.\n• للمطالبة بصرف الرصيد أو الاستفسار عن التحويل، حوّل محادثتك للدعم البشري بالأسفل مع رقم محفظتك.`;
+      }
+      return `طرق الدفع المتاحة للزبون:\n• **نقداً عند الإنجاز:** تدفع للعامل مباشرة بعد انتهاء العمل.\n• **الدفع الإلكتروني بضمان (ZainCash / FIB / Wayl):** يُحجز المبلغ بأمان ولا يُسلّم للعامل إلا بعد إدخال رمز الإنجاز من قبلك.`;
+    }
+
+    if (/(خريط|موقع|gps|محافظ|سماوه|مثني|بغداد|دبوس|تحديد)/.test(q)) {
+      const locInfo = verifiedDeviceLocation
+        ? `آخر موقع محفوظ لجهازك هو **${verifiedDeviceLocation.gov}** (${verifiedDeviceLocation.lat.toFixed(4)}, ${verifiedDeviceLocation.lng.toFixed(4)}).`
+        : 'لم يتم التقاط إحداثيات GPS دقيقة من جهازك بعد.';
+      return `${locInfo}\n\nلضمان أدق تحديد للموقع على الأندرويد والآيباد:\n1. تأكد من تفعيل **الموقع (Location / GPS)** من شريط الإشعارات في هاتفك.\n2. داخل نافذة الطلب، اضغط زر **«🎯 تحديد موقعي الدقيق (GPS)»**.\n3. يمكنك أيضاً سحب الدبوس الأخضر بإصبعك فوق منزلك مباشرة أو تكبير الخريطة.`;
+    }
+
+    if (/(توثيق|موثق|هويه|بطاق|شاره|ملفي|مهني|متاح)/.test(q)) {
+      if (S.me) {
+        const vStatus = S.me.suspended
+          ? 'موقوف حالياً من الإدارة'
+          : S.me.verified
+            ? 'موثّق ويحمل الشارة الخضراء ✔'
+            : S.me.doc_path
+              ? 'نشط وظاهر للزبائن، ووثيقتك قيد المراجعة لشارة التوثيق'
+              : 'نشط وظاهر للزبائن (يمكنك رفع البطاقة الوطنية للحصول على شارة التوثيق)';
+        return `حالة ملفك المهني (**${S.me.name}**): ${vStatus}.\n• لاستقبال الطلبات أو إيقافها مؤقتاً، استخدم زر **«🟢 متاح للعمل / 🔴 غير متاح»** في أعلى صفحة الطلبات.`;
+      }
+      return `لإنشاء ملفك المهني كعامل:\n1. ادخل إلى **«دخول العامل»** ثم تبويب **«ملفي المهني»**.\n2. أدخل اسمك، رقم هاتفك العراقي، محافظتك، واختر اختصاصاتك.\n3. يظهر ملفك للزبائن فور الحفظ، ورفع البطاقة الوطنية يمنحك شارة التوثيق الإضافية.`;
+    }
+
+    if (/(طلب|عرض|اسعار|سعر|تعديل|الغاء|كيف اطلب)/.test(q)) {
+      if (isWorker) {
+        return `خطوات العمل وتقديم العروض للعامل:\n1. افتح تبويب **«الطلبات»** واختر **«🆕 الطلبات المتاحة»**.\n2. اضغط **«💰 قدّم عرض سعر»** وحدد السعر المناسب وملاحظتك.\n3. فور قبول الزبون لعرضك سيظهر لك رقمه وموقعه الدقيق على الخريطة داخل التطبيق.`;
+      }
+      return `خطوات طلب خدمة كزبون:\n1. من **«الرئيسية»** اختر الاختصاص أو اضغط **«+ اطلب خدمة الآن»**.\n2. حدد موقعك وتفاصيل العمل وانشر الطلب مجاناً.\n3. ستصلك عروض الأسعار في تبويب **«طلباتي»**؛ قارن بين الأسعار وتقييمات العمال واضغط **«قبول العرض ✔»**.`;
+    }
+
+    if (/(نزاع|مشكل|شكو|تأخر|ما اجا|غالي|تقييم)/.test(q)) {
+      return `إذا واجهت أي مشكلة في طلب قيد التنفيذ:\n• افتح تبويب **«طلباتي»** (أو **«أعمالي»** للعامل) واضغط زر **«⚠️ نزاع»** لإيقاف التسوية وإحالة الطلب للإدارة.\n• كما يمكنك الضغط على زر **«🎧 تحويل للدعم البشري»** بالأسفل للتواصل المباشر مع فريقنا وحل المشكلة فوراً.`;
+    }
+
+    return `فهمت استفسارك بخصوص: «${rawQuestion}».\nللحصول على مساعدة دقيقة ومباشرة من فريقنا حول هذه الحالة، اضغط على زر **«🎧 لم تُحل مشكلتي — تحويل للدعم البشري»** بالأسفل وسنراجع محادثتك ونتواصل معك فوراً.`;
+  }
+
+  function openSupportModal(openEscalationDirectly) {
+    loadSupportMessagesFromSession();
+    if (!supportMessages.length) {
+      supportMessages.push({
+        sender: 'ai',
+        text: buildSupportWelcomeMessage(),
+        time: new Date().toISOString()
+      });
+      saveSupportMessagesToSession();
+    }
+
+    const isWorker = ui.role === 'worker';
+    $('supportRoleTag').textContent = isWorker ? 'وضع العامل 👷' : 'وضع الزبون 🙋‍♂️';
+    const chips = isWorker ? SUPPORT_CHIPS_WORKER : SUPPORT_CHIPS_CUSTOMER;
+    $('supportQuickChips').innerHTML = chips.map((txt, idx) =>
+      `<button type="button" onclick="askSupportQuickChip(${idx})" class="text-[11px] bg-slate-100 hover:bg-teal-50 text-slate-800 hover:text-teal-900 font-bold px-2.5 py-1.5 rounded-lg shrink-0 border border-slate-200 whitespace-nowrap">${esc(txt)}</button>`
+    ).join('');
+
+    const knownPhone = (S.profile && S.profile.phone) || S.myWorkerPhone || '';
+    if ($('supportContactPhone') && !$('supportContactPhone').value) {
+      $('supportContactPhone').value = knownPhone;
+    }
+
+    hide('humanTicketSuccessBox');
+    toggleHumanEscalationBox(!!openEscalationDirectly);
+    renderSupportChat();
+    show('supportModal');
+  }
+
+  function closeSupportModal() {
+    hide('supportModal');
+  }
+
+  function resetSupportChat() {
+    supportMessages = [{
+      sender: 'ai',
+      text: buildSupportWelcomeMessage(),
+      time: new Date().toISOString()
+    }];
+    saveSupportMessagesToSession();
+    hide('humanTicketSuccessBox');
+    toggleHumanEscalationBox(false);
+    renderSupportChat();
+  }
+
+  function toggleHumanEscalationBox(showBox) {
+    const box = $('humanEscalationBox');
+    if (!box) return;
+    if (showBox) {
+      box.classList.remove('hidden');
+      const knownPhone = (S.profile && S.profile.phone) || S.myWorkerPhone || '';
+      if ($('supportContactPhone') && !$('supportContactPhone').value && knownPhone) {
+        $('supportContactPhone').value = knownPhone;
+      }
+      setTimeout(() => $('supportExtraNote') && $('supportExtraNote').focus(), 100);
+    } else {
+      box.classList.add('hidden');
+    }
+  }
+
+  function formatSupportTextHtml(text) {
+    return esc(text)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function renderSupportChat() {
+    const box = $('supportChatMessages');
+    if (!box) return;
+    box.innerHTML = supportMessages.map(m => {
+      const isUser = m.sender === 'user';
+      const t = new Date(m.time || Date.now()).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+      return `<div class="flex flex-col ${isUser ? 'items-start' : 'items-end'}">
+        <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs shadow-sm ${isUser ? 'bg-teal-800 text-white' : 'bg-white text-slate-800 border border-slate-200'}">
+          <div class="text-[10px] font-extrabold mb-1 ${isUser ? 'text-teal-200' : 'text-teal-800'}">
+            ${isUser ? 'أنت' : '🤖 المساعد الذكي — عمّال العراق'}
+          </div>
+          <div class="leading-relaxed break-words">${formatSupportTextHtml(m.text)}</div>
+          <div class="text-[9px] mt-1 ${isUser ? 'text-teal-200/80' : 'text-slate-400'}">${t}</div>
+        </div>
+      </div>`;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function askSupportQuickChip(idx) {
+    const chips = ui.role === 'worker' ? SUPPORT_CHIPS_WORKER : SUPPORT_CHIPS_CUSTOMER;
+    const text = chips[Number(idx)];
+    if (!text) return;
+    pushSupportConversation(text);
+  }
+
+  function sendSupportMessage(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const inp = $('supportChatInput');
+    if (!inp) return;
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    pushSupportConversation(text);
+  }
+
+  function pushSupportConversation(userText) {
+    supportMessages.push({
+      sender: 'user',
+      text: userText,
+      time: new Date().toISOString()
+    });
+    const aiReply = generateAiSupportReply(userText);
+    supportMessages.push({
+      sender: 'ai',
+      text: aiReply,
+      time: new Date().toISOString()
+    });
+    saveSupportMessagesToSession();
+    renderSupportChat();
+  }
+
+  async function submitHumanSupportTicket(e) {
+    e.preventDefault();
+    const phone = toEnglishDigits($('supportContactPhone')?.value || '').trim();
+    const note = ($('supportExtraNote')?.value || '').trim();
+    if (phone && !phoneOk(phone)) {
+      return toast('أدخل رقم هاتف عراقي صحيح (11 رقماً يبدأ بـ 07) أو اتركه فارغاً.');
+    }
+
+    const ticketCode = 'SUP-' + Math.floor(10000 + Math.random() * 90000);
+    const roleName = ui.role === 'worker' ? 'عامل' : 'زبون';
+    const userName = (S.profile && S.profile.name) || (S.me && S.me.name) || 'مستخدم';
+    const userGov = getEffectiveUserGov();
+    const transcript = supportMessages
+      .slice(-8)
+      .map(m => `${m.sender === 'user' ? 'المستخدم' : 'المساعد'}: ${m.text}`)
+      .join('\n');
+
+    const fullSummary = [
+      `تذكرة دعم فني: ${ticketCode}`,
+      `الاسم: ${userName} (${roleName})`,
+      `البريد: ${S.user ? S.user.email : 'غير مسجّل'}`,
+      `الهاتف: ${phone || 'غير محدد'}`,
+      `المحافظة: ${userGov}`,
+      note ? `ملاحظة المستخدم: ${note}` : '',
+      '--- ملخص المحادثة ---',
+      transcript
+    ].filter(Boolean).join('\n');
+
+    lastSupportTicketSummary = fullSummary;
+
+    await withLock('supportTicket', $('btnSubmitSupportTicket'), async () => {
+      let savedInCloud = false;
+      if (sb && S.user && navigator.onLine) {
+        try {
+          const { error } = await sb.from('support_tickets').insert({
+            ticket_code: ticketCode,
+            user_id: uid(),
+            user_role: ui.role || 'customer',
+            user_name: userName,
+            phone: phone || null,
+            gov: userGov,
+            note: note || null,
+            transcript
+          });
+          if (!error) savedInCloud = true;
+        } catch (_) {}
+      }
+
+      try {
+        const existing = JSON.parse(localStorage.getItem(SUPPORT_TICKETS_LOCAL_KEY) || '[]');
+        existing.unshift({ ticketCode, createdAt: new Date().toISOString(), savedInCloud, summary: fullSummary });
+        localStorage.setItem(SUPPORT_TICKETS_LOCAL_KEY, JSON.stringify(existing.slice(0, 20)));
+      } catch (_) {}
+
+      toggleHumanEscalationBox(false);
+      if ($('supportExtraNote')) $('supportExtraNote').value = '';
+      if ($('humanTicketRefText')) {
+        $('humanTicketRefText').textContent = savedInCloud
+          ? `✔ تم إرسال تذكرتك (${ticketCode}) إلى فريق الدعم البشري`
+          : `✔ تم حفظ تذكرتك (${ticketCode}) — انسخها وأرسلها للدعم`;
+      }
+      show('humanTicketSuccessBox');
+      supportMessages.push({
+        sender: 'ai',
+        text: `تم تحويل طلبك إلى **الدعم البشري** برقم التذكرة **${ticketCode}** 🎧\nسيتواصل معك فريقنا على الرقم ${phone || 'المسجّل في حسابك'} في أقرب وقت.`,
+        time: new Date().toISOString()
+      });
+      saveSupportMessagesToSession();
+      renderSupportChat();
+      toast(`تم إنشاء تذكرة الدعم ${ticketCode} ✔`);
+    });
+  }
+
+  function copyLastSupportTicket() {
+    if (!lastSupportTicketSummary) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastSupportTicketSummary)
+        .then(() => toast('تم نسخ ملخص التذكرة للحافظة 📋'))
+        .catch(() => toast('تعذر النسخ التلقائي.'));
+    } else {
+      toast('تم حفظ التذكرة في جهازك.');
+    }
   }
 
   /* ------------------------------ عناصر الاختيار والتخصصات ------------------------------ */
@@ -982,7 +1318,6 @@
     );
   }
 
-  /* ---- فتح الخريطة التفاعلية الكاملة داخل التطبيق ---- */
   function openInAppMapByOrder(orderId) {
     const id = safeId(orderId);
     const o = S.orders.find(x => x.id === id);
@@ -1277,7 +1612,7 @@
     const fe = $('customerStatusFilters'), le = $('customerOrdersList'); if (!fe || !le) return;
     fe.innerHTML = [['all', 'الكل'], ['open', 'بانتظار العروض'], ['active', 'قيد التنفيذ'], ['completed', 'المكتملة']].map(([id, l]) =>
       `<button type="button" onclick="setCustomerStatusFilter('${id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border whitespace-nowrap ${ui.cFilter === id ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-slate-600 border-slate-200'}">${l}</button>`).join('');
-    if (!S.user) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-sm font-bold text-slate-700">سجّل دخولك من «حسابي» لعرض طلباتك.</div>'; return; }
+    if (!S.user) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-sm font-bold text-slate-700">سجّل دخولك من «الإعدادات» لعرض طلباتك.</div>'; return; }
     const list = myOrders().filter(o => ({ all: true, open: o.status === 'open', active: ['assigned', 'in_progress', 'disputed'].includes(o.status), completed: ['completed', 'cancelled'].includes(o.status) }[ui.cFilter]));
     if (!list.length) { le.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center space-y-2"><div class="text-3xl">📋</div><p class="font-extrabold text-sm">لا توجد طلبات في هذا القسم</p></div>'; return; }
     le.innerHTML = list.map(o => {
@@ -1680,7 +2015,7 @@
       <div class="font-extrabold text-emerald-700 shrink-0">+${iqd(t.net)}</div></div>`).join('') : '<p class="text-slate-400 text-center py-4">لا توجد حركات مالية بعد.</p>';
   }
 
-  /* ------------------------------ الحساب (Supabase Auth) ------------------------------ */
+  /* ------------------------------ الإعدادات وربط الحساب (Supabase Auth) ------------------------------ */
   function renderAccount() {
     const p = S.profile || {};
     const effGov = (p.gov && resolveGovName(p.gov)) ? resolveGovName(p.gov) : getEffectiveUserGov();
@@ -1689,9 +2024,25 @@
       $('profPhone').value = p.phone || '';
       $('profGov').value = effGov;
     }
+    if ($('settingsAccountStatusPill')) {
+      $('settingsAccountStatusPill').textContent = S.user ? '☁️ الحساب مرتبط بالسحابة' : '🔒 وضع محلي (غير مسجّل)';
+    }
+    if ($('btnManualSync')) {
+      $('btnManualSync').classList.toggle('hidden', !S.user);
+    }
     $('authLoggedOutBox').classList.toggle('hidden', !!S.user);
     $('authLoggedInBox').classList.toggle('hidden', !S.user);
-    if (S.user) $('authLoggedInLabel').textContent = 'مسجّل الدخول: ' + S.user.email + ' ✔';
+    if (S.user) {
+      $('authLoggedInLabel').textContent = 'مسجّل الدخول: ' + S.user.email + ' ✔';
+      if ($('authLoggedInId')) $('authLoggedInId').textContent = 'معرّف الحساب: #' + String(S.user.id || '').slice(0, 8);
+    }
+  }
+  async function manualCloudSync() {
+    if (!requireLogin()) return;
+    await withLock('manualSync', $('btnManualSync'), async () => {
+      await loadAll();
+      toast('تمت مزامنة بياناتك مع السحابة بنجاح ✔');
+    });
   }
   function creds() {
     const email = $('authEmail').value.trim(), password = $('authPassword').value;
@@ -1791,7 +2142,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      closeInAppMapModal(); closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
+      closeSupportModal(); closeInAppMapModal(); closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
     });
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) { setBadge('⚠️ غير مهيأ'); toast('ضع SUPABASE_URL و SUPABASE_ANON_KEY في أول ملف app.js'); return; }
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1802,7 +2153,8 @@
   }
 
   Object.assign(window, {
-    normalizeDigitsInput, openPortalSelector, enterPortal, openAccountTab: () => switchTab('customer-account'), switchTab, onFilterGovChange, renderCategories,
+    normalizeDigitsInput, openPortalSelector, enterPortal, openSettingsTab, openAccountTab: openSettingsTab, switchTab, onFilterGovChange, renderCategories,
+    openSupportModal, closeSupportModal, resetSupportChat, toggleHumanEscalationBox, askSupportQuickChip, sendSupportMessage, submitHumanSupportTicket, copyLastSupportTicket,
     openOrderModal, openOrderModalBySpec, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, toggleExpandPickerMap, locateCustomerGPS, submitOrder,
     openInAppMapByOrder, openInAppMapModal, closeInAppMapModal, focusInAppTarget, focusInAppMyLocation, toggleInAppMapLayer,
     openEditOrderModal, closeEditOrderModal, submitEditOrder, cancelCustomerOrder, setCustomerStatusFilter, acceptWorkerOffer, callWorker,
@@ -1811,7 +2163,7 @@
     openPinVerifyModal, closePinVerifyModal, submitOrderPinVerification,
     openRatingModal, closeRatingModal, setRatingStars, submitWorkerRating, openDisputeModal, closeDisputeModal, submitDisputeTicket,
     openOrderChatModal, closeOrderChatModal, useQuickReply, sendOrderChatMessage, registerWorker,
-    signInCloud, signUpCloud, sendMagicLinkCloud, resetPasswordCloud, signOutCloud, saveAccountProfile
+    manualCloudSync, signInCloud, signUpCloud, sendMagicLinkCloud, resetPasswordCloud, signOutCloud, saveAccountProfile
   });
 
   document.addEventListener('DOMContentLoaded', init);
