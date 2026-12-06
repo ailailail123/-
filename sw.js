@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iraq-workers-v10';
+const CACHE_NAME = 'iraq-workers-v11';
 const APP_SHELL = ['./', './index.html', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 const VENDOR_ASSETS = [
   'https://cdn.tailwindcss.com',
