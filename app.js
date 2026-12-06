@@ -1,4 +1,4 @@
-/* عمّال العراق 🇮🇶 — app.js (v11: لوحة الإدارة المتكاملة + الإعدادات + ربط الحساب + خدمة العملاء الذكية) */
+/* عمّال العراق 🇮🇶 — app.js (v12: نظام سحب الأرباح من محفظة العامل + إدارة السحوبات + لوحة الإدارة) */
 (function () {
   'use strict';
 
@@ -9,6 +9,8 @@
   const PREF_GOV_STORAGE_KEY = 'iraq_workers_pref_gov_v2';
   const SUPPORT_CHAT_STORAGE_KEY = 'iraq_workers_support_chat_v1';
   const SUPPORT_TICKETS_LOCAL_KEY = 'iraq_workers_support_tickets_v1';
+  const PAYOUTS_LOCAL_KEY = 'iraq_workers_payouts_v1';
+  const MIN_PAYOUT_IQD = 10000;
   const ADMIN_PASSCODE = '2026';
 
   const STREET_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
@@ -81,6 +83,11 @@
     disputed: ['نزاع قيد المراجعة', 'bg-rose-100 text-rose-900 border-rose-200'],
     cancelled: ['ملغي', 'bg-slate-200 text-slate-700 border-slate-300']
   };
+  const PAYOUT_STATUS = {
+    pending: ['قيد المراجعة', 'bg-amber-100 text-amber-900 border-amber-200'],
+    paid: ['تم التحويل ✔', 'bg-emerald-100 text-emerald-900 border-emerald-200'],
+    rejected: ['مرفوض', 'bg-rose-100 text-rose-900 border-rose-200']
+  };
   const QUICK_REPLIES_CUSTOMER = ['متى تكدر توصل؟', 'السعر شامل المواد؟', 'أني جاهز حالياً', 'ممكن تفاصيل أكثر؟'];
   const QUICK_REPLIES_WORKER = ['أصل خلال 30 دقيقة', 'السعر أجور عمل فقط', 'ممكن صورة للعطل؟', 'تم، بالخدمة'];
   const ALLOWED_DOC_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -94,8 +101,8 @@
     'لدي مشكلة في طلب حالي'
   ];
   const SUPPORT_CHIPS_WORKER = [
+    'كيف أسحب أرباحي من المحفظة؟',
     'كيف أقدّم عرض سعر على طلب؟',
-    'متى وكيف أستلم أرباحي؟',
     'كيف أحصل على شارة التوثيق؟',
     'كيف أفعّل حالة الاستعداد للعمل؟',
     'لدي مشكلة في طلب أعمل عليه'
@@ -112,7 +119,7 @@
 
   const S = {
     user: null, profile: null, me: null, myWorkerPhone: '',
-    orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [],
+    orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [], payouts: [],
     commission: 10, paymentInfo: ''
   };
   const ui = {
@@ -329,7 +336,7 @@
   const fail = e => toast((e && e.message) || 'حدث خطأ غير متوقع');
 
   function syncBodyModalLock() {
-    const anyOpen = ['adminPinModal', 'supportModal', 'inAppMapModal', 'orderChatModal', 'workerReviewsModal', 'editOrderModal', 'offerModal', 'ratingModal', 'pinVerifyModal', 'disputeModal', 'orderModal']
+    const anyOpen = ['payoutModal', 'adminPinModal', 'supportModal', 'inAppMapModal', 'orderChatModal', 'workerReviewsModal', 'editOrderModal', 'offerModal', 'ratingModal', 'pinVerifyModal', 'disputeModal', 'orderModal']
       .some(id => { const el = $(id); return el && !el.classList.contains('hidden'); });
     document.body.classList.toggle('modal-open', anyOpen);
   }
@@ -375,6 +382,42 @@
     return true;
   }
 
+  /* ------------------------------ إدارة بيانات السحابة والمحفظة ------------------------------ */
+  function readLocalPayouts() {
+    try {
+      const raw = localStorage.getItem(PAYOUTS_LOCAL_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeLocalPayouts(list) {
+    try {
+      localStorage.setItem(PAYOUTS_LOCAL_KEY, JSON.stringify((list || []).slice(0, 100)));
+    } catch (_) {}
+  }
+
+  function mergePayoutLists(cloudList, localList) {
+    const map = new Map();
+    (localList || []).forEach(p => { if (p && p.id) map.set(p.id, p); });
+    (cloudList || []).forEach(p => { if (p && p.id) map.set(p.id, p); });
+    return Array.from(map.values()).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  }
+
+  function getWorkerBalances() {
+    const netTotal = S.ledger.reduce((s, t) => s + (Number(t.net) || 0), 0);
+    const myWid = S.me ? S.me.id : '';
+    const myUid = uid() || '';
+    const myPayouts = S.payouts.filter(p => (myWid && p.worker_id === myWid) || (myUid && p.user_id === myUid));
+    const reserved = myPayouts
+      .filter(p => p.status !== 'rejected')
+      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const available = Math.max(0, netTotal - reserved);
+    return { netTotal, reserved, available, myPayouts };
+  }
+
   /* ------------------------------ تحميل البيانات ------------------------------ */
   async function loadAll() {
     if (!sb || !S.user) return;
@@ -406,6 +449,13 @@
       S.commission = r[8].data.commission_rate;
       S.paymentInfo = r[8].data.payment_info || '';
     }
+
+    let cloudPayouts = [];
+    try {
+      const pr = await sb.from('payout_requests').select('*').order('created_at', { ascending: false });
+      if (!pr.error && Array.isArray(pr.data)) cloudPayouts = pr.data;
+    } catch (_) {}
+    S.payouts = mergePayoutLists(cloudPayouts, readLocalPayouts());
 
     if (S.profile && S.profile.gov && resolveGovName(S.profile.gov)) {
       savePreferredGov(S.profile.gov);
@@ -459,7 +509,7 @@
       subscribe();
     } else {
       if (chan && sb) { sb.removeChannel(chan); chan = null; }
-      Object.assign(S, { profile: null, me: null, myWorkerPhone: '', orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [] });
+      Object.assign(S, { profile: null, me: null, myWorkerPhone: '', orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [], payouts: readLocalPayouts() });
       setBadge('🔒 غير مسجّل');
       refresh();
     }
@@ -558,7 +608,7 @@
     const q = normalizeArabicForAI(rawQuestion);
     const isWorker = ui.role === 'worker';
     const activeCustOrder = myOrders().find(o => ['assigned', 'in_progress'].includes(o.status));
-    const netBalance = S.ledger.reduce((sum, t) => sum + (t.net || 0), 0);
+    const bal = getWorkerBalances();
 
     if (/^(هلا|هلو|مرحبا|السلام|اهلا|صباح|مساء)/.test(q) && q.length < 25) {
       return `يا هلا بيك! 👋 كيف أقدر أساعدك اليوم في تطبيق عمّال العراق؟ اختر أحد الأسئلة السريعة بالأسفل أو اكتب سؤالك مباشرة.`;
@@ -589,7 +639,7 @@
 
     if (/(ربح|ارباح|محفظ|فلوس|مال|عمول|دفع|زين كاش|zaincash|fib|wayl|سحب)/.test(q)) {
       if (isWorker) {
-        return `تفاصيل محفظتك وأرباحك:\n• رصيدك الحالي المسجّل: **${iqd(netBalance)}**.\n• عمولة المنصة الحالية هي **${S.commission}%** تُحسب تلقائياً عند إتمام الطلب عبر رمز الإنجاز.\n• للمطالبة بصرف الرصيد أو الاستفسار عن التحويل، حوّل محادثتك للدعم البشري بالأسفل مع رقم محفظتك.`;
+        return `طريقة سحب أرباحك من المحفظة:\n• رصيدك المتاح للسحب حالياً: **${iqd(bal.available)}** (الحد الأدنى للسحب **${iqd(MIN_PAYOUT_IQD)}**).\n• اذهب إلى تبويب **💳 المحفظة** واضغط زر **«💸 طلب سحب الأرباح»**.\n• اختر طريقة الاستلام (**زين كاش** أو **FIB** أو **ماستركارد/كي كارد**) وأدخل رقم محفظتك وسيتم التحويل خلال 24 ساعة.`;
       }
       return `طرق الدفع المتاحة للزبون:\n• **نقداً عند الإنجاز:** تدفع للعامل مباشرة بعد انتهاء العمل.\n• **الدفع الإلكتروني بضمان (ZainCash / FIB / Wayl):** يُحجز المبلغ بأمان ولا يُسلّم للعامل إلا بعد إدخال رمز الإنجاز من قبلك.`;
     }
@@ -1932,7 +1982,7 @@
     });
   }
 
-  /* ------------------------------ ملف العامل والمحفظة ------------------------------ */
+  /* ------------------------------ ملف العامل والمحفظة وسحب الأرباح ------------------------------ */
   async function registerWorker(e) {
     e.preventDefault();
     if (!requireLogin()) return;
@@ -2011,12 +2061,127 @@
   }
 
   function renderEarnings() {
-    const net = S.ledger.reduce((s, t) => s + (t.net || 0), 0), com = S.ledger.reduce((s, t) => s + (t.commission || 0), 0);
-    $('workerWalletBalance').textContent = iqd(net); $('workerNetTotal').textContent = iqd(net);
-    $('workerCommissionTotal').textContent = iqd(com); $('workerPaidCount').textContent = S.ledger.length + ' طلب';
-    $('walletLedgerList').innerHTML = S.ledger.length ? S.ledger.map(t => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border min-w-0">
-      <div class="min-w-0"><div class="font-extrabold truncate">${esc(t.specialty)}</div><div class="text-[10px] text-slate-500">${dt(t.created_at)} • عمولة: ${iqd(t.commission)}</div></div>
-      <div class="font-extrabold text-emerald-700 shrink-0">+${iqd(t.net)}</div></div>`).join('') : '<p class="text-slate-400 text-center py-4">لا توجد حركات مالية بعد.</p>';
+    const bal = getWorkerBalances();
+    if ($('workerAvailableBalance')) $('workerAvailableBalance').textContent = iqd(bal.available);
+    if ($('workerNetTotal')) $('workerNetTotal').textContent = iqd(bal.netTotal);
+    if ($('workerWithdrawnTotal')) $('workerWithdrawnTotal').textContent = iqd(bal.reserved);
+    if ($('workerPaidCount')) $('workerPaidCount').textContent = S.ledger.length + ' طلب';
+
+    const pList = $('workerPayoutsList');
+    if (pList) {
+      pList.innerHTML = bal.myPayouts.length
+        ? bal.myPayouts.map(p => {
+            const st = PAYOUT_STATUS[p.status] || PAYOUT_STATUS.pending;
+            return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border min-w-0">
+              <div class="min-w-0">
+                <div class="font-extrabold truncate">${esc(p.method)} • <span class="font-mono text-slate-700">${esc(p.account_number)}</span></div>
+                <div class="text-[10px] text-slate-500">${dt(p.created_at)}${p.note ? ' • ' + esc(p.note) : ''}</div>
+              </div>
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                <span class="font-extrabold text-teal-900">${iqd(p.amount)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st[1]}">${st[0]}</span>
+              </div>
+            </div>`;
+          }).join('')
+        : '<p class="text-slate-400 text-center py-3">لم تقم بأي طلب سحب أرباح بعد.</p>';
+    }
+
+    if ($('walletLedgerList')) {
+      $('walletLedgerList').innerHTML = S.ledger.length
+        ? S.ledger.map(t => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border min-w-0">
+          <div class="min-w-0"><div class="font-extrabold truncate">${esc(t.specialty)}</div><div class="text-[10px] text-slate-500">${dt(t.created_at)} • عمولة: ${iqd(t.commission)}</div></div>
+          <div class="font-extrabold text-emerald-700 shrink-0">+${iqd(t.net)}</div></div>`).join('')
+        : '<p class="text-slate-400 text-center py-4">لا توجد حركات مالية بعد.</p>';
+    }
+  }
+
+  function openPayoutModal() {
+    if (!requireWorker()) return;
+    const bal = getWorkerBalances();
+    if (bal.available < MIN_PAYOUT_IQD) {
+      return toast(`الحد الأدنى للسحب ${iqd(MIN_PAYOUT_IQD)} — رصيدك المتاح حالياً ${iqd(bal.available)}.`);
+    }
+    if ($('payoutModalAvailableText')) {
+      $('payoutModalAvailableText').textContent = `الرصيد المتاح للسحب: ${iqd(bal.available)}`;
+    }
+    if ($('payoutAccountNumber') && !$('payoutAccountNumber').value && S.myWorkerPhone) {
+      $('payoutAccountNumber').value = S.myWorkerPhone;
+    }
+    if ($('payoutAmountInput')) {
+      $('payoutAmountInput').max = String(Math.floor(bal.available));
+      $('payoutAmountInput').value = String(Math.floor(bal.available));
+    }
+    if ($('payoutNoteInput')) $('payoutNoteInput').value = '';
+    show('payoutModal');
+  }
+
+  function closePayoutModal() {
+    hide('payoutModal');
+  }
+
+  function fillMaxPayoutAmount() {
+    const bal = getWorkerBalances();
+    if ($('payoutAmountInput')) {
+      $('payoutAmountInput').value = String(Math.floor(bal.available));
+    }
+  }
+
+  async function submitPayoutRequest(e) {
+    e.preventDefault();
+    if (!requireWorker()) return;
+    const bal = getWorkerBalances();
+    const method = $('payoutMethod')?.value || 'زين كاش (ZainCash)';
+    const accountNumber = toEnglishDigits($('payoutAccountNumber')?.value || '').trim();
+    const amount = Number($('payoutAmountInput')?.value);
+    const note = ($('payoutNoteInput')?.value || '').trim();
+
+    if (accountNumber.length < 8) return toast('أدخل رقم محفظة أو بطاقة صحيح.');
+    if (!Number.isFinite(amount) || amount < MIN_PAYOUT_IQD) {
+      return toast(`الحد الأدنى للسحب هو ${iqd(MIN_PAYOUT_IQD)}.`);
+    }
+    if (amount > bal.available) {
+      return toast(`المبلغ المطلوب أكبر من رصيدك المتاح (${iqd(bal.available)}).`);
+    }
+
+    await withLock('submitPayout', $('btnSubmitPayout'), async () => {
+      const payoutRow = {
+        id: 'pay_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        worker_id: S.me.id,
+        user_id: uid(),
+        worker_name: S.me.name,
+        method,
+        account_number: accountNumber,
+        amount: Math.round(amount),
+        note,
+        status: 'pending',
+        created_at: new Date().toISOString()
+      };
+
+      if (sb && S.user && navigator.onLine) {
+        try {
+          const { data, error } = await sb.from('payout_requests').insert({
+            worker_id: payoutRow.worker_id,
+            user_id: payoutRow.user_id,
+            worker_name: payoutRow.worker_name,
+            method: payoutRow.method,
+            account_number: payoutRow.account_number,
+            amount: payoutRow.amount,
+            note: payoutRow.note || null,
+            status: 'pending'
+          }).select().maybeSingle();
+          if (!error && data && data.id) payoutRow.id = data.id;
+        } catch (_) {}
+      }
+
+      const localList = readLocalPayouts();
+      localList.unshift(payoutRow);
+      writeLocalPayouts(localList);
+      S.payouts = mergePayoutLists([], localList);
+
+      closePayoutModal();
+      renderEarnings();
+      toast('تم إرسال طلب سحب الأرباح بنجاح وسيتم التحويل خلال 24 ساعة ✔');
+    });
   }
 
   /* ------------------------------ الإعدادات وربط الحساب (Supabase Auth) ------------------------------ */
@@ -2151,6 +2316,7 @@
 
     const allWorkers = Object.values(S.workers);
     const pendingVerify = allWorkers.filter(w => !w.verified && !w.suspended);
+    const pendingPayouts = S.payouts.filter(p => p.status === 'pending');
     const unpaidEscrow = S.orders.filter(o => o.escrow_status === 'unpaid' && ['assigned', 'in_progress'].includes(o.status));
     const disputes = S.orders.filter(o => o.status === 'disputed');
     let localTickets = [];
@@ -2158,7 +2324,7 @@
 
     statsEl.innerHTML = [
       ['العمال المسجلون', allWorkers.length + ' عامل', 'text-teal-800 border-teal-200'],
-      ['بانتظار التوثيق', pendingVerify.length + ' طلب', 'text-sky-800 border-sky-200'],
+      ['طلبات سحب معلّقة', pendingPayouts.length + ' طلب', 'text-indigo-800 border-indigo-200'],
       ['ضمان بانتظار التأكيد', unpaidEscrow.length + ' طلب', 'text-amber-800 border-amber-200'],
       ['نزاعات نشطة', disputes.length + ' نزاع', 'text-rose-800 border-rose-200']
     ].map(([label, val, cls]) => `<div class="bg-white p-3.5 rounded-2xl border ${cls} shadow-sm">
@@ -2168,6 +2334,7 @@
 
     const tabs = [
       ['workers', `👷 العمال (${allWorkers.length})`],
+      ['payouts', `💸 طلبات السحب (${pendingPayouts.length})`],
       ['escrow', `💳 الضمان المالي (${unpaidEscrow.length})`],
       ['disputes', `⚠️ النزاعات (${disputes.length})`],
       ['tickets', `🎧 تذاكر الدعم (${localTickets.length})`],
@@ -2177,7 +2344,7 @@
       `<button type="button" onclick="setAdminTab('${id}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 border whitespace-nowrap ${ui.adminTab === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${label}</button>`
     ).join('');
 
-    if (!S.user) {
+    if (!S.user && ui.adminTab !== 'payouts' && ui.adminTab !== 'tickets') {
       contentEl.innerHTML = '<div class="bg-white rounded-2xl border p-6 text-center text-xs font-bold text-slate-700">سجّل دخولك بحساب الإدارة السحابي من «الإعدادات» لتفعيل الصلاحيات الكاملة.</div>';
       return;
     }
@@ -2194,7 +2361,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-extrabold text-sm">👷 ${esc(w.name)}</span>
-                ${w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : '<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">غير موثّق</span>'}
+                ${w.verified ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثّق ✔</span>' : `<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">${pendingVerify.some(x => x.id === w.id) ? 'غير موثّق' : 'موقوف'}</span>`}
                 ${w.suspended ? '<span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>' : ''}
               </div>
               <p class="text-xs text-slate-500 mt-0.5">${esc(w.gov)} - ${esc(w.area)} • ${w.specialties.map(esc).join('، ')}</p>
@@ -2209,6 +2376,33 @@
               </button>
             </div>
           </div>
+        </article>`;
+      }).join('');
+      return;
+    }
+
+    if (ui.adminTab === 'payouts') {
+      if (!S.payouts.length) {
+        contentEl.innerHTML = '<div class="bg-white rounded-2xl border p-8 text-center text-xs text-slate-500">لا توجد طلبات سحب أرباح حالياً.</div>';
+        return;
+      }
+      contentEl.innerHTML = S.payouts.map(p => {
+        const pid = safeId(p.id);
+        const st = PAYOUT_STATUS[p.status] || PAYOUT_STATUS.pending;
+        return `<article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-extrabold text-sm">👷 ${esc(p.worker_name || 'عامل')}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st[1]}">${st[0]}</span>
+            </div>
+            <div class="text-xs text-slate-600">${esc(p.method)} • رقم الحساب: <b class="font-mono">${esc(p.account_number)}</b></div>
+            ${p.note ? `<div class="text-[11px] text-slate-500">ملاحظة: ${esc(p.note)}</div>` : ''}
+            <div class="text-sm font-extrabold text-teal-800">المبلغ: ${iqd(p.amount)} <span class="text-[10px] font-normal text-slate-400">(${dt(p.created_at)})</span></div>
+          </div>
+          ${p.status === 'pending' ? `<div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="adminProcessPayout('${pid}', 'paid')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl">تم التحويل ✔</button>
+            <button type="button" onclick="adminProcessPayout('${pid}', 'rejected')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl">رفض</button>
+          </div>` : ''}
         </article>`;
       }).join('');
       return;
@@ -2293,6 +2487,29 @@
     }
   }
 
+  async function adminProcessPayout(payoutId, nextStatus) {
+    const pid = safeId(payoutId);
+    if (!pid || !['paid', 'rejected'].includes(nextStatus)) return;
+    await withLock('adm_payout_' + pid, null, async () => {
+      if (sb && S.user && navigator.onLine && !pid.startsWith('pay_')) {
+        try {
+          await sb.from('payout_requests').update({ status: nextStatus }).eq('id', pid);
+        } catch (_) {}
+      }
+      const localList = readLocalPayouts();
+      const idx = localList.findIndex(x => x.id === pid);
+      if (idx !== -1) {
+        localList[idx].status = nextStatus;
+        writeLocalPayouts(localList);
+      }
+      const sIdx = S.payouts.findIndex(x => x.id === pid);
+      if (sIdx !== -1) S.payouts[sIdx].status = nextStatus;
+
+      renderAdminDashboard();
+      toast(nextStatus === 'paid' ? 'تم تأكيد تحويل أرباح العامل ✔' : 'تم رفض طلب السحب وإعادة المبلغ لرصيد العامل.');
+    });
+  }
+
   async function adminVerifyWorker(workerId, verified) {
     const wid = safeId(workerId);
     if (!wid) return;
@@ -2361,6 +2578,7 @@
   /* ------------------------------ التهيئة ------------------------------ */
   async function init() {
     loadStoredLocationState();
+    S.payouts = readLocalPayouts();
     populateSelects();
     renderCategories();
     header();
@@ -2393,7 +2611,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      closeAdminPinModal(); closeSupportModal(); closeInAppMapModal(); closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
+      closePayoutModal(); closeAdminPinModal(); closeSupportModal(); closeInAppMapModal(); closeOrderChatModal(); closeWorkerReviewsModal(); closeEditOrderModal(); closeOfferModal(); closeRatingModal(); closePinVerifyModal(); closeDisputeModal(); closeOrderModal();
     });
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) { setBadge('⚠️ غير مهيأ'); toast('ضع SUPABASE_URL و SUPABASE_ANON_KEY في أول ملف app.js'); return; }
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -2414,8 +2632,9 @@
     openPinVerifyModal, closePinVerifyModal, submitOrderPinVerification,
     openRatingModal, closeRatingModal, setRatingStars, submitWorkerRating, openDisputeModal, closeDisputeModal, submitDisputeTicket,
     openOrderChatModal, closeOrderChatModal, useQuickReply, sendOrderChatMessage, registerWorker,
+    openPayoutModal, closePayoutModal, fillMaxPayoutAmount, submitPayoutRequest,
     manualCloudSync, signInCloud, signUpCloud, sendMagicLinkCloud, resetPasswordCloud, signOutCloud, saveAccountProfile,
-    openAdminGate, closeAdminPinModal, submitAdminPin, setAdminTab, adminVerifyWorker, adminToggleSuspendWorker, adminOpenWorkerDoc, adminConfirmEscrow, adminResolveDispute, adminSaveSettings
+    openAdminGate, closeAdminPinModal, submitAdminPin, setAdminTab, adminProcessPayout, adminVerifyWorker, adminToggleSuspendWorker, adminOpenWorkerDoc, adminConfirmEscrow, adminResolveDispute, adminSaveSettings
   });
 
   document.addEventListener('DOMContentLoaded', init);
