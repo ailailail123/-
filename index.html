@@ -37,6 +37,9 @@
       padding: 0;
       -webkit-text-size-adjust: 100%;
     }
+    html.font-large {
+      font-size: 17.5px;
+    }
     .hidden { display: none !important; }
     body {
       font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -45,12 +48,67 @@
       line-height: 1.65;
       -webkit-tap-highlight-color: transparent;
       padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     body.modal-open {
       overflow: hidden;
       position: fixed;
       width: 100%;
     }
+
+    /* الوضع الليلي المتكامل (Dark Mode) */
+    body.dark-mode {
+      background-color: #0b1220;
+      color: #e2e8f0;
+    }
+    body.dark-mode .bg-white {
+      background-color: #111c2e !important;
+      color: #f1f5f9 !important;
+    }
+    body.dark-mode .bg-white\/95 {
+      background-color: rgba(17, 28, 46, 0.96) !important;
+    }
+    body.dark-mode .bg-slate-50,
+    body.dark-mode .bg-slate-50\/70,
+    body.dark-mode .bg-slate-100 {
+      background-color: #18253b !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode .border-slate-100,
+    body.dark-mode .border-slate-200,
+    body.dark-mode .border-slate-200\/90,
+    body.dark-mode .border-slate-300 {
+      border-color: #26354d !important;
+    }
+    body.dark-mode .text-slate-900,
+    body.dark-mode .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    body.dark-mode .text-slate-700,
+    body.dark-mode .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    body.dark-mode .text-slate-500,
+    body.dark-mode .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+    body.dark-mode input,
+    body.dark-mode select,
+    body.dark-mode textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode .bg-teal-50,
+    body.dark-mode .bg-teal-50\/70,
+    body.dark-mode .bg-teal-50\/40 {
+      background-color: rgba(13, 148, 136, 0.16) !important;
+    }
+    body.dark-mode .text-teal-900,
+    body.dark-mode .text-teal-800 {
+      color: #5eead4 !important;
+    }
+
     main, section, article, header, nav, form {
       max-width: 100%;
       min-width: 0;
@@ -88,13 +146,53 @@
       color: #0f766e;
       font-weight: 800;
     }
+    body.dark-mode .tab-btn.active {
+      color: #2dd4bf;
+    }
     .tab-btn.active .tab-icon {
       background-color: #ccfbf1;
       transform: translateY(-2px);
     }
+    body.dark-mode .tab-btn.active .tab-icon {
+      background-color: rgba(45, 212, 191, 0.2);
+    }
     .tab-icon {
       transition: transform 0.2s ease, background-color 0.2s ease;
     }
+
+    /* مفتاح التبديل (Toggle Switch) مثل التطبيقات */
+    .app-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 46px;
+      height: 26px;
+      border-radius: 9999px;
+      background-color: #cbd5e1;
+      transition: background-color 0.2s ease;
+      padding: 3px;
+      border: 0;
+      shrink: 0;
+    }
+    body.dark-mode .app-switch {
+      background-color: #334155;
+    }
+    .app-switch.on {
+      background-color: #0f766e;
+    }
+    .app-switch-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+      transform: translateX(0);
+    }
+    .app-switch.on .app-switch-thumb {
+      transform: translateX(-20px);
+    }
+
     #orderPickerMap {
       height: 245px;
       width: 100%;
@@ -253,7 +351,7 @@
       <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
         <span id="cloudSyncBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">📴 محلي</span>
         <span id="modeBadge" class="hidden text-[11px] bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold max-w-[125px] truncate"></span>
-        <button type="button" onclick="openSettingsTab()" title="الإعدادات وخدمة العملاء"
+        <button type="button" onclick="openSettingsTab()" title="الإعدادات"
           class="text-[11px] bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm">
           ⚙️ الإعدادات
         </button>
@@ -445,125 +543,328 @@
       <div id="customerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- ================= الإعدادات المتكاملة وربط الحساب وخدمة العملاء ================= -->
+    <!-- ================= صفحة الإعدادات الشاملة والمنظمة مثل التطبيقات ================= -->
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
-      <div class="bg-gradient-to-l from-teal-900 to-teal-800 text-white p-4 sm:p-5 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div class="min-w-0">
-          <h2 class="font-extrabold text-base sm:text-lg">⚙️ الإعدادات وربط الحساب</h2>
-          <p class="text-xs text-teal-100 mt-0.5 leading-relaxed">إدارة حسابك السحابي، بياناتك الشخصية، وخدمة العملاء الذكية</p>
-        </div>
-        <span id="settingsAccountStatusPill" class="text-[11px] font-extrabold bg-white/15 px-3 py-1.5 rounded-full whitespace-nowrap">
-          حالة الحساب: جاري الفحص...
-        </span>
-      </div>
 
-      <div class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-teal-600/30 shadow-sm space-y-3">
-        <div class="flex items-start justify-between gap-3">
-          <div class="space-y-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xl">🤖</span>
-              <h3 class="font-extrabold text-sm sm:text-base text-slate-900">خدمة العملاء والمساعد الذكي</h3>
-              <span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">رد فوري 24/7</span>
+      <!-- 1. بطاقة الملف الشخصي وحالة الحساب السريعة -->
+      <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white p-4 sm:p-5 rounded-3xl shadow-md space-y-3.5">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="settingsUserAvatar" class="w-12 h-12 rounded-2xl bg-amber-400 text-teal-950 font-extrabold text-xl flex items-center justify-center shadow shrink-0">
+              ع
             </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              اسأل المساعد الذكي عن أي مشكلة في الطلبات، الأرباح، الخريطة أو الحساب — ويمكنك تحويل محادثتك للدعم البشري بضغطة واحدة.
-            </p>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="settingsHeaderName" class="font-extrabold text-base sm:text-lg truncate">مستخدم عمّال العراق</h2>
+                <span id="settingsRoleBadge" class="text-[10px] font-extrabold bg-white/15 px-2.5 py-0.5 rounded-full whitespace-nowrap">وضع الزبون</span>
+              </div>
+              <p id="settingsHeaderSub" class="text-xs text-teal-100 truncate mt-0.5">غير مسجّل الدخول سحابياً</p>
+            </div>
           </div>
+
+          <span id="settingsAccountStatusPill" class="text-[11px] font-extrabold bg-white/15 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+            🔒 وضع محلي
+          </span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <button type="button" onclick="openSupportModal(false)"
-            class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-            <span>💬 محادثة المساعد الذكي</span>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15">
+          <button type="button" onclick="switchActivePortalRole()"
+            class="bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+            <span>🔄</span>
+            <span id="settingsSwitchRoleLabel">التبديل إلى وضع العامل</span>
           </button>
-          <button type="button" onclick="openSupportModal(true)"
-            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-            <span>🎧 تحويل مباشر للدعم البشري</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div class="min-w-0">
-            <h3 class="font-extrabold text-sm sm:text-base text-slate-900">☁️ ربط الحساب السحابي</h3>
-            <p id="authUserInfo" class="text-xs text-slate-500 mt-0.5 leading-relaxed">سجّل دخولك لحفظ طلباتك وبياناتك على جميع أجهزتك</p>
-          </div>
           <button type="button" id="btnManualSync" onclick="manualCloudSync()"
-            class="hidden text-xs font-extrabold bg-teal-50 hover:bg-teal-100 text-teal-900 px-3 py-1.5 rounded-xl border border-teal-200 whitespace-nowrap">
-            🔄 مزامنة الآن
-          </button>
-        </div>
-
-        <div id="authLoggedOutBox" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input id="authEmail" type="email" autocomplete="email" placeholder="البريد الإلكتروني"
-              class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
-            <input id="authPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف+)"
-              class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
-            <div class="flex gap-2">
-              <button type="button" id="btnSignIn" onclick="signInCloud()"
-                class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">
-                تسجيل الدخول
-              </button>
-              <button type="button" id="btnSignUp" onclick="signUpCloud()"
-                class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">
-                حساب جديد
-              </button>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <button type="button" id="btnMagicLink" onclick="sendMagicLinkCloud()"
-              class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">
-              ✉️ إرسال رابط دخول سريع
-            </button>
-            <button type="button" id="btnResetPass" onclick="resetPasswordCloud()"
-              class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
-              🔑 نسيت كلمة المرور؟
-            </button>
-          </div>
-        </div>
-
-        <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
-          <div class="min-w-0 space-y-0.5">
-            <span id="authLoggedInLabel" class="text-xs text-emerald-900 font-bold block break-all">تم تسجيل الدخول بنجاح ✔</span>
-            <span id="authLoggedInId" class="text-[10px] text-emerald-700 font-mono block"></span>
-          </div>
-          <button type="button" id="btnSignOut" onclick="signOutCloud()"
-            class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
-            تسجيل الخروج
+            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+            <span>☁️</span>
+            <span>مزامنة البيانات الآن</span>
           </button>
         </div>
       </div>
 
-      <form onsubmit="saveAccountProfile(event)" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">👤 معلوماتي الشخصية</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label for="profName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
-            <input id="profName" type="text" minlength="2" maxlength="60" placeholder="اكتب اسمك"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" />
-          </div>
-          <div>
-            <label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
-            <input id="profPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="07700000000"
-              oninput="normalizeDigitsInput(this)"
-              pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" />
-          </div>
-          <div>
-            <label for="profGov" class="block text-xs font-bold mb-1">محافظتي الدائمة</label>
-            <select id="profGov" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white"></select>
+      <!-- 2. قسم الحساب والمعلومات الشخصية -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-extrabold text-teal-900">👤 الحساب والمعلومات الشخصية</span>
+          <span class="text-[11px] text-slate-400">مزامنة تلقائية</span>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <!-- بيانات الاسم والهاتف والمحافظة -->
+          <form onsubmit="saveAccountProfile(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="profName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
+                <input id="profName" type="text" minlength="2" maxlength="60" placeholder="اكتب اسمك"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
+                <input id="profPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="07700000000"
+                  oninput="normalizeDigitsInput(this)"
+                  pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label for="profGov" class="block text-xs font-bold mb-1">محافظتي الدائمة</label>
+                <select id="profGov" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white"></select>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" id="btnSaveProfile"
+                class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition">
+                💾 حفظ المعلومات الشخصية
+              </button>
+            </div>
+          </form>
+
+          <!-- ربط الحساب السحابي -->
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-xs text-slate-900">☁️ ربط الحساب السحابي</h3>
+                <p id="authUserInfo" class="text-[11px] text-slate-500 mt-0.5">لحفظ طلباتك ومحفظتك عند تغيير الجهاز</p>
+              </div>
+            </div>
+
+            <div id="authLoggedOutBox" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="authEmail" type="email" autocomplete="email" placeholder="البريد الإلكتروني"
+                  class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
+                <input id="authPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف+)"
+                  class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
+                <div class="flex gap-2">
+                  <button type="button" id="btnSignIn" onclick="signInCloud()"
+                    class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">
+                    تسجيل الدخول
+                  </button>
+                  <button type="button" id="btnSignUp" onclick="signUpCloud()"
+                    class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">
+                    حساب جديد
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" id="btnMagicLink" onclick="sendMagicLinkCloud()"
+                  class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">
+                  ✉️ إرسال رابط دخول سريع
+                </button>
+                <button type="button" id="btnResetPass" onclick="resetPasswordCloud()"
+                  class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
+                  🔑 نسيت كلمة المرور؟
+                </button>
+              </div>
+            </div>
+
+            <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
+              <div class="min-w-0 space-y-0.5">
+                <span id="authLoggedInLabel" class="text-xs text-emerald-900 font-bold block break-all">تم تسجيل الدخول بنجاح ✔</span>
+                <span id="authLoggedInId" class="text-[10px] text-emerald-700 font-mono block"></span>
+              </div>
+              <button type="button" id="btnSignOut" onclick="signOutCloud()"
+                class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
+                تسجيل الخروج
+              </button>
+            </div>
           </div>
         </div>
-        <div class="flex justify-end pt-1">
-          <button type="submit" id="btnSaveProfile"
-            class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl">
-            حفظ المعلومات
+      </div>
+
+      <!-- 3. قسم الإشعارات والأصوات -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-extrabold text-teal-900">🔔 الإشعارات والأصوات</span>
+          <button type="button" onclick="testNotificationSound()"
+            class="text-[11px] font-extrabold text-teal-700 hover:text-teal-900 underline bg-transparent border-0 p-0">
+            🔊 اختبار الصوت
           </button>
         </div>
-      </form>
+
+        <div class="divide-y divide-slate-100">
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">نغمات التنبيه الفورية</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">تشغيل صوت تنبيه عند وصول عرض سعر أو رسالة جديدة</p>
+            </div>
+            <button type="button" id="toggleSoundPref" role="switch" aria-checked="true" onclick="toggleAppPreference('soundEnabled')" class="app-switch on">
+              <span class="app-switch-thumb"></span>
+            </button>
+          </div>
+
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">إشعارات الشاشة المنبثقة</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">إظهار شريط تنبيه أعلى الشاشة عند تحديث حالة الطلب</p>
+            </div>
+            <button type="button" id="toggleToastPref" role="switch" aria-checked="true" onclick="toggleAppPreference('inAppToasts')" class="app-switch on">
+              <span class="app-switch-thumb"></span>
+            </button>
+          </div>
+
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">إشعارات النظام على الجهاز</div>
+              <p id="browserNotifStatusText" class="text-[11px] text-slate-500 mt-0.5">استقبال إشعارات المتصفح حتى في الخلفية</p>
+            </div>
+            <button type="button" onclick="requestSystemNotifications()"
+              class="text-xs font-extrabold bg-teal-50 hover:bg-teal-100 text-teal-900 px-3 py-1.5 rounded-xl border border-teal-200 whitespace-nowrap shrink-0">
+              تفعيل الإذن
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. قسم الخريطة والموقع الجغرافي -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-extrabold text-teal-900">🗺️ الخريطة والموقع الجغرافي (GPS)</span>
+          <span id="settingsSavedGpsBadge" class="text-[11px] text-slate-500 font-bold">غير محفوظ</span>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">تحديد موقعي تلقائياً عند الطلب</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">تشغيل GPS تلقائياً لتحديد منزلك بدقة عند إنشاء طلب جديد</p>
+            </div>
+            <button type="button" id="toggleAutoGpsPref" role="switch" aria-checked="true" onclick="toggleAppPreference('autoGpsOnOrder')" class="app-switch on">
+              <span class="app-switch-thumb"></span>
+            </button>
+          </div>
+
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">نوع الخريطة الافتراضي</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">اختر عرض الشوارع السريع أو التصوير الفضائي (ستلايت)</p>
+            </div>
+            <select id="selectDefaultMapLayer" onchange="changeDefaultMapLayerPref(this.value)"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-extrabold">
+              <option value="street">🗺️ خريطة الشوارع</option>
+              <option value="sat">🛰️ ستلايت (فضائي)</option>
+            </select>
+          </div>
+
+          <div class="p-4 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
+            <button type="button" onclick="refreshSavedLocationFromSettings()"
+              class="flex-1 sm:flex-initial bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition">
+              🎯 تحديث موقعي المحفوظ الآن
+            </button>
+            <button type="button" onclick="clearSavedLocationFromSettings()"
+              class="flex-1 sm:flex-initial bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+              مسح الموقع المحفوظ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. قسم المظهر وحجم الخط -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
+          <span class="text-xs font-extrabold text-teal-900">🎨 المظهر وحجم الخط</span>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">🌙 الوضع الليلي الداكن (Dark Mode)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">مريح للعين أثناء استخدام التطبيق ليلاً</p>
+            </div>
+            <button type="button" id="toggleDarkModePref" role="switch" aria-checked="false" onclick="toggleAppPreference('darkMode')" class="app-switch">
+              <span class="app-switch-thumb"></span>
+            </button>
+          </div>
+
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">🔠 حجم خط الواجهة</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">تكبير النصوص والأزرار لسهولة القراءة</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button type="button" id="fontScaleNormalBtn" onclick="setFontScalePref('normal')"
+                class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-teal-900 shadow-sm">
+                عادي
+              </button>
+              <button type="button" id="fontScaleLargeBtn" onclick="setFontScalePref('large')"
+                class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">
+                كبير +
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. قسم الخصوصية والأمان -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
+          <span class="text-xs font-extrabold text-teal-900">🔒 الخصوصية والأمان</span>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900">حماية رقم الهاتف والموقع الدقيق</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">لا يظهر رقم هاتفك أو موقعك الدقيق إلا للعامل الذي تختاره بنفسك</p>
+            </div>
+            <span class="text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full shrink-0">مفعّل ✔</span>
+          </div>
+
+          <div class="p-4 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="resetPasswordFromSettings()"
+              class="text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl transition">
+              🔑 تغيير كلمة المرور
+            </button>
+            <button type="button" onclick="clearAppLocalCache()"
+              class="text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-3.5 py-2 rounded-xl transition">
+              🧹 تحديث التطبيق وتنظيف الكاش
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. قسم خدمة العملاء والدعم ومعلومات التطبيق -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-extrabold text-teal-900">🎧 المساعدة والدعم ومعلومات التطبيق</span>
+          <span class="text-[11px] font-mono font-bold text-slate-400">v14.0</span>
+        </div>
+
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="openSupportModal(false)"
+              class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <span>🤖 المساعد الذكي (رد فوري)</span>
+            </button>
+            <button type="button" onclick="openSupportModal(true)"
+              class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <span>🎧 تحويل مباشر للدعم البشري</span>
+            </button>
+          </div>
+
+          <!-- دليل استخدام سريع قابل للفتح -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleSettingsGuideBox()"
+              class="w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-extrabold text-slate-800">
+              <span>📖 دليل الاستخدام السريع وضمان الحقوق</span>
+              <span id="settingsGuideArrow">▼</span>
+            </button>
+            <div id="settingsGuideBody" class="hidden p-3.5 text-xs text-slate-600 space-y-2 leading-relaxed border-t border-slate-100">
+              <p><b>• للزبون:</b> انشر طلبك مجاناً، قارن عروض العمال، وتابع حركة العامل مباشرة على الخريطة. لا تعطِ <b>رمز الإنجاز</b> إلا بعد إتمام العمل.</p>
+              <p><b>• للعامل:</b> تصفح الطلبات في محافظتك، قدّم عرضك، فعّل البث المباشر لموقعك عند التوجه للزبون، واسحب أرباحك عبر زين كاش أو FIB.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+            <button type="button" onclick="shareIraqWorkersApp()"
+              class="bg-teal-50 hover:bg-teal-100 text-teal-900 font-extrabold px-4 py-2 rounded-xl border border-teal-200 transition">
+              📤 مشاركة التطبيق مع الأصدقاء
+            </button>
+            <button type="button" onclick="openAdminGate()"
+              class="text-slate-500 hover:text-teal-900 font-bold bg-transparent border-0 p-1">
+              🛡️ لوحة الإدارة
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ================= واجهة العامل: الطلبات ================= -->
@@ -888,7 +1189,6 @@
           </span>
         </div>
 
-        <!-- شريط التتبع المباشر لحركة العامل -->
         <div id="inAppLiveTrackingBar" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 min-w-0">
             <span id="liveTrackingPulseDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
@@ -1235,7 +1535,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="oArea" class="block text-xs font-bold mb-1">المنطقة أو أقرب نقطة دالة</label>
-            <input id="oArea" required minlength="2" maxlength="80" type="text" placeholder="مثال: السماوة - حي الحسين"
+            <input id="oArea" required minlength="2" maxlength="80" type="text" placeholder="مثال: حي الحسين"
               class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
           <div>
@@ -1410,7 +1710,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(function () {});
