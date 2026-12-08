@@ -1,4 +1,4 @@
-/* عمّال العراق 🇮🇶 — app.js (v12: نظام سحب الأرباح من محفظة العامل + إدارة السحوبات + لوحة الإدارة) */
+/* عمّال العراق 🇮🇶 — app.js (v13: التتبع المباشر لحركة العامل على خريطة الزبون + سحب الأرباح + لوحة الإدارة) */
 (function () {
   'use strict';
 
@@ -10,6 +10,7 @@
   const SUPPORT_CHAT_STORAGE_KEY = 'iraq_workers_support_chat_v1';
   const SUPPORT_TICKETS_LOCAL_KEY = 'iraq_workers_support_tickets_v1';
   const PAYOUTS_LOCAL_KEY = 'iraq_workers_payouts_v1';
+  const LIVE_TRACK_LOCAL_KEY = 'iraq_workers_live_loc_v1';
   const MIN_PAYOUT_IQD = 10000;
   const ADMIN_PASSCODE = '2026';
 
@@ -94,22 +95,24 @@
   const ALLOWED_DOC_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
 
   const SUPPORT_CHIPS_CUSTOMER = [
+    'كيف أتتبع موقع العامل مباشرة؟',
     'كيف أربط حسابي السحابي؟',
-    'كيف أطلب عامل وأقارن العروض؟',
     'ما فائدة رمز البدء ورمز الإنجاز؟',
     'الخريطة لا تحدد موقعي الدقيق',
     'لدي مشكلة في طلب حالي'
   ];
   const SUPPORT_CHIPS_WORKER = [
+    'كيف أشارك موقعي المباشر مع الزبون؟',
     'كيف أسحب أرباحي من المحفظة؟',
     'كيف أقدّم عرض سعر على طلب؟',
     'كيف أحصل على شارة التوثيق؟',
-    'كيف أفعّل حالة الاستعداد للعمل؟',
     'لدي مشكلة في طلب أعمل عليه'
   ];
 
   let sb = null, chan = null, loadTimer = null, pickerMap = null, pickerMarker = null, pickerTiles = null, tileErrorCount = 0;
-  let inAppMap = null, inAppTiles = null, inAppTargetMarker = null, inAppMyMarker = null, inAppRouteLine = null, inAppWatchId = null;
+  let inAppMap = null, inAppTiles = null, inAppTargetMarker = null, inAppMyMarker = null, inAppTrackedWorkerMarker = null, inAppRouteLine = null, inAppWatchId = null;
+  let workerBroadcastWatchId = null, workerBroadcastChan = null, lastBroadcastSentAt = 0;
+  let customerTrackChan = null, customerTrackPollTimer = null, customerTrackAgeTimer = null;
   let pickerWatchId = null, gpsRequestToken = 0;
   let verifiedDeviceLocation = null, nonBaghdadIpLocation = null, savedPreferredGov = '', userManuallyPicked = false;
   let supportMessages = [];
@@ -127,7 +130,8 @@
     chat: null, chatWorkerId: null, chatIsCustomer: false, edit: null, offer: null,
     rate: null, stars: 5, pin: null, pinType: null, dispute: null, pick: null,
     sat: false, offlineMap: false, pickerExpanded: false,
-    inAppTarget: null, inAppMyPos: null
+    inAppMode: 'static', inAppOrderId: null, inAppTarget: null, inAppMyPos: null,
+    trackedWorkerPos: null, broadcastOrderId: null
   };
 
   const $ = id => document.getElementById(id);
@@ -382,7 +386,7 @@
     return true;
   }
 
-  /* ------------------------------ إدارة بيانات السحابة والمحفظة ------------------------------ */
+  /* ------------------------------ إدارة بيانات المحفظة وسحب الأرباح ------------------------------ */
   function readLocalPayouts() {
     try {
       const raw = localStorage.getItem(PAYOUTS_LOCAL_KEY);
@@ -457,6 +461,13 @@
     } catch (_) {}
     S.payouts = mergePayoutLists(cloudPayouts, readLocalPayouts());
 
+    if (ui.broadcastOrderId) {
+      const activeBroadcastOrder = S.orders.find(o => o.id === ui.broadcastOrderId);
+      if (!activeBroadcastOrder || !['assigned', 'in_progress'].includes(activeBroadcastOrder.status)) {
+        stopWorkerLiveBroadcast(true);
+      }
+    }
+
     if (S.profile && S.profile.gov && resolveGovName(S.profile.gov)) {
       savePreferredGov(S.profile.gov);
     } else if (S.me && S.me.gov && resolveGovName(S.me.gov)) {
@@ -508,6 +519,7 @@
       await loadAll();
       subscribe();
     } else {
+      stopWorkerLiveBroadcast(true);
       if (chan && sb) { sb.removeChannel(chan); chan = null; }
       Object.assign(S, { profile: null, me: null, myWorkerPhone: '', orders: [], offers: [], msgs: [], priv: {}, secrets: {}, workers: {}, ledger: [], payouts: readLocalPayouts() });
       setBadge('🔒 غير مسجّل');
@@ -601,7 +613,7 @@
     const isWorker = ui.role === 'worker';
     const userName = (S.profile && S.profile.name) || (S.me && S.me.name) || 'بك';
     const roleLabel = isWorker ? 'العامل' : 'الزبون';
-    return `أهلاً ${userName} في خدمة عملاء **عمّال العراق** 🇮🇶\nأنا مساعدك الذكي لوضع ${roleLabel}. اسألني عن أي خطوة أو مشكلة في الطلبات، الحساب، الخريطة أو الأرباح، وإذا احتجت موظف دعم بشري اضغط زر التحويل بالأسفل.`;
+    return `أهلاً ${userName} في خدمة عملاء **عمّال العراق** 🇮🇶\nأنا مساعدك الذكي لوضع ${roleLabel}. اسألني عن أي خطوة أو مشكلة في الطلبات، التتبع المباشر، الحساب، الخريطة أو الأرباح، وإذا احتجت موظف دعم بشري اضغط زر التحويل بالأسفل.`;
   }
 
   function generateAiSupportReply(rawQuestion) {
@@ -617,6 +629,13 @@
     if (/(بشري|موظف|اداره|مدير|واتساب|تيليجرام|رقم دعم|اتصل|شكوي|لم تحل)/.test(q)) {
       setTimeout(() => toggleHumanEscalationBox(true), 150);
       return `بكل سرور! 🎧 فتحت لك نموذج التحويل المباشر إلى **فريق الدعم البشري** بالأسفل.\nأكد رقم هاتفك واضغط **«إرسال التذكرة للدعم»** وسيتم إرفاق محادثتنا تلقائياً ليراجعها الفريق ويتواصل معك.`;
+    }
+
+    if (/(تتبع|مباشر|حرك|مسار|وصول|eta|بث)/.test(q)) {
+      if (isWorker) {
+        return `مشاركة موقعك المباشر مع الزبون:\n1. افتح تبويب **«الطلبات»** ثم **«💼 أعمالي وعروضي»**.\n2. في بطاقة الطلب النشط اضغط **«📡 بث موقعي المباشر للزبون»** (كما يبدأ البث تلقائياً عند فتحك خريطة الطلب).\n3. سيشاهد الزبون تحركك والوقت المتبقي لوصولك حتى إتمام العمل.`;
+      }
+      return `لتتبع حركة العامل مباشرة على الخريطة:\n1. بعد قبولك لعرض العامل، افتح تبويب **«طلباتي»**.\n2. اضغط على زر **«🛰️ تتبع موقع العامل مباشرة»** في بطاقة الطلب.\n3. ستظهر لك خريطة حية توضح موقع العامل (👷)، المسافة المتبقية، ووقت الوصول التقديري بالدقائق.`;
     }
 
     if (/(حساب|تسجيل|دخول|ربط|كلمه مرور|باسورد|ايميل|بريد|مزامن)/.test(q)) {
@@ -915,7 +934,7 @@
     }).join('');
   }
 
-  /* ------------------------------ الخرائط السريعة وتحديد الموقع الجذري ------------------------------ */
+  /* ------------------------------ الخرائط السريعة وتحديد الموقع والتتبع المباشر ------------------------------ */
   function latLngToTileXY(lat, lng, z) {
     const n = Math.pow(2, z);
     const x = Math.floor(((lng + 180) / 360) * n);
@@ -1043,6 +1062,15 @@
       html: '<div class="worker-live-wrap"><div class="worker-live-pulse"></div><div class="worker-live-core"></div></div>',
       iconSize: [32, 32],
       iconAnchor: [16, 16]
+    });
+  }
+
+  function workerTrackerPinIcon() {
+    return L.divIcon({
+      className: '',
+      html: '<div class="worker-tracker-pin"><div class="worker-tracker-pulse"></div><div class="worker-tracker-core">👷</div></div>',
+      iconSize: [44, 44],
+      iconAnchor: [22, 22]
     });
   }
 
@@ -1372,6 +1400,286 @@
     );
   }
 
+  /* ------------------------------ نظام التتبع المباشر لحركة العامل (Live Worker Tracking) ------------------------------ */
+  function saveLocalLiveLocation(orderId, payload) {
+    try {
+      const raw = localStorage.getItem(LIVE_TRACK_LOCAL_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      map[orderId] = payload;
+      localStorage.setItem(LIVE_TRACK_LOCAL_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function readLocalLiveLocation(orderId) {
+    try {
+      const raw = localStorage.getItem(LIVE_TRACK_LOCAL_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      return map[orderId] || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function publishWorkerLivePosition(orderId, lat, lng, accuracy) {
+    if (!orderId || !S.me || !validCoords(lat, lng)) return;
+    const nowIso = new Date().toISOString();
+    const payload = {
+      order_id: orderId,
+      worker_id: S.me.id,
+      worker_name: S.me.name,
+      lat: Number(lat),
+      lng: Number(lng),
+      accuracy: Math.round(Number(accuracy) || 20),
+      updated_at: nowIso
+    };
+
+    saveVerifiedDeviceLocation(lat, lng, 'gps', '', '');
+    saveLocalLiveLocation(orderId, payload);
+
+    if (workerBroadcastChan) {
+      try {
+        workerBroadcastChan.send({
+          type: 'broadcast',
+          event: 'worker_location',
+          payload
+        });
+      } catch (_) {}
+    }
+
+    if (sb && S.user && navigator.onLine) {
+      try {
+        await sb.from('worker_live_locations').upsert({
+          order_id: orderId,
+          worker_id: S.me.id,
+          lat: payload.lat,
+          lng: payload.lng,
+          accuracy: payload.accuracy,
+          updated_at: nowIso
+        }, { onConflict: 'order_id' });
+      } catch (_) {}
+    }
+  }
+
+  function toggleWorkerLiveBroadcast(orderId) {
+    const cleanOid = safeId(orderId);
+    if (!cleanOid || !requireWorker()) return;
+    if (ui.broadcastOrderId === cleanOid) {
+      stopWorkerLiveBroadcast(false);
+    } else {
+      startWorkerLiveBroadcast(cleanOid, false);
+    }
+  }
+
+  function startWorkerLiveBroadcast(orderId, silent) {
+    const cleanOid = safeId(orderId);
+    if (!cleanOid || !S.me) return;
+    if (!navigator.geolocation) {
+      if (!silent) toast('متصفحك لا يدعم GPS لمشاركة الموقع المباشر.');
+      return;
+    }
+
+    if (ui.broadcastOrderId && ui.broadcastOrderId !== cleanOid) {
+      stopWorkerLiveBroadcast(true);
+    }
+
+    ui.broadcastOrderId = cleanOid;
+    lastBroadcastSentAt = 0;
+
+    if (sb && S.user && !workerBroadcastChan) {
+      workerBroadcastChan = sb.channel('live-track-' + cleanOid)
+        .on('broadcast', { event: 'ping_worker_location' }, () => {
+          if (verifiedDeviceLocation && validCoords(verifiedDeviceLocation.lat, verifiedDeviceLocation.lng)) {
+            publishWorkerLivePosition(cleanOid, verifiedDeviceLocation.lat, verifiedDeviceLocation.lng, 15);
+          }
+          navigator.geolocation.getCurrentPosition(
+            p => publishWorkerLivePosition(cleanOid, p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+            () => {},
+            { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+          );
+        })
+        .subscribe();
+    }
+
+    if (verifiedDeviceLocation && validCoords(verifiedDeviceLocation.lat, verifiedDeviceLocation.lng)) {
+      publishWorkerLivePosition(cleanOid, verifiedDeviceLocation.lat, verifiedDeviceLocation.lng, 25);
+    }
+
+    if (workerBroadcastWatchId != null) {
+      navigator.geolocation.clearWatch(workerBroadcastWatchId);
+    }
+
+    workerBroadcastWatchId = navigator.geolocation.watchPosition(
+      pos => {
+        const now = Date.now();
+        if (now - lastBroadcastSentAt < 2500) return;
+        lastBroadcastSentAt = now;
+        publishWorkerLivePosition(cleanOid, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+      },
+      err => {
+        if (!silent) {
+          if (err && err.code === 1) toast('فعّل إذن الموقع (GPS) لمشاركة موقعك المباشر مع الزبون.');
+          else toast('تعذر التقاط إشارة GPS حالياً — سيتم إعادة المحاولة تلقائياً.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+
+    if (!silent) toast('تم تفعيل البث المباشر لموقعك مع الزبون 📡');
+    renderWorkerJobs();
+  }
+
+  function stopWorkerLiveBroadcast(silent) {
+    if (workerBroadcastWatchId != null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(workerBroadcastWatchId);
+      workerBroadcastWatchId = null;
+    }
+    if (workerBroadcastChan && sb) {
+      sb.removeChannel(workerBroadcastChan);
+      workerBroadcastChan = null;
+    }
+    ui.broadcastOrderId = null;
+    if (!silent) toast('تم إيقاف البث المباشر للموقع.');
+    renderWorkerJobs();
+  }
+
+  function formatRelativeSeconds(isoTime) {
+    if (!isoTime) return '';
+    const diffSec = Math.max(0, Math.round((Date.now() - new Date(isoTime).getTime()) / 1000));
+    if (diffSec < 10) return 'الآن';
+    if (diffSec < 60) return `منذ ${diffSec} ثانية`;
+    const mins = Math.floor(diffSec / 60);
+    return `منذ ${mins} دقيقة`;
+  }
+
+  function estimateEtaArabic(meters) {
+    if (meters <= 70) return 'وصل إلى موقعك 📍';
+    const mins = Math.max(1, Math.round(meters / 500)); // ~30 كم/ساعة داخل المدن
+    return `⏱️ ~${mins} دقيقة`;
+  }
+
+  function updateLiveTrackingOverlay() {
+    if (ui.inAppMode !== 'track_worker' || !ui.inAppTarget) return;
+    const statusEl = $('liveTrackingStatusText');
+    const etaEl = $('liveTrackingEtaBadge');
+    const dotEl = $('liveTrackingPulseDot');
+    const distEl = $('inAppMapDistance');
+
+    if (!ui.trackedWorkerPos || !validCoords(ui.trackedWorkerPos.lat, ui.trackedWorkerPos.lng)) {
+      if (statusEl) statusEl.textContent = '⏳ بانتظار إشارة GPS المباشرة من العامل...';
+      if (etaEl) etaEl.textContent = '⏱️ جاري الحساب...';
+      return;
+    }
+
+    const wPos = ui.trackedWorkerPos;
+    const meters = calcDistanceMeters(wPos.lat, wPos.lng, ui.inAppTarget.lat, ui.inAppTarget.lng);
+    const distLabel = meters >= 1000 ? `${(meters / 1000).toFixed(2)} كم` : `${Math.round(meters)} متر`;
+    const relTime = formatRelativeSeconds(wPos.updated_at);
+
+    if (distEl) distEl.textContent = `📏 المسافة بين العامل ومنزلك: ${distLabel}`;
+    if (etaEl) etaEl.textContent = estimateEtaArabic(meters);
+    if (statusEl) {
+      statusEl.textContent = `👷 ${wPos.worker_name || 'العامل'} يتحرك الآن • آخر تحديث: ${relTime}`;
+    }
+    if (dotEl) {
+      dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0';
+    }
+  }
+
+  function applyTrackedWorkerPosition(payload, shouldFit) {
+    if (!payload || !validCoords(payload.lat, payload.lng) || !inAppMap || !ui.inAppTarget) return;
+    ui.trackedWorkerPos = {
+      lat: Number(payload.lat),
+      lng: Number(payload.lng),
+      worker_name: payload.worker_name || 'العامل',
+      updated_at: payload.updated_at || new Date().toISOString()
+    };
+
+    if (!inAppTrackedWorkerMarker) {
+      inAppTrackedWorkerMarker = L.marker([ui.trackedWorkerPos.lat, ui.trackedWorkerPos.lng], {
+        icon: workerTrackerPinIcon()
+      }).addTo(inAppMap);
+    } else {
+      inAppTrackedWorkerMarker.setLatLng([ui.trackedWorkerPos.lat, ui.trackedWorkerPos.lng]);
+    }
+
+    const lineCoords = [
+      [ui.trackedWorkerPos.lat, ui.trackedWorkerPos.lng],
+      [ui.inAppTarget.lat, ui.inAppTarget.lng]
+    ];
+    if (!inAppRouteLine) {
+      inAppRouteLine = L.polyline(lineCoords, { color: '#f59e0b', weight: 4.5, dashArray: '8, 8' }).addTo(inAppMap);
+    } else {
+      inAppRouteLine.setLatLngs(lineCoords);
+    }
+
+    updateLiveTrackingOverlay();
+
+    if (shouldFit) {
+      inAppMap.fitBounds(L.latLngBounds(lineCoords), { padding: [60, 60], maxZoom: 16, animate: false });
+    }
+  }
+
+  async function fetchLatestWorkerLocationForOrder(orderId, shouldFit) {
+    if (!orderId || ui.inAppMode !== 'track_worker') return;
+    let best = readLocalLiveLocation(orderId);
+
+    if (sb && S.user && navigator.onLine) {
+      try {
+        const { data, error } = await sb
+          .from('worker_live_locations')
+          .select('*')
+          .eq('order_id', orderId)
+          .maybeSingle();
+        if (!error && data && validCoords(data.lat, data.lng)) {
+          if (!best || new Date(data.updated_at || 0) >= new Date(best.updated_at || 0)) {
+            const w = S.workers[data.worker_id];
+            best = { ...data, worker_name: w ? w.name : 'العامل' };
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (best && validCoords(best.lat, best.lng)) {
+      applyTrackedWorkerPosition(best, shouldFit);
+    }
+  }
+
+  function requestWorkerLocationPing() {
+    if (!ui.inAppOrderId) return;
+    toast('تم إرسال طلب تحديث فوري لموقع العامل 📡');
+    if (customerTrackChan) {
+      try {
+        customerTrackChan.send({
+          type: 'broadcast',
+          event: 'ping_worker_location',
+          payload: { order_id: ui.inAppOrderId, ts: Date.now() }
+        });
+      } catch (_) {}
+    }
+    fetchLatestWorkerLocationForOrder(ui.inAppOrderId, true);
+  }
+
+  function openLiveTrackOrder(orderId) {
+    const id = safeId(orderId);
+    const o = S.orders.find(x => x.id === id);
+    if (!o) return toast('الطلب غير موجود.');
+    const pv = S.priv[id];
+    const hasPriv = pv && validCoords(pv.lat, pv.lng);
+    const hasOrderCoords = validCoords(o.lat, o.lng);
+    if (!hasPriv && !hasOrderCoords) return toast('إحداثيات موقع الطلب غير متوفرة.');
+
+    const lat = Number(hasPriv ? pv.lat : o.lat);
+    const lng = Number(hasPriv ? pv.lng : o.lng);
+    const w = S.workers[o.assigned_worker_id];
+    const workerName = w ? w.name : 'العامل';
+
+    openInAppMapModal(lat, lng, `تتبع: ${workerName}`, `${o.specialty} • ${o.gov} - ${o.area}`, {
+      mode: 'track_worker',
+      orderId: id,
+      workerName
+    });
+  }
+
   function openInAppMapByOrder(orderId) {
     const id = safeId(orderId);
     const o = S.orders.find(x => x.id === id);
@@ -1385,7 +1693,12 @@
     const lng = Number(hasPriv ? pv.lng : o.lng);
     const title = hasPriv && pv.customer_name ? pv.customer_name : o.specialty;
     const subtitle = `${o.gov} - ${o.area}`;
-    openInAppMapModal(lat, lng, title, subtitle);
+
+    if (S.me && o.assigned_worker_id === S.me.id && ['assigned', 'in_progress'].includes(o.status)) {
+      startWorkerLiveBroadcast(id, true);
+    }
+
+    openInAppMapModal(lat, lng, title, subtitle, { mode: 'static', orderId: id });
   }
 
   function updateInAppMyPosition(myLat, myLng, shouldFit) {
@@ -1399,32 +1712,66 @@
       inAppMyMarker.setLatLng([myLat, myLng]);
     }
 
-    const lineCoords = [[myLat, myLng], [ui.inAppTarget.lat, ui.inAppTarget.lng]];
-    if (!inAppRouteLine) {
-      inAppRouteLine = L.polyline(lineCoords, { color: '#0f766e', weight: 4, dashArray: '8, 8' }).addTo(inAppMap);
-    } else {
-      inAppRouteLine.setLatLngs(lineCoords);
-    }
+    if (ui.inAppMode !== 'track_worker') {
+      const lineCoords = [[myLat, myLng], [ui.inAppTarget.lat, ui.inAppTarget.lng]];
+      if (!inAppRouteLine) {
+        inAppRouteLine = L.polyline(lineCoords, { color: '#0f766e', weight: 4, dashArray: '8, 8' }).addTo(inAppMap);
+      } else {
+        inAppRouteLine.setLatLngs(lineCoords);
+      }
 
-    const meters = calcDistanceMeters(myLat, myLng, ui.inAppTarget.lat, ui.inAppTarget.lng);
-    const distLabel = meters >= 1000 ? `${(meters / 1000).toFixed(2)} كم` : `${Math.round(meters)} متر`;
-    if ($('inAppMapDistance')) $('inAppMapDistance').textContent = `📏 المسافة المباشرة: ${distLabel}`;
+      const meters = calcDistanceMeters(myLat, myLng, ui.inAppTarget.lat, ui.inAppTarget.lng);
+      const distLabel = meters >= 1000 ? `${(meters / 1000).toFixed(2)} كم` : `${Math.round(meters)} متر`;
+      if ($('inAppMapDistance')) $('inAppMapDistance').textContent = `📏 المسافة المباشرة: ${distLabel}`;
 
-    if (shouldFit) {
-      inAppMap.fitBounds(L.latLngBounds(lineCoords), { padding: [55, 55], maxZoom: 16, animate: false });
+      if (shouldFit) {
+        inAppMap.fitBounds(L.latLngBounds(lineCoords), { padding: [55, 55], maxZoom: 16, animate: false });
+      }
     }
   }
 
-  function openInAppMapModal(lat, lng, title, subtitle) {
+  function cleanupCustomerTrackingSession() {
+    if (customerTrackPollTimer) {
+      clearInterval(customerTrackPollTimer);
+      customerTrackPollTimer = null;
+    }
+    if (customerTrackAgeTimer) {
+      clearInterval(customerTrackAgeTimer);
+      customerTrackAgeTimer = null;
+    }
+    if (customerTrackChan && sb) {
+      sb.removeChannel(customerTrackChan);
+      customerTrackChan = null;
+    }
+  }
+
+  function openInAppMapModal(lat, lng, title, subtitle, opts) {
     if (!window.L) return toast('تعذر تحميل الخريطة حالياً.');
     if (!validCoords(lat, lng)) return toast('إحداثيات الموقع غير صالحة.');
+    const mode = (opts && opts.mode) || 'static';
+    const orderId = (opts && opts.orderId) || null;
+
+    cleanupCustomerTrackingSession();
+    ui.inAppMode = mode;
+    ui.inAppOrderId = orderId;
     ui.inAppTarget = { lat: Number(lat), lng: Number(lng) };
     ui.inAppMyPos = null;
+    ui.trackedWorkerPos = null;
     ui.offlineMap = !navigator.onLine;
 
-    $('inAppMapTitle').textContent = '🗺️ موقع الطلب: ' + (title || 'الزبون');
+    const isTrack = mode === 'track_worker';
+    $('inAppMapTitle').textContent = isTrack ? ('🛰️ ' + (title || 'تتبع العامل مباشرة')) : ('🗺️ موقع الطلب: ' + (title || 'الزبون'));
     $('inAppMapSub').textContent = subtitle || `${ui.inAppTarget.lat.toFixed(5)}, ${ui.inAppTarget.lng.toFixed(5)}`;
-    $('inAppMapDistance').textContent = '📍 موقع الطلب محدّد على الخريطة';
+    $('inAppMapDistance').textContent = isTrack ? '⏳ جاري تحديد المسافة عن العامل...' : '📍 موقع الطلب محدّد على الخريطة';
+
+    if ($('inAppLiveTrackingBar')) $('inAppLiveTrackingBar').classList.toggle('hidden', !isTrack);
+    if ($('btnFocusTrackedWorker')) $('btnFocusTrackedWorker').classList.toggle('hidden', !isTrack);
+    if ($('inAppMapLegend')) {
+      $('inAppMapLegend').innerHTML = isTrack
+        ? '<span>🟢 موقع منزلك • 👷 موقع العامل المباشر</span><span>تتبع حي لحظة بلحظة</span>'
+        : '<span>🟢 دبوس موقع الزبون • 🔵 نقطتك المباشرة</span><span>الخريطة مفتوحة داخل التطبيق</span>';
+    }
+
     show('inAppMapModal');
 
     if (!inAppMap) {
@@ -1444,6 +1791,7 @@
       inAppTiles = buildTileLayer().addTo(inAppMap);
       inAppTargetMarker.setLatLng([ui.inAppTarget.lat, ui.inAppTarget.lng]);
       if (inAppMyMarker) { inAppMap.removeLayer(inAppMyMarker); inAppMyMarker = null; }
+      if (inAppTrackedWorkerMarker) { inAppMap.removeLayer(inAppTrackedWorkerMarker); inAppTrackedWorkerMarker = null; }
       if (inAppRouteLine) { inAppMap.removeLayer(inAppRouteLine); inAppRouteLine = null; }
       inAppMap.setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 15, { animate: false });
     }
@@ -1451,10 +1799,46 @@
     const syncInAppSize = () => {
       if (!inAppMap || !ui.inAppTarget) return;
       inAppMap.invalidateSize(false);
-      if (!ui.inAppMyPos) inAppMap.setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 15, { animate: false });
+      if (!ui.inAppMyPos && !ui.trackedWorkerPos) {
+        inAppMap.setView([ui.inAppTarget.lat, ui.inAppTarget.lng], 15, { animate: false });
+      }
     };
     requestAnimationFrame(syncInAppSize);
     setTimeout(syncInAppSize, 130);
+
+    if (isTrack && orderId) {
+      if ($('liveTrackingStatusText')) {
+        $('liveTrackingStatusText').textContent = `⏳ بانتظار إشارة GPS المباشرة من ${(opts && opts.workerName) || 'العامل'}...`;
+      }
+      if ($('liveTrackingEtaBadge')) {
+        $('liveTrackingEtaBadge').textContent = '⏱️ --';
+      }
+
+      if (sb && S.user) {
+        customerTrackChan = sb.channel('live-track-' + orderId)
+          .on('broadcast', { event: 'worker_location' }, msg => {
+            if (msg && msg.payload) {
+              applyTrackedWorkerPosition(msg.payload, !ui.trackedWorkerPos);
+            }
+          })
+          .subscribe(status => {
+            if (status === 'SUBSCRIBED') {
+              try {
+                customerTrackChan.send({
+                  type: 'broadcast',
+                  event: 'ping_worker_location',
+                  payload: { order_id: orderId, ts: Date.now() }
+                });
+              } catch (_) {}
+            }
+          });
+      }
+
+      fetchLatestWorkerLocationForOrder(orderId, true);
+      customerTrackPollTimer = setInterval(() => fetchLatestWorkerLocationForOrder(orderId, false), 4000);
+      customerTrackAgeTimer = setInterval(updateLiveTrackingOverlay, 1000);
+      return;
+    }
 
     if (verifiedDeviceLocation && validCoords(verifiedDeviceLocation.lat, verifiedDeviceLocation.lng)) {
       updateInAppMyPosition(verifiedDeviceLocation.lat, verifiedDeviceLocation.lng, true);
@@ -1471,12 +1855,26 @@
   }
 
   function closeInAppMapModal() {
+    cleanupCustomerTrackingSession();
     if (inAppWatchId != null && navigator.geolocation) {
       navigator.geolocation.clearWatch(inAppWatchId);
       inAppWatchId = null;
     }
     ui.inAppTarget = null;
+    ui.inAppOrderId = null;
+    ui.inAppMode = 'static';
+    ui.trackedWorkerPos = null;
     hide('inAppMapModal');
+  }
+
+  function focusTrackedWorker() {
+    if (inAppMap && ui.trackedWorkerPos && validCoords(ui.trackedWorkerPos.lat, ui.trackedWorkerPos.lng)) {
+      inAppMap.invalidateSize(false);
+      inAppMap.setView([ui.trackedWorkerPos.lat, ui.trackedWorkerPos.lng], 16, { animate: false });
+    } else {
+      toast('بانتظار وصول إحداثيات العامل المباشرة...');
+      requestWorkerLocationPing();
+    }
   }
 
   function focusInAppTarget() {
@@ -1673,6 +2071,7 @@
       const oid = safeId(o.id);
       const st = STATUS[o.status] || STATUS.open, offs = offersOf(oid), sec = S.secrets[oid], pv = S.priv[oid];
       const hasCoords = (pv && validCoords(pv.lat, pv.lng)) || validCoords(o.lat, o.lng);
+      const isActiveAssigned = ['assigned', 'in_progress'].includes(o.status);
       let offersHtml = '';
       if (o.status === 'open') {
         offersHtml = !offs.length
@@ -1700,9 +2099,9 @@
             }).join('')}</div>`;
       }
       let active = '';
-      if (['assigned', 'in_progress'].includes(o.status)) {
+      if (isActiveAssigned) {
         const w = S.workers[o.assigned_worker_id];
-        active = `<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2 text-xs">
+        active = `<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-extrabold">العامل: 👷 ${esc(w ? w.name : '')}</span><span class="font-extrabold text-emerald-800">${iqd(o.agreed_price)}</span></div>
           ${sec ? `<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-lg p-2 border text-center"><div class="text-[10px] text-slate-500">رمز بدء العمل</div><div class="text-base font-extrabold tracking-widest">${esc(sec.start_pin)}</div></div>
           <div class="bg-white rounded-lg p-2 border text-center"><div class="text-[10px] text-slate-500">رمز الإنجاز</div><div class="text-base font-extrabold tracking-widest text-emerald-800">${esc(sec.complete_pin)}</div></div></div>
@@ -1713,7 +2112,10 @@
             <div class="font-mono text-[10px] text-amber-900">رمز الطلب للملاحظات: #${esc(oid.slice(-5))}</div>
           </div>`
             : o.escrow_status === 'funded' ? '<div class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1.5 rounded-lg">✔ المبلغ مؤكَّد في الضمان</div>' : ''}
-          <button type="button" onclick="callWorker('${oid}')" class="w-full bg-white border border-teal-300 text-teal-900 font-bold py-2.5 rounded-xl">📞 الاتصال بالعامل</button></div>`;
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${hasCoords ? `<button type="button" onclick="openLiveTrackOrder('${oid}')" class="w-full bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition">🛰️ تتبع موقع العامل مباشرة</button>` : ''}
+            <button type="button" onclick="callWorker('${oid}')" class="w-full bg-white border border-teal-300 text-teal-900 font-bold py-2.5 px-3 rounded-xl">📞 الاتصال بالعامل</button>
+          </div></div>`;
       }
       const btns = [];
       if (hasCoords) {
@@ -1724,7 +2126,7 @@
       }
       if (o.status === 'open') btns.push(`<button type="button" onclick="openEditOrderModal('${oid}')" class="bg-slate-100 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap">✏️ تعديل</button>`,
         `<button type="button" onclick="cancelCustomerOrder('${oid}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap">إلغاء الطلب</button>`);
-      if (['assigned', 'in_progress'].includes(o.status)) btns.push(`<button type="button" onclick="openDisputeModal('${oid}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap">⚠️ نزاع</button>`);
+      if (isActiveAssigned) btns.push(`<button type="button" onclick="openDisputeModal('${oid}')" class="bg-rose-50 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap">⚠️ نزاع</button>`);
       if (o.status === 'completed') {
         const starsVal = Math.max(1, Math.min(5, Math.round(Number(o.rating) || 0)));
         btns.push(starsVal ? `<span class="text-xs font-bold text-amber-700">تقييمك: ${'⭐'.repeat(starsVal)}</span>`
@@ -1807,10 +2209,14 @@
       const canChat = mine || (o.status === 'open' && !!my);
       const safePhone = pv && phoneOk(pv.phone) ? toEnglishDigits(pv.phone).trim() : '';
       const hasMapCoords = pv && validCoords(pv.lat, pv.lng);
+      const isBroadcasting = ui.broadcastOrderId === oid;
       const box = mine && pv
         ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-2"><div class="font-extrabold text-emerald-950">🔓 بيانات الزبون (لك فقط):</div>
            <div class="leading-relaxed break-words">الزبون: <b>${esc(pv.customer_name)}</b> • ${safePhone ? `<a href="tel:${esc(safePhone)}" class="font-extrabold text-teal-800 underline">${esc(safePhone)}</a>` : esc(pv.phone || '')}</div>
-           ${hasMapCoords ? `<button type="button" onclick="openInAppMapByOrder('${oid}')" class="inline-flex items-center gap-1.5 bg-teal-800 hover:bg-teal-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">🗺️ فتح الخريطة داخل التطبيق</button>` : ''}</div>`
+           <div class="flex flex-wrap items-center gap-2 pt-0.5">
+             ${hasMapCoords ? `<button type="button" onclick="openInAppMapByOrder('${oid}')" class="inline-flex items-center gap-1.5 bg-teal-800 hover:bg-teal-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">🗺️ فتح الخريطة داخل التطبيق</button>` : ''}
+             ${['assigned', 'in_progress'].includes(o.status) ? `<button type="button" onclick="toggleWorkerLiveBroadcast('${oid}')" class="inline-flex items-center gap-1.5 font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition ${isBroadcasting ? 'bg-amber-400 text-teal-950 ring-2 ring-amber-500' : 'bg-white border border-emerald-400 text-emerald-900 hover:bg-emerald-100'}">${isBroadcasting ? '🟢 البث المباشر مفعّل (إيقاف)' : '📡 بث موقعي المباشر للزبون'}</button>` : ''}
+           </div></div>`
         : '<div class="text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border leading-relaxed">🔒 يظهر الموقع الدقيق ورقم الزبون فور اختياره لعرضك.</div>';
       let act = '';
       if (o.status === 'open') act = my
@@ -1885,7 +2291,13 @@
       if (error) return fail(error);
       if (data === 'wrong') return toast('الرمز غير صحيح.');
       if (data === 'locked') return toast('تم تجاوز عدد المحاولات — تواصل مع الإدارة.');
-      const t = ui.pinType; closePinVerifyModal(); await loadAll();
+      const t = ui.pinType;
+      const targetOrder = ui.pin;
+      closePinVerifyModal();
+      if (t === 'complete' && ui.broadcastOrderId === targetOrder) {
+        stopWorkerLiveBroadcast(true);
+      }
+      await loadAll();
       toast(t === 'start' ? 'تم تأكيد الوصول وبدء العمل ✔' : 'تم إتمام العمل وإضافة الأرباح لمحفظتك 🎉');
     });
   }
@@ -2625,6 +3037,7 @@
     normalizeDigitsInput, openPortalSelector, enterPortal, openSettingsTab, openAccountTab: openSettingsTab, switchTab, onFilterGovChange, renderCategories,
     openSupportModal, closeSupportModal, resetSupportChat, toggleHumanEscalationBox, askSupportQuickChip, sendSupportMessage, submitHumanSupportTicket, copyLastSupportTicket,
     openOrderModal, openOrderModalBySpec, closeOrderModal, onOrderSpecialtyChange, onOrderGovChange, toggleOrderMapLayer, toggleExpandPickerMap, locateCustomerGPS, submitOrder,
+    openLiveTrackOrder, toggleWorkerLiveBroadcast, requestWorkerLocationPing, focusTrackedWorker,
     openInAppMapByOrder, openInAppMapModal, closeInAppMapModal, focusInAppTarget, focusInAppMyLocation, toggleInAppMapLayer,
     openEditOrderModal, closeEditOrderModal, submitEditOrder, cancelCustomerOrder, setCustomerStatusFilter, acceptWorkerOffer, callWorker,
     openWorkerReviewsModal, closeWorkerReviewsModal, toggleWorkerAvailability,
