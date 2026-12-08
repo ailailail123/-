@@ -1,6 +1,6 @@
 // ==================== إعدادات Supabase ====================
-const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://iprkevhpfunqtfhxubot.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_2w0ZhTbVxKuUEhB-VW2Uvg_xWaZ5uZz';
 const ADMIN_SECRET_PIN = '2026';
 
 let sb = null;
@@ -256,17 +256,14 @@ function sendSystemNotification(title, body) {
 
 // ==================== تطبيق تفضيلات المظهر والإعدادات ====================
 function applyAppPreferences() {
-  // الوضع الليلي
   document.body.classList.toggle('dark-mode', !!state.prefs.darkMode);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
     metaTheme.setAttribute('content', state.prefs.darkMode ? '#0b1220' : '#115e59');
   }
 
-  // حجم الخط
   document.documentElement.classList.toggle('font-large', state.prefs.fontScale === 'large');
 
-  // تحديث مفاتيح التبديل في صفحة الإعدادات
   const switchMap = {
     toggleSoundPref: !!state.prefs.soundEnabled,
     toggleToastPref: !!state.prefs.inAppToasts,
@@ -280,7 +277,6 @@ function applyAppPreferences() {
     btn.setAttribute('aria-checked', String(isOn));
   });
 
-  // أزرار حجم الخط
   const normalBtn = document.getElementById('fontScaleNormalBtn');
   const largeBtn = document.getElementById('fontScaleLargeBtn');
   if (normalBtn && largeBtn) {
@@ -293,13 +289,11 @@ function applyAppPreferences() {
       : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600';
   }
 
-  // نوع الخريطة الافتراضي
   const mapSelect = document.getElementById('selectDefaultMapLayer');
   if (mapSelect) mapSelect.value = state.prefs.defaultMapLayer || 'street';
   pickerLayerType = state.prefs.defaultMapLayer || 'street';
   inAppLayerType = state.prefs.defaultMapLayer || 'street';
 
-  // حالة إشعارات المتصفح
   const notifText = document.getElementById('browserNotifStatusText');
   if (notifText) {
     if (!('Notification' in window)) {
@@ -313,7 +307,6 @@ function applyAppPreferences() {
     }
   }
 
-  // حالة الموقع المحفوظ
   const gpsBadge = document.getElementById('settingsSavedGpsBadge');
   if (gpsBadge) {
     if (state.savedGps && state.savedGps.lat) {
@@ -466,6 +459,9 @@ function renderSettingsHeaderCard() {
     if (currentUser) {
       statusPill.textContent = '☁️ حساب سحابي موثّق';
       statusPill.className = 'text-[11px] font-extrabold bg-emerald-400/25 text-emerald-100 px-3 py-1 rounded-full whitespace-nowrap shrink-0';
+    } else if (cloudReady) {
+      statusPill.textContent = '🌐 متصل بالسحابة';
+      statusPill.className = 'text-[11px] font-extrabold bg-sky-400/25 text-sky-100 px-3 py-1 rounded-full whitespace-nowrap shrink-0';
     } else {
       statusPill.textContent = '🔒 وضع محلي';
       statusPill.className = 'text-[11px] font-extrabold bg-white/15 px-3 py-1 rounded-full whitespace-nowrap shrink-0';
@@ -921,7 +917,6 @@ function openOrderModal(preselectSpecialty = '') {
   }
   onOrderSpecialtyChange(document.getElementById('oSpecialty').value);
 
-  // موعد افتراضي بعد ساعة
   const nextHour = new Date(Date.now() + 3600 * 1000);
   nextHour.setMinutes(nextHour.getMinutes() - nextHour.getTimezoneOffset());
   document.getElementById('oTime').value = nextHour.toISOString().slice(0, 16);
@@ -1512,7 +1507,6 @@ function renderWorkerProfileSection() {
     return;
   }
 
-  // تعبئة النموذج ببيانات العامل الحالية
   const wName = document.getElementById('wName');
   const wPhone = document.getElementById('wPhone');
   const wGov = document.getElementById('wGov');
@@ -1982,7 +1976,7 @@ async function sendOrderChatMessage(e) {
   }
 }
 
-// ==================== الخريطة التفاعلية والتتبع المباشر (v13/v14) ====================
+// ==================== الخريطة التفاعلية والتتبع المباشر ====================
 function openInAppMapModal(orderId, enableLiveTracking = false) {
   const order = state.orders.find(o => o.id === orderId);
   if (!order) return;
