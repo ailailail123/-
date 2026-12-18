@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.basemaps.cartocdn.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://get.geojs.io https://ipwho.is https://ipapi.co https://nominatim.openstreetmap.org https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://cdn.tailwindcss.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://mt0.google.com https://mt1.google.com https://mt2.google.com https://mt3.google.com https://*.tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://mt0.google.com https://mt1.google.com https://mt2.google.com https://mt3.google.com https://*.tile.openstreetmap.org https://get.geojs.io https://ipwho.is https://ipapi.co https://nominatim.openstreetmap.org https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://cdn.tailwindcss.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="description" content="عمّال العراق — منصة الخدمات المنزلية والعمل الحر في جميع محافظات العراق." />
   <title>عمّال العراق 🇮🇶</title>
   <link rel="icon" href="./icon-192.png" type="image/png" />
@@ -24,110 +24,39 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: hidden;
-      overscroll-behavior-x: none;
-      position: relative;
-      margin: 0;
-      padding: 0;
-      -webkit-text-size-adjust: 100%;
+      width: 100%; max-width: 100%; overflow-x: hidden;
+      overscroll-behavior-x: none; position: relative;
+      margin: 0; padding: 0; -webkit-text-size-adjust: 100%;
     }
-    html.font-large {
-      font-size: 17.5px;
-    }
+    html.font-large { font-size: 17.5px; }
     .hidden { display: none !important; }
     body {
       font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: #f8fafc;
-      color: #1e293b;
-      line-height: 1.65;
+      background-color: #f8fafc; color: #1e293b; line-height: 1.65;
       -webkit-tap-highlight-color: transparent;
       padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
       transition: background-color 0.2s ease, color 0.2s ease;
     }
-    body.modal-open {
-      overflow: hidden;
-      position: fixed;
-      width: 100%;
-    }
+    body.modal-open { overflow: hidden; position: fixed; width: 100%; }
 
-    /* الوضع الليلي المتكامل (Dark Mode) */
-    body.dark-mode {
-      background-color: #0b1220;
-      color: #e2e8f0;
-    }
-    body.dark-mode .bg-white {
-      background-color: #111c2e !important;
-      color: #f1f5f9 !important;
-    }
-    body.dark-mode .bg-white\/95 {
-      background-color: rgba(17, 28, 46, 0.96) !important;
-    }
-    body.dark-mode .bg-slate-50,
-    body.dark-mode .bg-slate-50\/70,
-    body.dark-mode .bg-slate-100 {
-      background-color: #18253b !important;
-      color: #e2e8f0 !important;
-    }
-    body.dark-mode .border-slate-100,
-    body.dark-mode .border-slate-200,
-    body.dark-mode .border-slate-200\/90,
-    body.dark-mode .border-slate-300 {
-      border-color: #26354d !important;
-    }
-    body.dark-mode .text-slate-900,
-    body.dark-mode .text-slate-800 {
-      color: #f8fafc !important;
-    }
-    body.dark-mode .text-slate-700,
-    body.dark-mode .text-slate-600 {
-      color: #cbd5e1 !important;
-    }
-    body.dark-mode .text-slate-500,
-    body.dark-mode .text-slate-400 {
-      color: #94a3b8 !important;
-    }
-    body.dark-mode input,
-    body.dark-mode select,
-    body.dark-mode textarea {
-      background-color: #0f172a !important;
-      color: #f8fafc !important;
-      border-color: #334155 !important;
-    }
-    body.dark-mode .bg-teal-50,
-    body.dark-mode .bg-teal-50\/70,
-    body.dark-mode .bg-teal-50\/40 {
-      background-color: rgba(13, 148, 136, 0.16) !important;
-    }
-    body.dark-mode .text-teal-900,
-    body.dark-mode .text-teal-800 {
-      color: #5eead4 !important;
-    }
+    body.dark-mode { background-color: #0b1220; color: #e2e8f0; }
+    body.dark-mode .bg-white { background-color: #111c2e !important; color: #f1f5f9 !important; }
+    body.dark-mode .bg-white\/95 { background-color: rgba(17, 28, 46, 0.96) !important; }
+    body.dark-mode .bg-slate-50, body.dark-mode .bg-slate-50\/70, body.dark-mode .bg-slate-100 { background-color: #18253b !important; color: #e2e8f0 !important; }
+    body.dark-mode .border-slate-100, body.dark-mode .border-slate-200, body.dark-mode .border-slate-200\/90, body.dark-mode .border-slate-300 { border-color: #26354d !important; }
+    body.dark-mode .text-slate-900, body.dark-mode .text-slate-800 { color: #f8fafc !important; }
+    body.dark-mode .text-slate-700, body.dark-mode .text-slate-600 { color: #cbd5e1 !important; }
+    body.dark-mode .text-slate-500, body.dark-mode .text-slate-400 { color: #94a3b8 !important; }
+    body.dark-mode input, body.dark-mode select, body.dark-mode textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+    body.dark-mode .bg-teal-50, body.dark-mode .bg-teal-50\/70, body.dark-mode .bg-teal-50\/40 { background-color: rgba(13, 148, 136, 0.16) !important; }
+    body.dark-mode .text-teal-900, body.dark-mode .text-teal-800 { color: #5eead4 !important; }
 
-    main, section, article, header, nav, form {
-      max-width: 100%;
-      min-width: 0;
-    }
-    button, a, input, select, textarea, label {
-      touch-action: manipulation;
-      font-family: inherit;
-    }
-    input, select, textarea {
-      font-size: 16px !important;
-      line-height: 1.6;
-      max-width: 100%;
-      min-width: 0;
-    }
-    select {
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      overflow: hidden;
-    }
+    main, section, article, header, nav, form { max-width: 100%; min-width: 0; }
+    button, a, input, select, textarea, label { touch-action: manipulation; font-family: inherit; }
+    input, select, textarea { font-size: 16px !important; line-height: 1.6; max-width: 100%; min-width: 0; }
+    select { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
     button { cursor: pointer; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     #toast { pointer-events: none; }
@@ -138,210 +67,61 @@
       padding-left: max(14px, env(safe-area-inset-left, 14px));
       padding-right: max(14px, env(safe-area-inset-right, 14px));
     }
-    nav.app-bottom-nav {
-      padding-bottom: max(6px, env(safe-area-inset-bottom, 6px));
-    }
+    nav.app-bottom-nav { padding-bottom: max(6px, env(safe-area-inset-bottom, 6px)); }
 
-    .tab-btn.active {
-      color: #0f766e;
-      font-weight: 800;
-    }
-    body.dark-mode .tab-btn.active {
-      color: #2dd4bf;
-    }
-    .tab-btn.active .tab-icon {
-      background-color: #ccfbf1;
-      transform: translateY(-2px);
-    }
-    body.dark-mode .tab-btn.active .tab-icon {
-      background-color: rgba(45, 212, 191, 0.2);
-    }
-    .tab-icon {
-      transition: transform 0.2s ease, background-color 0.2s ease;
-    }
+    .tab-btn.active { color: #0f766e; font-weight: 800; }
+    body.dark-mode .tab-btn.active { color: #2dd4bf; }
+    .tab-btn.active .tab-icon { background-color: #ccfbf1; transform: translateY(-2px); }
+    body.dark-mode .tab-btn.active .tab-icon { background-color: rgba(45, 212, 191, 0.2); }
+    .tab-icon { transition: transform 0.2s ease, background-color 0.2s ease; }
 
-    /* مفتاح التبديل (Toggle Switch) مثل التطبيقات */
     .app-switch {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      width: 46px;
-      height: 26px;
-      border-radius: 9999px;
-      background-color: #cbd5e1;
-      transition: background-color 0.2s ease;
-      padding: 3px;
-      border: 0;
-      shrink: 0;
+      position: relative; display: inline-flex; align-items: center;
+      width: 46px; height: 26px; border-radius: 9999px;
+      background-color: #cbd5e1; transition: background-color 0.2s ease;
+      padding: 3px; border: 0; flex-shrink: 0;
     }
-    body.dark-mode .app-switch {
-      background-color: #334155;
-    }
-    .app-switch.on {
-      background-color: #0f766e;
-    }
+    body.dark-mode .app-switch { background-color: #334155; }
+    .app-switch.on { background-color: #0f766e; }
     .app-switch-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 9999px;
-      background-color: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-      transition: transform 0.2s ease;
-      transform: translateX(0);
+      width: 20px; height: 20px; border-radius: 9999px;
+      background-color: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      transition: transform 0.2s ease; transform: translateX(0);
     }
-    .app-switch.on .app-switch-thumb {
-      transform: translateX(-20px);
-    }
+    .app-switch.on .app-switch-thumb { transform: translateX(-20px); }
 
-    #orderPickerMap {
-      height: 245px;
-      width: 100%;
-      border-radius: 1rem;
-      z-index: 10;
-      background: #e2e8f0;
-      transition: height 0.2s ease;
-    }
-    #orderPickerMap.map-expanded {
-      height: 54dvh;
-    }
-    #inAppMapCanvas {
-      height: 54dvh;
-      min-height: 290px;
-      width: 100%;
-      border-radius: 1rem;
-      z-index: 10;
-      background: #e2e8f0;
-    }
-    .leaflet-control-attribution,
-    .leaflet-control-attribution a {
-      display: none !important;
-      pointer-events: none !important;
-    }
-    .leaflet-control-zoom a {
-      display: block !important;
-      pointer-events: auto !important;
-      color: #0f172a !important;
-      font-weight: 800 !important;
-    }
-    .baly-pin-wrap {
-      position: relative;
-      width: 38px;
-      height: 38px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .baly-pin-pulse {
-      position: absolute;
-      width: 38px;
-      height: 38px;
-      border-radius: 9999px;
-      background: rgba(13, 148, 136, 0.28);
-      animation: balyPulse 1.8s infinite ease-out;
-    }
-    .baly-pin-core {
-      position: relative;
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      background: #0f766e;
-      border: 3.5px solid #ffffff;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .baly-pin-core::after {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 9999px;
-      background: #fbbf24;
-    }
-    .worker-live-wrap {
-      position: relative;
-      width: 32px;
-      height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .worker-live-pulse {
-      position: absolute;
-      width: 32px;
-      height: 32px;
-      border-radius: 9999px;
-      background: rgba(37, 99, 235, 0.28);
-      animation: balyPulse 1.8s infinite ease-out;
-    }
-    .worker-live-core {
-      position: relative;
-      width: 16px;
-      height: 16px;
-      border-radius: 9999px;
-      background: #2563eb;
-      border: 3px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
-    }
-    .worker-tracker-pin {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .worker-tracker-pulse {
-      position: absolute;
-      width: 44px;
-      height: 44px;
-      border-radius: 9999px;
-      background: rgba(245, 158, 11, 0.35);
-      animation: balyPulse 1.5s infinite ease-out;
-    }
-    .worker-tracker-core {
-      position: relative;
-      width: 30px;
-      height: 30px;
-      border-radius: 9999px;
-      background: #f59e0b;
-      color: #042f2e;
-      border: 3px solid #ffffff;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      line-height: 1;
-    }
-    @keyframes balyPulse {
-      0% { transform: scale(0.65); opacity: 0.9; }
-      100% { transform: scale(1.75); opacity: 0; }
-    }
-    @keyframes gentleFade {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade {
-      animation: gentleFade 0.2s ease-out;
-    }
+    #orderPickerMap { height: 245px; width: 100%; border-radius: 1rem; z-index: 10; background: #e2e8f0; transition: height 0.2s ease; }
+    #orderPickerMap.map-expanded { height: 54dvh; }
+    #inAppMapCanvas { height: 54dvh; min-height: 290px; width: 100%; border-radius: 1rem; z-index: 10; background: #e2e8f0; }
+    .leaflet-control-attribution, .leaflet-control-attribution a { display: none !important; pointer-events: none !important; }
+    .leaflet-control-zoom a { display: block !important; pointer-events: auto !important; color: #0f172a !important; font-weight: 800 !important; }
+
+    .baly-pin-wrap { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+    .baly-pin-pulse { position: absolute; width: 38px; height: 38px; border-radius: 9999px; background: rgba(13,148,136,0.28); animation: balyPulse 1.8s infinite ease-out; }
+    .baly-pin-core { position: relative; width: 22px; height: 22px; border-radius: 9999px; background: #0f766e; border: 3.5px solid #fff; box-shadow: 0 4px 12px rgba(15,23,42,0.35); display: flex; align-items: center; justify-content: center; }
+    .baly-pin-core::after { content: ''; width: 6px; height: 6px; border-radius: 9999px; background: #fbbf24; }
+    .worker-live-wrap { position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+    .worker-live-pulse { position: absolute; width: 32px; height: 32px; border-radius: 9999px; background: rgba(37,99,235,0.28); animation: balyPulse 1.8s infinite ease-out; }
+    .worker-live-core { position: relative; width: 16px; height: 16px; border-radius: 9999px; background: #2563eb; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(37,99,235,0.45); }
+    .worker-tracker-pin { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+    .worker-tracker-pulse { position: absolute; width: 44px; height: 44px; border-radius: 9999px; background: rgba(245,158,11,0.35); animation: balyPulse 1.5s infinite ease-out; }
+    .worker-tracker-core { position: relative; width: 30px; height: 30px; border-radius: 9999px; background: #f59e0b; color: #042f2e; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(15,23,42,0.35); display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; }
+    @keyframes balyPulse { 0% { transform: scale(0.65); opacity: 0.9; } 100% { transform: scale(1.75); opacity: 0; } }
+    @keyframes gentleFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: gentleFade 0.2s ease-out; }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="text-slate-800">
 
-  <!-- تنبيه انقطاع الإنترنت -->
   <div id="networkBanner" class="hidden bg-amber-900 text-amber-50 text-xs px-4 py-2 text-center leading-relaxed">
     لا يوجد اتصال بالإنترنت حالياً — تم تحويل الخريطة تلقائياً إلى وضع بدون نت (GPS يعمل).
   </div>
 
-  <!-- الشريط العلوي -->
   <header class="app-header bg-teal-800 text-white sticky top-0 z-30 shadow-sm" style="background:#115e59;color:#fff;">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 min-w-0">
       <button type="button" onclick="openPortalSelector()" class="flex items-center gap-2 text-right bg-transparent border-0 p-0 text-white min-w-0">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-400 text-teal-950 flex items-center justify-center font-extrabold text-base sm:text-lg shadow shrink-0" style="background:#fbbf24;color:#042f2e;">
-          ع
-        </div>
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-400 text-teal-950 flex items-center justify-center font-extrabold text-base sm:text-lg shadow shrink-0" style="background:#fbbf24;color:#042f2e;">ع</div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-sm sm:text-lg leading-snug whitespace-nowrap" style="margin:0;">عمّال العراق 🇮🇶</h1>
           <span class="text-[11px] text-teal-100 block truncate">منصة الخدمات والعمل الحر</span>
@@ -351,54 +131,32 @@
       <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
         <span id="cloudSyncBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">📴 محلي</span>
         <span id="modeBadge" class="hidden text-[11px] bg-teal-900/90 border border-teal-600 px-2.5 py-1 rounded-full font-bold max-w-[125px] truncate"></span>
-        <button type="button" onclick="openSettingsTab()" title="الإعدادات"
-          class="text-[11px] bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm">
-          ⚙️ الإعدادات
-        </button>
-        <button type="button" id="changeModeBtn" onclick="openPortalSelector()"
-          class="hidden text-[11px] bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
-          تبديل الدور
-        </button>
+        <button type="button" onclick="openSettingsTab()" title="الإعدادات" class="text-[11px] bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm">⚙️ الإعدادات</button>
+        <button type="button" id="changeModeBtn" onclick="openPortalSelector()" class="hidden text-[11px] bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">تبديل الدور</button>
       </div>
     </div>
   </header>
 
-  <!-- إشعار سريع -->
-  <div id="toast" role="status" aria-live="polite"
-    class="fixed top-20 inset-x-4 mx-auto w-fit max-w-[calc(100vw-2rem)] z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 text-center leading-relaxed break-words"></div>
+  <div id="toast" role="status" aria-live="polite" class="fixed top-20 inset-x-4 mx-auto w-fit max-w-[calc(100vw-2rem)] z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 text-center leading-relaxed break-words"></div>
 
-  <!-- المحتوى الرئيسي -->
   <main class="max-w-4xl mx-auto px-3.5 sm:px-4 pt-4 relative z-10">
 
-    <!-- ================= البوابة الرئيسية ================= -->
     <section id="view-portal" class="space-y-4 sm:space-y-5 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-5 sm:p-6 shadow-md overflow-hidden">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
           <div class="md:col-span-7 space-y-2.5 min-w-0">
-            <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full font-semibold leading-normal">
-              18 محافظة • عروض أسعار متعددة • ضمان وأمان
-            </span>
-            <h2 class="text-xl sm:text-3xl font-extrabold leading-snug">
-              اطلب أفضل المهنيين في العراق بضغطة زر
-            </h2>
-            <p class="text-xs sm:text-sm text-teal-100 leading-relaxed">
-              انشر طلبك مجاناً، استقبل عروض الأسعار من أمهر العمال القريبين منك، وقارن بين تقييماتهم لتختار الأنسب لك.
-            </p>
+            <span class="inline-block text-[11px] bg-white/15 px-3 py-1 rounded-full font-semibold leading-normal">18 محافظة • عروض أسعار متعددة • ضمان وأمان</span>
+            <h2 class="text-xl sm:text-3xl font-extrabold leading-snug">اطلب أفضل المهنيين في العراق بضغطة زر</h2>
+            <p class="text-xs sm:text-sm text-teal-100 leading-relaxed">انشر طلبك مجاناً، استقبل عروض الأسعار من أمهر العمال القريبين منك، وقارن بين تقييماتهم لتختار الأنسب لك.</p>
             <div class="flex flex-wrap gap-2 pt-1 text-[11px] font-bold">
               <span class="bg-white/10 px-2.5 py-1 rounded-lg whitespace-nowrap">⚡ كهرباء وسباكة</span>
               <span class="bg-white/10 px-2.5 py-1 rounded-lg whitespace-nowrap">❄️ تبريد وتنظيف</span>
               <span class="bg-white/10 px-2.5 py-1 rounded-lg whitespace-nowrap">🧱 بناء ونقل أثاث</span>
             </div>
           </div>
-
           <div class="md:col-span-5 flex justify-center">
             <svg viewBox="0 0 320 220" class="w-full max-w-[260px] sm:max-w-[290px] drop-shadow-lg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="عرض توضيحي لتطبيق عمّال العراق">
-              <defs>
-                <linearGradient id="cardGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
-                  <stop offset="100%" stop-color="#f0fdfa" stop-opacity="0.95"/>
-                </linearGradient>
-              </defs>
+              <defs><linearGradient id="cardGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/><stop offset="100%" stop-color="#f0fdfa" stop-opacity="0.95"/></linearGradient></defs>
               <rect x="35" y="10" width="250" height="200" rx="24" fill="#042f2e" stroke="#5eead4" stroke-width="2" stroke-opacity="0.4"/>
               <rect x="45" y="20" width="230" height="180" rx="18" fill="url(#cardGrad)"/>
               <rect x="45" y="20" width="230" height="32" rx="14" fill="#115e59"/>
@@ -424,96 +182,54 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-        <button type="button" onclick="enterPortal('customer')"
-          class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-5 sm:p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+        <button type="button" onclick="enterPortal('customer')" class="group bg-white hover:border-teal-600 border-2 border-slate-200 rounded-3xl p-5 sm:p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
           <div class="space-y-2">
-            <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-3xl group-hover:scale-105 transition">
-              🙋‍♂️
-            </div>
+            <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-3xl group-hover:scale-105 transition">🙋‍♂️</div>
             <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">دخول الزبون</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              انشر طلبك وحدد موقعك، استقبل عروض الأسعار من العمال، واختر العامل الأنسب لك.
-            </p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">انشر طلبك وحدد موقعك، استقبل عروض الأسعار من العمال، واختر العامل الأنسب لك.</p>
           </div>
-          <div class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition">
-            <span>الانتقال لواجهة الزبون</span>
-            <span>←</span>
-          </div>
+          <div class="inline-flex items-center justify-between w-full bg-teal-700 group-hover:bg-teal-600 text-white font-bold text-sm px-4 py-3 rounded-2xl transition"><span>الانتقال لواجهة الزبون</span><span>←</span></div>
         </button>
 
-        <button type="button" onclick="enterPortal('worker')"
-          class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-5 sm:p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+        <button type="button" onclick="enterPortal('worker')" class="group bg-white hover:border-amber-500 border-2 border-slate-200 rounded-3xl p-5 sm:p-6 text-right shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
           <div class="space-y-2">
-            <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-3xl group-hover:scale-105 transition">
-              👷
-            </div>
+            <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-3xl group-hover:scale-105 transition">👷</div>
             <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">دخول العامل</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              تصفح الطلبات في محافظتك، قدّم عرض السعر الذي يناسبك، وابدأ العمل فور اختيار الزبون لك.
-            </p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">تصفح الطلبات في محافظتك، قدّم عرض السعر الذي يناسبك، وابدأ العمل فور اختيار الزبون لك.</p>
           </div>
-          <div class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition">
-            <span>الانتقال لواجهة العامل</span>
-            <span>←</span>
-          </div>
+          <div class="inline-flex items-center justify-between w-full bg-amber-400 group-hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-4 py-3 rounded-2xl transition"><span>الانتقال لواجهة العامل</span><span>←</span></div>
         </button>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 px-2 pt-1 text-xs text-slate-500">
         <span>جميع الحقوق محفوظة © عمّال العراق</span>
         <div class="flex items-center gap-3">
-          <button type="button" onclick="openSupportModal()" class="text-teal-800 font-extrabold underline bg-transparent border-0 p-0">
-            🤖 خدمة العملاء والدعم الفني
-          </button>
-          <button type="button" onclick="openAdminGate()" class="text-slate-500 hover:text-teal-900 font-bold bg-transparent border-0 p-0">
-            🛡️ الإدارة
-          </button>
+          <button type="button" onclick="openSupportModal()" class="text-teal-800 font-extrabold underline bg-transparent border-0 p-0">🤖 خدمة العملاء والدعم الفني</button>
+          <button type="button" onclick="openAdminGate()" class="text-slate-500 hover:text-teal-900 font-bold bg-transparent border-0 p-0">🛡️ الإدارة</button>
         </div>
       </div>
     </section>
 
-    <!-- ================= واجهة الزبون: الرئيسية ================= -->
     <section id="view-customer-home" class="hidden space-y-4 sm:space-y-5 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-4 sm:p-5 shadow-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           <div class="space-y-1 min-w-0">
             <h2 class="text-lg sm:text-2xl font-extrabold leading-snug">ماذا تحتاج اليوم؟</h2>
-            <p class="text-xs sm:text-sm text-teal-100 leading-relaxed">
-              اختر التخصص أو انشر طلباً، وسيقدّم لك العمال عروض أسعارهم لتختار الأنسب.
-            </p>
+            <p class="text-xs sm:text-sm text-teal-100 leading-relaxed">اختر التخصص أو انشر طلباً، وسيقدّم لك العمال عروض أسعارهم لتختار الأنسب.</p>
           </div>
-          <button type="button" onclick="openOrderModal()"
-            class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-2xl shadow shrink-0 transition text-center">
-            + اطلب خدمة الآن
-          </button>
+          <button type="button" onclick="openOrderModal()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-sm px-5 py-3 rounded-2xl shadow shrink-0 transition text-center">+ اطلب خدمة الآن</button>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/15 text-right sm:text-center text-xs">
-          <div class="bg-white/10 rounded-xl px-3 py-2 flex sm:block items-center justify-between gap-2">
-            <div class="font-extrabold text-amber-300">1. انشر طلبك</div>
-            <div class="text-teal-100 text-[11px] sm:mt-0.5">حدد نوع العمل وموقعك</div>
-          </div>
-          <div class="bg-white/10 rounded-xl px-3 py-2 flex sm:block items-center justify-between gap-2">
-            <div class="font-extrabold text-amber-300">2. استقبل العروض</div>
-            <div class="text-teal-100 text-[11px] sm:mt-0.5">يقترح العمال أسعارهم</div>
-          </div>
-          <div class="bg-white/10 rounded-xl px-3 py-2 flex sm:block items-center justify-between gap-2">
-            <div class="font-extrabold text-amber-300">3. اختر الأنسب</div>
-            <div class="text-teal-100 text-[11px] sm:mt-0.5">حسب السعر والتقييم</div>
-          </div>
+          <div class="bg-white/10 rounded-xl px-3 py-2 flex sm:block items-center justify-between gap-2"><div class="font-extrabold text-amber-300">1. انشر طلبك</div><div class="text-teal-100 text-[11px] sm:mt-0.5">حدد نوع العمل وموقعك</div></div>
+          <div class="bg-white/10 rounded-xl px-3 py-2 flex sm:block items-center justify-between gap-2"><div class="font-extrabold text-amber-300">2. استقبل العروض</div><div class="text-teal-100 text-[11px] sm:mt-0.5">يقترح العمال أسعارهم</div></div>
+          <div class="bg-white/10 rounded-xl px-3 py-2 flex sm:block items-center justify-between gap-2"><div class="font-extrabold text-amber-300">3. اختر الأنسب</div><div class="text-teal-100 text-[11px] sm:mt-0.5">حسب السعر والتقييم</div></div>
         </div>
       </div>
 
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input id="searchSpecialty" oninput="renderCategories()" type="text"
-            aria-label="ابحث عن اختصاص"
-            placeholder="ابحث عن اختصاص (كهربائي، سباك، تنظيف...)"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-          <select id="filterGov" onchange="onFilterGovChange(this.value)" aria-label="اختر المحافظة"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600 bg-white">
-            <option value="">كل محافظات العراق (18 محافظة)</option>
-          </select>
+          <input id="searchSpecialty" oninput="renderCategories()" type="text" aria-label="ابحث عن اختصاص" placeholder="ابحث عن اختصاص (كهربائي، سباك، تنظيف...)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
+          <select id="filterGov" onchange="onFilterGovChange(this.value)" aria-label="اختر المحافظة" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600 bg-white"><option value="">كل محافظات العراق (18 محافظة)</option></select>
         </div>
       </div>
 
@@ -526,33 +242,23 @@
       </div>
     </section>
 
-    <!-- ================= واجهة الزبون: طلباتي ================= -->
     <section id="view-customer-orders" class="hidden space-y-4 animate-fade">
       <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
         <div class="min-w-0">
           <h2 class="font-extrabold text-base sm:text-lg text-slate-900">طلباتي</h2>
           <p id="customerOrdersSubtitle" class="text-xs text-slate-500 leading-relaxed">قارن عروض العمال واختر الأنسب لطلبك</p>
         </div>
-        <button type="button" onclick="openOrderModal()"
-          class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shrink-0">
-          + طلب جديد
-        </button>
+        <button type="button" onclick="openOrderModal()" class="bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shrink-0">+ طلب جديد</button>
       </div>
-
       <div class="flex gap-2 overflow-x-auto pb-1" id="customerStatusFilters"></div>
       <div id="customerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- ================= صفحة الإعدادات الشاملة والمنظمة مثل التطبيقات ================= -->
     <section id="view-customer-account" class="hidden space-y-4 animate-fade">
-
-      <!-- 1. بطاقة الملف الشخصي وحالة الحساب السريعة -->
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white p-4 sm:p-5 rounded-3xl shadow-md space-y-3.5">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div id="settingsUserAvatar" class="w-12 h-12 rounded-2xl bg-amber-400 text-teal-950 font-extrabold text-xl flex items-center justify-center shadow shrink-0">
-              ع
-            </div>
+            <div id="settingsUserAvatar" class="w-12 h-12 rounded-2xl bg-amber-400 text-teal-950 font-extrabold text-xl flex items-center justify-center shadow shrink-0">ع</div>
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="settingsHeaderName" class="font-extrabold text-base sm:text-lg truncate">مستخدم عمّال العراق</h2>
@@ -561,313 +267,130 @@
               <p id="settingsHeaderSub" class="text-xs text-teal-100 truncate mt-0.5">غير مسجّل الدخول سحابياً</p>
             </div>
           </div>
-
-          <span id="settingsAccountStatusPill" class="text-[11px] font-extrabold bg-white/15 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-            🔒 وضع محلي
-          </span>
+          <span id="settingsAccountStatusPill" class="text-[11px] font-extrabold bg-white/15 px-3 py-1 rounded-full whitespace-nowrap shrink-0">🔒 وضع محلي</span>
         </div>
-
         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15">
-          <button type="button" onclick="switchActivePortalRole()"
-            class="bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
-            <span>🔄</span>
-            <span id="settingsSwitchRoleLabel">التبديل إلى وضع العامل</span>
-          </button>
-          <button type="button" id="btnManualSync" onclick="manualCloudSync()"
-            class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
-            <span>☁️</span>
-            <span>مزامنة البيانات الآن</span>
-          </button>
+          <button type="button" onclick="switchActivePortalRole()" class="bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5"><span>🔄</span><span id="settingsSwitchRoleLabel">التبديل إلى وضع العامل</span></button>
+          <button type="button" id="btnManualSync" onclick="manualCloudSync()" class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5"><span>☁️</span><span>مزامنة البيانات الآن</span></button>
         </div>
       </div>
 
-      <!-- 2. قسم الحساب والمعلومات الشخصية -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
           <span class="text-xs font-extrabold text-teal-900">👤 الحساب والمعلومات الشخصية</span>
           <span class="text-[11px] text-slate-400">مزامنة تلقائية</span>
         </div>
-
         <div class="p-4 space-y-4">
-          <!-- بيانات الاسم والهاتف والمحافظة -->
           <form onsubmit="saveAccountProfile(event)" class="space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label for="profName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
-                <input id="profName" type="text" minlength="2" maxlength="60" placeholder="اكتب اسمك"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" />
-              </div>
-              <div>
-                <label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
-                <input id="profPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="07700000000"
-                  oninput="normalizeDigitsInput(this)"
-                  pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" />
-              </div>
-              <div>
-                <label for="profGov" class="block text-xs font-bold mb-1">محافظتي الدائمة</label>
-                <select id="profGov" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white"></select>
-              </div>
+              <div><label for="profName" class="block text-xs font-bold mb-1">الاسم الكامل</label><input id="profName" type="text" minlength="2" maxlength="60" placeholder="اكتب اسمك" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+              <div><label for="profPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label><input id="profPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="07700000000" oninput="normalizeDigitsInput(this)" pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+              <div><label for="profGov" class="block text-xs font-bold mb-1">محافظتي الدائمة</label><select id="profGov" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white"></select></div>
             </div>
-            <div class="flex justify-end">
-              <button type="submit" id="btnSaveProfile"
-                class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition">
-                💾 حفظ المعلومات الشخصية
-              </button>
-            </div>
+            <div class="flex justify-end"><button type="submit" id="btnSaveProfile" class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition">💾 حفظ المعلومات الشخصية</button></div>
           </form>
 
-          <!-- ربط الحساب السحابي -->
           <div class="pt-3 border-t border-slate-100 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="font-extrabold text-xs text-slate-900">☁️ ربط الحساب السحابي</h3>
-                <p id="authUserInfo" class="text-[11px] text-slate-500 mt-0.5">لحفظ طلباتك ومحفظتك عند تغيير الجهاز</p>
-              </div>
+            <div>
+              <h3 class="font-extrabold text-xs text-slate-900">☁️ ربط الحساب السحابي</h3>
+              <p id="authUserInfo" class="text-[11px] text-slate-500 mt-0.5">لحفظ طلباتك ومحفظتك عند تغيير الجهاز</p>
             </div>
-
             <div id="authLoggedOutBox" class="space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input id="authEmail" type="email" autocomplete="email" placeholder="البريد الإلكتروني"
-                  class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
-                <input id="authPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف+)"
-                  class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
+                <input id="authEmail" type="email" autocomplete="email" placeholder="البريد الإلكتروني" class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
+                <input id="authPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف+)" class="px-3.5 py-2.5 rounded-xl border border-slate-200" />
                 <div class="flex gap-2">
-                  <button type="button" id="btnSignIn" onclick="signInCloud()"
-                    class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">
-                    تسجيل الدخول
-                  </button>
-                  <button type="button" id="btnSignUp" onclick="signUpCloud()"
-                    class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">
-                    حساب جديد
-                  </button>
+                  <button type="button" id="btnSignIn" onclick="signInCloud()" class="flex-1 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">تسجيل الدخول</button>
+                  <button type="button" id="btnSignUp" onclick="signUpCloud()" class="flex-1 bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">حساب جديد</button>
                 </div>
               </div>
-
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" id="btnMagicLink" onclick="sendMagicLinkCloud()"
-                  class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">
-                  ✉️ إرسال رابط دخول سريع
-                </button>
-                <button type="button" id="btnResetPass" onclick="resetPasswordCloud()"
-                  class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
-                  🔑 نسيت كلمة المرور؟
-                </button>
+                <button type="button" id="btnMagicLink" onclick="sendMagicLinkCloud()" class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl transition">✉️ إرسال رابط دخول سريع</button>
+                <button type="button" id="btnResetPass" onclick="resetPasswordCloud()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">🔑 نسيت كلمة المرور؟</button>
               </div>
             </div>
-
             <div id="authLoggedInBox" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
               <div class="min-w-0 space-y-0.5">
                 <span id="authLoggedInLabel" class="text-xs text-emerald-900 font-bold block break-all">تم تسجيل الدخول بنجاح ✔</span>
                 <span id="authLoggedInId" class="text-[10px] text-emerald-700 font-mono block"></span>
               </div>
-              <button type="button" id="btnSignOut" onclick="signOutCloud()"
-                class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
-                تسجيل الخروج
-              </button>
+              <button type="button" id="btnSignOut" onclick="signOutCloud()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">تسجيل الخروج</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3. قسم الإشعارات والأصوات -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
           <span class="text-xs font-extrabold text-teal-900">🔔 الإشعارات والأصوات</span>
-          <button type="button" onclick="testNotificationSound()"
-            class="text-[11px] font-extrabold text-teal-700 hover:text-teal-900 underline bg-transparent border-0 p-0">
-            🔊 اختبار الصوت
-          </button>
+          <button type="button" onclick="testNotificationSound()" class="text-[11px] font-extrabold text-teal-700 hover:text-teal-900 underline bg-transparent border-0 p-0">🔊 اختبار الصوت</button>
         </div>
-
         <div class="divide-y divide-slate-100">
-          <div class="p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">نغمات التنبيه الفورية</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">تشغيل صوت تنبيه عند وصول عرض سعر أو رسالة جديدة</p>
-            </div>
-            <button type="button" id="toggleSoundPref" role="switch" aria-checked="true" onclick="toggleAppPreference('soundEnabled')" class="app-switch on">
-              <span class="app-switch-thumb"></span>
-            </button>
-          </div>
-
-          <div class="p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">إشعارات الشاشة المنبثقة</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">إظهار شريط تنبيه أعلى الشاشة عند تحديث حالة الطلب</p>
-            </div>
-            <button type="button" id="toggleToastPref" role="switch" aria-checked="true" onclick="toggleAppPreference('inAppToasts')" class="app-switch on">
-              <span class="app-switch-thumb"></span>
-            </button>
-          </div>
-
-          <div class="p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">إشعارات النظام على الجهاز</div>
-              <p id="browserNotifStatusText" class="text-[11px] text-slate-500 mt-0.5">استقبال إشعارات المتصفح حتى في الخلفية</p>
-            </div>
-            <button type="button" onclick="requestSystemNotifications()"
-              class="text-xs font-extrabold bg-teal-50 hover:bg-teal-100 text-teal-900 px-3 py-1.5 rounded-xl border border-teal-200 whitespace-nowrap shrink-0">
-              تفعيل الإذن
-            </button>
-          </div>
+          <div class="p-4 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">نغمات التنبيه الفورية</div><p class="text-[11px] text-slate-500 mt-0.5">تشغيل صوت تنبيه عند وصول عرض سعر أو رسالة جديدة</p></div><button type="button" id="toggleSoundPref" role="switch" aria-checked="true" onclick="toggleAppPreference('soundEnabled')" class="app-switch on"><span class="app-switch-thumb"></span></button></div>
+          <div class="p-4 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">إشعارات الشاشة المنبثقة</div><p class="text-[11px] text-slate-500 mt-0.5">إظهار شريط تنبيه أعلى الشاشة عند تحديث حالة الطلب</p></div><button type="button" id="toggleToastPref" role="switch" aria-checked="true" onclick="toggleAppPreference('inAppToasts')" class="app-switch on"><span class="app-switch-thumb"></span></button></div>
+          <div class="p-4 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">إشعارات النظام على الجهاز</div><p id="browserNotifStatusText" class="text-[11px] text-slate-500 mt-0.5">استقبال إشعارات المتصفح حتى في الخلفية</p></div><button type="button" onclick="requestSystemNotifications()" class="text-xs font-extrabold bg-teal-50 hover:bg-teal-100 text-teal-900 px-3 py-1.5 rounded-xl border border-teal-200 whitespace-nowrap shrink-0">تفعيل الإذن</button></div>
         </div>
       </div>
 
-      <!-- 4. قسم الخريطة والموقع الجغرافي -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
           <span class="text-xs font-extrabold text-teal-900">🗺️ الخريطة والموقع الجغرافي (GPS)</span>
           <span id="settingsSavedGpsBadge" class="text-[11px] text-slate-500 font-bold">غير محفوظ</span>
         </div>
-
         <div class="divide-y divide-slate-100">
-          <div class="p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">تحديد موقعي تلقائياً عند الطلب</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">تشغيل GPS تلقائياً لتحديد منزلك بدقة عند إنشاء طلب جديد</p>
-            </div>
-            <button type="button" id="toggleAutoGpsPref" role="switch" aria-checked="true" onclick="toggleAppPreference('autoGpsOnOrder')" class="app-switch on">
-              <span class="app-switch-thumb"></span>
-            </button>
-          </div>
-
-          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">نوع الخريطة الافتراضي</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">اختر عرض الشوارع السريع أو التصوير الفضائي (ستلايت)</p>
-            </div>
-            <select id="selectDefaultMapLayer" onchange="changeDefaultMapLayerPref(this.value)"
-              class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-extrabold">
-              <option value="street">🗺️ خريطة الشوارع</option>
-              <option value="sat">🛰️ ستلايت (فضائي)</option>
-            </select>
-          </div>
-
+          <div class="p-4 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">تحديد موقعي تلقائياً عند الطلب</div><p class="text-[11px] text-slate-500 mt-0.5">تشغيل GPS تلقائياً لتحديد منزلك بدقة عند إنشاء طلب جديد</p></div><button type="button" id="toggleAutoGpsPref" role="switch" aria-checked="true" onclick="toggleAppPreference('autoGpsOnOrder')" class="app-switch on"><span class="app-switch-thumb"></span></button></div>
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">نوع الخريطة الافتراضي</div><p class="text-[11px] text-slate-500 mt-0.5">اختر عرض الشوارع السريع أو التصوير الفضائي (ستلايت)</p></div><select id="selectDefaultMapLayer" onchange="changeDefaultMapLayerPref(this.value)" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-extrabold"><option value="streets">🗺️ شوارع وأماكن (عربي)</option><option value="hybrid">🛰️ ستلايت + أسماء الشوارع</option><option value="terrain">⛰️ تضاريس</option></select></div>
           <div class="p-4 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
-            <button type="button" onclick="refreshSavedLocationFromSettings()"
-              class="flex-1 sm:flex-initial bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition">
-              🎯 تحديث موقعي المحفوظ الآن
-            </button>
-            <button type="button" onclick="clearSavedLocationFromSettings()"
-              class="flex-1 sm:flex-initial bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-              مسح الموقع المحفوظ
-            </button>
+            <button type="button" onclick="refreshSavedLocationFromSettings()" class="flex-1 sm:flex-initial bg-teal-700 hover:bg-teal-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition">🎯 تحديث موقعي المحفوظ الآن</button>
+            <button type="button" onclick="clearSavedLocationFromSettings()" class="flex-1 sm:flex-initial bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">مسح الموقع المحفوظ</button>
           </div>
         </div>
       </div>
 
-      <!-- 5. قسم المظهر وحجم الخط -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
-          <span class="text-xs font-extrabold text-teal-900">🎨 المظهر وحجم الخط</span>
-        </div>
-
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100"><span class="text-xs font-extrabold text-teal-900">🎨 المظهر وحجم الخط</span></div>
         <div class="divide-y divide-slate-100">
-          <div class="p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">🌙 الوضع الليلي الداكن (Dark Mode)</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">مريح للعين أثناء استخدام التطبيق ليلاً</p>
-            </div>
-            <button type="button" id="toggleDarkModePref" role="switch" aria-checked="false" onclick="toggleAppPreference('darkMode')" class="app-switch">
-              <span class="app-switch-thumb"></span>
-            </button>
-          </div>
-
-          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">🔠 حجم خط الواجهة</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">تكبير النصوص والأزرار لسهولة القراءة</p>
-            </div>
-            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-              <button type="button" id="fontScaleNormalBtn" onclick="setFontScalePref('normal')"
-                class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-teal-900 shadow-sm">
-                عادي
-              </button>
-              <button type="button" id="fontScaleLargeBtn" onclick="setFontScalePref('large')"
-                class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">
-                كبير +
-              </button>
-            </div>
-          </div>
+          <div class="p-4 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">🌙 الوضع الليلي الداكن (Dark Mode)</div><p class="text-[11px] text-slate-500 mt-0.5">مريح للعين أثناء استخدام التطبيق ليلاً</p></div><button type="button" id="toggleDarkModePref" role="switch" aria-checked="false" onclick="toggleAppPreference('darkMode')" class="app-switch"><span class="app-switch-thumb"></span></button></div>
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">🔠 حجم خط الواجهة</div><p class="text-[11px] text-slate-500 mt-0.5">تكبير النصوص والأزرار لسهولة القراءة</p></div><div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl"><button type="button" id="fontScaleNormalBtn" onclick="setFontScalePref('normal')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-teal-900 shadow-sm">عادي</button><button type="button" id="fontScaleLargeBtn" onclick="setFontScalePref('large')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">كبير +</button></div></div>
         </div>
       </div>
 
-      <!-- 6. قسم الخصوصية والأمان -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
-          <span class="text-xs font-extrabold text-teal-900">🔒 الخصوصية والأمان</span>
-        </div>
-
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100"><span class="text-xs font-extrabold text-teal-900">🔒 الخصوصية والأمان</span></div>
         <div class="divide-y divide-slate-100">
-          <div class="p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs sm:text-sm text-slate-900">حماية رقم الهاتف والموقع الدقيق</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">لا يظهر رقم هاتفك أو موقعك الدقيق إلا للعامل الذي تختاره بنفسك</p>
-            </div>
-            <span class="text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full shrink-0">مفعّل ✔</span>
-          </div>
-
+          <div class="p-4 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-slate-900">حماية رقم الهاتف والموقع الدقيق</div><p class="text-[11px] text-slate-500 mt-0.5">لا يظهر رقم هاتفك أو موقعك الدقيق إلا للعامل الذي تختاره بنفسك</p></div><span class="text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full shrink-0">مفعّل ✔</span></div>
           <div class="p-4 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onclick="resetPasswordFromSettings()"
-              class="text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl transition">
-              🔑 تغيير كلمة المرور
-            </button>
-            <button type="button" onclick="clearAppLocalCache()"
-              class="text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-3.5 py-2 rounded-xl transition">
-              🧹 تحديث التطبيق وتنظيف الكاش
-            </button>
+            <button type="button" onclick="resetPasswordFromSettings()" class="text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl transition">🔑 تغيير كلمة المرور</button>
+            <button type="button" onclick="clearAppLocalCache()" class="text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-3.5 py-2 rounded-xl transition">🧹 تحديث التطبيق وتنظيف الكاش</button>
           </div>
         </div>
       </div>
 
-      <!-- 7. قسم خدمة العملاء والدعم ومعلومات التطبيق -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
           <span class="text-xs font-extrabold text-teal-900">🎧 المساعدة والدعم ومعلومات التطبيق</span>
-          <span class="text-[11px] font-mono font-bold text-slate-400">v14.0</span>
+          <span class="text-[11px] font-mono font-bold text-slate-400">v15.0</span>
         </div>
-
         <div class="p-4 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button type="button" onclick="openSupportModal(false)"
-              class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-              <span>🤖 المساعد الذكي (رد فوري)</span>
-            </button>
-            <button type="button" onclick="openSupportModal(true)"
-              class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-              <span>🎧 تحويل مباشر للدعم البشري</span>
-            </button>
+            <button type="button" onclick="openSupportModal(false)" class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2"><span>🤖 المساعد الذكي (رد فوري)</span></button>
+            <button type="button" onclick="openSupportModal(true)" class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2"><span>🎧 تحويل مباشر للدعم البشري</span></button>
           </div>
-
-          <!-- دليل استخدام سريع قابل للفتح -->
           <div class="border border-slate-200 rounded-xl overflow-hidden">
-            <button type="button" onclick="toggleSettingsGuideBox()"
-              class="w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-extrabold text-slate-800">
-              <span>📖 دليل الاستخدام السريع وضمان الحقوق</span>
-              <span id="settingsGuideArrow">▼</span>
-            </button>
+            <button type="button" onclick="toggleSettingsGuideBox()" class="w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-extrabold text-slate-800"><span>📖 دليل الاستخدام السريع وضمان الحقوق</span><span id="settingsGuideArrow">▼</span></button>
             <div id="settingsGuideBody" class="hidden p-3.5 text-xs text-slate-600 space-y-2 leading-relaxed border-t border-slate-100">
               <p><b>• للزبون:</b> انشر طلبك مجاناً، قارن عروض العمال، وتابع حركة العامل مباشرة على الخريطة. لا تعطِ <b>رمز الإنجاز</b> إلا بعد إتمام العمل.</p>
               <p><b>• للعامل:</b> تصفح الطلبات في محافظتك، قدّم عرضك، فعّل البث المباشر لموقعك عند التوجه للزبون، واسحب أرباحك عبر زين كاش أو FIB.</p>
             </div>
           </div>
-
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-            <button type="button" onclick="shareIraqWorkersApp()"
-              class="bg-teal-50 hover:bg-teal-100 text-teal-900 font-extrabold px-4 py-2 rounded-xl border border-teal-200 transition">
-              📤 مشاركة التطبيق مع الأصدقاء
-            </button>
-            <button type="button" onclick="openAdminGate()"
-              class="text-slate-500 hover:text-teal-900 font-bold bg-transparent border-0 p-1">
-              🛡️ لوحة الإدارة
-            </button>
+            <button type="button" onclick="shareIraqWorkersApp()" class="bg-teal-50 hover:bg-teal-100 text-teal-900 font-extrabold px-4 py-2 rounded-xl border border-teal-200 transition">📤 مشاركة التطبيق مع الأصدقاء</button>
+            <button type="button" onclick="openAdminGate()" class="text-slate-500 hover:text-teal-900 font-bold bg-transparent border-0 p-1">🛡️ لوحة الإدارة</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ================= واجهة العامل: الطلبات ================= -->
     <section id="view-worker-jobs" class="hidden space-y-4 animate-fade">
       <div class="bg-gradient-to-l from-amber-500 to-amber-400 text-teal-950 rounded-3xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="min-w-0">
@@ -877,77 +400,37 @@
         </div>
         <div id="workerAvailabilityQuickBox" class="shrink-0"></div>
       </div>
-
       <div id="workerScopeBar" class="grid grid-cols-2 gap-2 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm"></div>
-
       <div class="flex gap-2 overflow-x-auto pb-1" id="workerStatusFilters"></div>
       <div id="workerOrdersList" class="space-y-3"></div>
     </section>
 
-    <!-- ================= واجهة العامل: ملفي المهني ================= -->
     <section id="view-worker-profile" class="hidden space-y-4 animate-fade">
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-        <div>
-          <h2 class="font-extrabold text-base text-slate-900">ملفي المهني</h2>
-          <p class="text-xs text-slate-500">حالة نشاط حسابك واستقبالك للطلبات</p>
-        </div>
+        <div><h2 class="font-extrabold text-base text-slate-900">ملفي المهني</h2><p class="text-xs text-slate-500">حالة نشاط حسابك واستقبالك للطلبات</p></div>
         <div id="workersList" class="grid grid-cols-1 gap-3"></div>
       </div>
-
       <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-        <div class="border-b border-slate-100 pb-3">
-          <h2 id="wFormTitle" class="font-extrabold text-base sm:text-lg text-slate-900">إعداد الملف المهني</h2>
-          <p class="text-xs text-slate-500 leading-relaxed">أدخل بياناتك واختر اختصاصاتك ليظهر ملفك للزبائن</p>
-        </div>
-
+        <div class="border-b border-slate-100 pb-3"><h2 id="wFormTitle" class="font-extrabold text-base sm:text-lg text-slate-900">إعداد الملف المهني</h2><p class="text-xs text-slate-500 leading-relaxed">أدخل بياناتك واختر اختصاصاتك ليظهر ملفك للزبائن</p></div>
         <form onsubmit="registerWorker(event)" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="wName" class="block text-xs font-bold mb-1">الاسم الكامل</label>
-              <input id="wName" required minlength="3" maxlength="60" type="text" placeholder="الاسم الكامل"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-            </div>
-            <div>
-              <label for="wPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label>
-              <input id="wPhone" required type="tel" inputmode="numeric" maxlength="11"
-                oninput="normalizeDigitsInput(this)"
-                placeholder="07700000000" pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-            </div>
+            <div><label for="wName" class="block text-xs font-bold mb-1">الاسم الكامل</label><input id="wName" required minlength="3" maxlength="60" type="text" placeholder="الاسم الكامل" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" /></div>
+            <div><label for="wPhone" class="block text-xs font-bold mb-1">رقم الهاتف العراقي</label><input id="wPhone" required type="tel" inputmode="numeric" maxlength="11" oninput="normalizeDigitsInput(this)" placeholder="07700000000" pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" /></div>
           </div>
-
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="wGov" class="block text-xs font-bold mb-1">المحافظة</label>
-              <select id="wGov" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white"></select>
-            </div>
-            <div>
-              <label for="wArea" class="block text-xs font-bold mb-1">المنطقة أو الحي</label>
-              <input id="wArea" required minlength="2" maxlength="60" type="text" placeholder="المنطقة أو الحي"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-            </div>
+            <div><label for="wGov" class="block text-xs font-bold mb-1">المحافظة</label><select id="wGov" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white"></select></div>
+            <div><label for="wArea" class="block text-xs font-bold mb-1">المنطقة أو الحي</label><input id="wArea" required minlength="2" maxlength="60" type="text" placeholder="المنطقة أو الحي" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" /></div>
           </div>
-
           <div>
-            <label for="wDocFile" class="block text-xs font-bold mb-1">البطاقة الوطنية أو وثيقة مهنية (اختياري لشارة التوثيق الإضافية)</label>
-            <input id="wDocFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
-              class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
+            <label for="wDocFile" class="block text-xs font-bold mb-1">البطاقة الوطنية أو وثيقة مهنية (اختياري)</label>
+            <input id="wDocFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-800 file:font-bold" />
           </div>
-
-          <div>
-            <label class="block text-xs font-bold mb-2">الاختصاصات</label>
-            <div id="wSpecialtiesCheckboxes" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
-          </div>
-
-          <button type="submit" id="wSubmitBtn"
-            class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition">
-            حفظ الملف المهني
-          </button>
+          <div><label class="block text-xs font-bold mb-2">الاختصاصات</label><div id="wSpecialtiesCheckboxes" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div></div>
+          <button type="submit" id="wSubmitBtn" class="w-full sm:w-auto bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition">حفظ الملف المهني</button>
         </form>
       </div>
     </section>
 
-    <!-- ================= واجهة العامل: المحفظة وسحب الأرباح ================= -->
     <section id="view-worker-earnings" class="hidden space-y-4 animate-fade">
       <div class="bg-gradient-to-l from-teal-900 via-teal-800 to-emerald-800 text-white rounded-3xl p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
@@ -955,44 +438,23 @@
           <div id="workerAvailableBalance" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-0.5">0 د.ع</div>
           <span class="text-[11px] text-teal-100/85 block mt-0.5">الحد الأدنى للسحب: 10,000 د.ع</span>
         </div>
-        <button type="button" onclick="openPayoutModal()"
-          class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-2xl shadow transition whitespace-nowrap">
-          💸 طلب سحب الأرباح
-        </button>
+        <button type="button" onclick="openPayoutModal()" class="bg-amber-400 hover:bg-amber-300 text-teal-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-2xl shadow transition whitespace-nowrap">💸 طلب سحب الأرباح</button>
       </div>
-
       <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
-        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-[11px] text-slate-500">إجمالي الأرباح</p>
-          <p id="workerNetTotal" class="text-sm sm:text-lg font-extrabold text-emerald-700 mt-1">0 د.ع</p>
-        </div>
-        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-[11px] text-slate-500">مسحوب / معلّق</p>
-          <p id="workerWithdrawnTotal" class="text-sm sm:text-lg font-extrabold text-sky-800 mt-1">0 د.ع</p>
-        </div>
-        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-[11px] text-slate-500">الأعمال المنجزة</p>
-          <p id="workerPaidCount" class="text-sm sm:text-lg font-extrabold text-slate-800 mt-1">0 طلب</p>
-        </div>
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm"><p class="text-[11px] text-slate-500">إجمالي الأرباح</p><p id="workerNetTotal" class="text-sm sm:text-lg font-extrabold text-emerald-700 mt-1">0 د.ع</p></div>
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm"><p class="text-[11px] text-slate-500">مسحوب / معلّق</p><p id="workerWithdrawnTotal" class="text-sm sm:text-lg font-extrabold text-sky-800 mt-1">0 د.ع</p></div>
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm"><p class="text-[11px] text-slate-500">الأعمال المنجزة</p><p id="workerPaidCount" class="text-sm sm:text-lg font-extrabold text-slate-800 mt-1">0 طلب</p></div>
       </div>
-
-      <!-- سجل طلبات السحب -->
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-extrabold text-sm text-slate-900">📤 طلبات سحب الأرباح</h3>
-          <span class="text-[11px] text-slate-400">زين كاش • FIB • ماستركارد</span>
-        </div>
+        <div class="flex items-center justify-between gap-2"><h3 class="font-extrabold text-sm text-slate-900">📤 طلبات سحب الأرباح</h3><span class="text-[11px] text-slate-400">زين كاش • FIB • ماستركارد</span></div>
         <div id="workerPayoutsList" class="space-y-2 text-xs"></div>
       </div>
-
-      <!-- سجل الحركات المالية -->
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
         <h3 class="font-extrabold text-sm text-slate-900">سجل أرباح الطلبات المنجزة</h3>
         <div id="walletLedgerList" class="space-y-2 text-xs"></div>
       </div>
     </section>
 
-    <!-- ================= واجهة الإدارة المتكاملة ================= -->
     <section id="view-admin" class="hidden space-y-4 animate-fade">
       <div class="bg-gradient-to-l from-slate-900 via-teal-950 to-teal-900 text-white rounded-3xl p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
@@ -1000,12 +462,8 @@
           <h2 class="text-lg sm:text-xl font-extrabold mt-1">🛡️ إدارة منصة عمّال العراق</h2>
           <p class="text-xs text-teal-100/85 mt-0.5">توثيق العمال، طلبات السحب، الضمان المالي، النزاعات، وتذاكر الدعم</p>
         </div>
-        <button type="button" onclick="manualCloudSync()"
-          class="bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition whitespace-nowrap">
-          🔄 تحديث البيانات
-        </button>
+        <button type="button" onclick="manualCloudSync()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition whitespace-nowrap">🔄 تحديث البيانات</button>
       </div>
-
       <div id="adminStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
       <div id="adminTabsBar" class="flex gap-2 overflow-x-auto pb-1"></div>
       <div id="adminTabContent" class="space-y-3"></div>
@@ -1013,704 +471,219 @@
 
   </main>
 
-  <!-- ================= نافذة طلب سحب الأرباح للعامل ================= -->
-  <div id="payoutModal" role="dialog" aria-modal="true" aria-labelledby="payoutModalTitle"
-    onclick="if(event.target === this) closePayoutModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-3.5">
+  <div id="payoutModal" role="dialog" aria-modal="true" aria-labelledby="payoutModalTitle" onclick="if(event.target === this) closePayoutModal()" class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
       <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div>
-          <h3 id="payoutModalTitle" class="font-extrabold text-sm sm:text-base">💸 طلب سحب الأرباح</h3>
-          <p id="payoutModalAvailableText" class="text-[11px] text-amber-300 font-bold">الرصيد المتاح: 0 د.ع</p>
-        </div>
-        <button type="button" onclick="closePayoutModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
+        <div><h3 id="payoutModalTitle" class="font-extrabold text-sm sm:text-base">💸 طلب سحب الأرباح</h3><p id="payoutModalAvailableText" class="text-[11px] text-amber-300 font-bold">الرصيد المتاح: 0 د.ع</p></div>
+        <button type="button" onclick="closePayoutModal()" aria-label="إغلاق" class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
       </div>
-
       <form onsubmit="submitPayoutRequest(event)" class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+        <div><label for="payoutMethod" class="block text-xs font-bold mb-1">طريقة استلام المبلغ</label><select id="payoutMethod" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white"><option value="زين كاش (ZainCash)">زين كاش (ZainCash)</option><option value="مصرف العراق الأول (FIB)">مصرف العراق الأول (FIB)</option><option value="ماستركارد / كي كارد">ماستركارد / كي كارد</option></select></div>
+        <div><label for="payoutAccountNumber" class="block text-xs font-bold mb-1">رقم المحفظة أو البطاقة</label><input id="payoutAccountNumber" type="tel" inputmode="numeric" required minlength="8" maxlength="20" oninput="normalizeDigitsInput(this)" placeholder="مثال: 07800000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold" /></div>
         <div>
-          <label for="payoutMethod" class="block text-xs font-bold mb-1">طريقة استلام المبلغ</label>
-          <select id="payoutMethod" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white">
-            <option value="زين كاش (ZainCash)">زين كاش (ZainCash)</option>
-            <option value="مصرف العراق الأول (FIB)">مصرف العراق الأول (FIB)</option>
-            <option value="ماستركارد / كي كارد">ماستركارد / كي كارد</option>
-          </select>
+          <div class="flex items-center justify-between mb-1"><label for="payoutAmountInput" class="block text-xs font-bold">المبلغ المطلوب سحبه (د.ع)</label><button type="button" onclick="fillMaxPayoutAmount()" class="text-[11px] font-extrabold text-teal-700 hover:text-teal-900 underline bg-transparent border-0 p-0">سحب كامل الرصيد</button></div>
+          <input id="payoutAmountInput" type="number" required min="10000" step="1000" placeholder="10000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-extrabold text-teal-900" />
         </div>
-
-        <div>
-          <label for="payoutAccountNumber" class="block text-xs font-bold mb-1">رقم المحفظة أو البطاقة</label>
-          <input id="payoutAccountNumber" type="tel" inputmode="numeric" required minlength="8" maxlength="20"
-            oninput="normalizeDigitsInput(this)"
-            placeholder="مثال: 07800000000"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold" />
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label for="payoutAmountInput" class="block text-xs font-bold">المبلغ المطلوب سحبه (د.ع)</label>
-            <button type="button" onclick="fillMaxPayoutAmount()"
-              class="text-[11px] font-extrabold text-teal-700 hover:text-teal-900 underline bg-transparent border-0 p-0">
-              سحب كامل الرصيد
-            </button>
-          </div>
-          <input id="payoutAmountInput" type="number" required min="10000" step="1000"
-            placeholder="10000"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-extrabold text-teal-900" />
-        </div>
-
-        <div>
-          <label for="payoutNoteInput" class="block text-xs font-bold mb-1">اسم صاحب المحفظة أو ملاحظة (اختياري)</label>
-          <input id="payoutNoteInput" type="text" maxlength="100"
-            placeholder="مثال: المحفظة باسمي الشخصي"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200" />
-        </div>
-
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-950 leading-relaxed">
-          ⏱️ تتم مراجعة طلبات السحب وتحويل المبلغ خلال 24 ساعة كحد أقصى.
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closePayoutModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit" id="btnSubmitPayout"
-            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs">
-            إرسال طلب السحب ✔
-          </button>
-        </div>
+        <div><label for="payoutNoteInput" class="block text-xs font-bold mb-1">اسم صاحب المحفظة أو ملاحظة (اختياري)</label><input id="payoutNoteInput" type="text" maxlength="100" placeholder="مثال: المحفظة باسمي الشخصي" class="w-full px-3.5 py-2 rounded-xl border border-slate-200" /></div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-950 leading-relaxed">⏱️ تتم مراجعة طلبات السحب وتحويل المبلغ خلال 24 ساعة كحد أقصى.</div>
+        <div class="flex items-center justify-end gap-2 pt-1"><button type="button" onclick="closePayoutModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">إلغاء</button><button type="submit" id="btnSubmitPayout" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs">إرسال طلب السحب ✔</button></div>
       </form>
     </div>
   </div>
 
-  <!-- ================= نافذة خدمة العملاء الذكية + التحويل للدعم البشري ================= -->
-  <div id="supportModal" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle"
-    onclick="if(event.target === this) closeSupportModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-3">
+  <div id="supportModal" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle" onclick="if(event.target === this) closeSupportModal()" class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-3">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
       <div class="bg-teal-900 text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h3 id="supportModalTitle" class="font-extrabold text-sm sm:text-base truncate">🤖 خدمة العملاء الذكية</h3>
-            <span id="supportRoleTag" class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-bold shrink-0"></span>
-          </div>
-          <p class="text-[11px] text-teal-200 truncate">مساعد فوري • وإمكانية التحويل للدعم البشري</p>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="resetSupportChat()" title="بدء محادثة جديدة"
-            class="text-[11px] bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-xl">
-            محادثة جديدة
-          </button>
-          <button type="button" onclick="closeSupportModal()" aria-label="إغلاق"
-            class="text-teal-200 hover:text-white text-2xl leading-none px-1">&times;</button>
-        </div>
+        <div class="min-w-0"><div class="flex items-center gap-2"><h3 id="supportModalTitle" class="font-extrabold text-sm sm:text-base truncate">🤖 خدمة العملاء الذكية</h3><span id="supportRoleTag" class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-bold shrink-0"></span></div><p class="text-[11px] text-teal-200 truncate">مساعد فوري • وإمكانية التحويل للدعم البشري</p></div>
+        <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="resetSupportChat()" title="بدء محادثة جديدة" class="text-[11px] bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-xl">محادثة جديدة</button><button type="button" onclick="closeSupportModal()" aria-label="إغلاق" class="text-teal-200 hover:text-white text-2xl leading-none px-1">&times;</button></div>
       </div>
-
       <div id="supportChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50 min-h-[210px] max-h-[42dvh]"></div>
-
       <div id="humanEscalationBox" class="hidden bg-amber-50 border-t-2 border-amber-300 p-3.5 space-y-2.5 shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-amber-950">🎧 تحويل المحادثة إلى فريق الدعم البشري</span>
-          <button type="button" onclick="toggleHumanEscalationBox(false)" class="text-xs font-bold text-amber-800 underline">إلغاء</button>
-        </div>
+        <div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-amber-950">🎧 تحويل المحادثة إلى فريق الدعم البشري</span><button type="button" onclick="toggleHumanEscalationBox(false)" class="text-xs font-bold text-amber-800 underline">إلغاء</button></div>
         <form onsubmit="submitHumanSupportTicket(event)" class="space-y-2">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="supportContactPhone" type="tel" inputmode="numeric" maxlength="11"
-              oninput="normalizeDigitsInput(this)"
-              placeholder="رقم هاتفك للتواصل (07xxxxxxxxx)"
-              class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white" />
-            <input id="supportExtraNote" type="text" maxlength="200"
-              placeholder="ملاحظة إضافية لفريق الدعم..."
-              class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white" />
+            <input id="supportContactPhone" type="tel" inputmode="numeric" maxlength="11" oninput="normalizeDigitsInput(this)" placeholder="رقم هاتفك للتواصل (07xxxxxxxxx)" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white" />
+            <input id="supportExtraNote" type="text" maxlength="200" placeholder="ملاحظة إضافية لفريق الدعم..." class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white" />
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] text-amber-900">سيُرفق ملخص محادثتك مع الذكاء الاصطناعي تلقائياً.</span>
-            <button type="submit" id="btnSubmitSupportTicket"
-              class="bg-teal-800 hover:bg-teal-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm whitespace-nowrap">
-              إرسال التذكرة للدعم 📩
-            </button>
-          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] text-amber-900">سيُرفق ملخص محادثتك مع الذكاء الاصطناعي تلقائياً.</span><button type="submit" id="btnSubmitSupportTicket" class="bg-teal-800 hover:bg-teal-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm whitespace-nowrap">إرسال التذكرة للدعم 📩</button></div>
         </form>
       </div>
-
-      <div id="humanTicketSuccessBox" class="hidden bg-emerald-50 border-t border-emerald-200 p-3 text-xs text-emerald-950 space-y-2 shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <span id="humanTicketRefText" class="font-extrabold">✔ تم تسجيل طلبك للدعم البشري</span>
-          <button type="button" onclick="copyLastSupportTicket()"
-            class="bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg whitespace-nowrap">
-            📋 نسخ التذكرة
-          </button>
-        </div>
-      </div>
-
-      <div class="px-3 pt-2 pb-1.5 bg-white border-t border-slate-100 space-y-2 shrink-0">
-        <div id="supportQuickChips" class="flex gap-1.5 overflow-x-auto pb-1"></div>
-        <button type="button" onclick="toggleHumanEscalationBox(true)"
-          class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
-          <span>🎧 لم تُحل مشكلتي — تحويل للدعم البشري</span>
-        </button>
-      </div>
-
-      <form onsubmit="sendSupportMessage(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
-        <input id="supportChatInput" type="text" maxlength="250" autocomplete="off"
-          placeholder="اكتب استفسارك هنا ليرد عليك المساعد الذكي..."
-          class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-        <button type="submit"
-          class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0 transition">
-          إرسال
-        </button>
-      </form>
+      <div id="humanTicketSuccessBox" class="hidden bg-emerald-50 border-t border-emerald-200 p-3 text-xs text-emerald-950 space-y-2 shrink-0"><div class="flex items-center justify-between gap-2"><span id="humanTicketRefText" class="font-extrabold">✔ تم تسجيل طلبك للدعم البشري</span><button type="button" onclick="copyLastSupportTicket()" class="bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg whitespace-nowrap">📋 نسخ التذكرة</button></div></div>
+      <div class="px-3 pt-2 pb-1.5 bg-white border-t border-slate-100 space-y-2 shrink-0"><div id="supportQuickChips" class="flex gap-1.5 overflow-x-auto pb-1"></div><button type="button" onclick="toggleHumanEscalationBox(true)" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5"><span>🎧 لم تُحل مشكلتي — تحويل للدعم البشري</span></button></div>
+      <form onsubmit="sendSupportMessage(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0"><input id="supportChatInput" type="text" maxlength="250" autocomplete="off" placeholder="اكتب استفسارك هنا ليرد عليك المساعد الذكي..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" /><button type="submit" class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0 transition">إرسال</button></form>
     </div>
   </div>
 
-  <!-- نافذة الخريطة التفاعلية والتتبع المباشر داخل التطبيق -->
-  <div id="inAppMapModal" role="dialog" aria-modal="true" aria-labelledby="inAppMapTitle"
-    onclick="if(event.target === this) closeInAppMapModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/75 flex items-center justify-center p-3">
+  <div id="inAppMapModal" role="dialog" aria-modal="true" aria-labelledby="inAppMapTitle" onclick="if(event.target === this) closeInAppMapModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 flex items-center justify-center p-3">
     <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
       <div class="bg-teal-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
-        <div class="min-w-0">
-          <h3 id="inAppMapTitle" class="font-extrabold text-sm sm:text-base truncate">🗺️ الخريطة المباشرة داخل التطبيق</h3>
-          <p id="inAppMapSub" class="text-[11px] text-teal-200 truncate"></p>
-        </div>
-        <button type="button" onclick="closeInAppMapModal()" aria-label="إغلاق"
-          class="bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shrink-0">
-          إغلاق ✕
-        </button>
+        <div class="min-w-0"><h3 id="inAppMapTitle" class="font-extrabold text-sm sm:text-base truncate">🗺️ الخريطة المباشرة داخل التطبيق</h3><p id="inAppMapSub" class="text-[11px] text-teal-200 truncate"></p></div>
+        <button type="button" onclick="closeInAppMapModal()" aria-label="إغلاق" class="bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shrink-0">إغلاق ✕</button>
       </div>
-
       <div class="p-3 space-y-2.5 overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span id="inAppMapDistance" class="font-extrabold text-teal-900 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full">
-            📍 موقع الطلب محدّد على الخريطة
-          </span>
-          <span id="inAppMapBadge" class="text-[10px] font-extrabold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-full">
-            🗺️ خريطة الشوارع السريعة
-          </span>
+          <span id="inAppMapDistance" class="font-extrabold text-teal-900 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full">📍 موقع الطلب محدّد على الخريطة</span>
+          <span id="inAppMapBadge" class="text-[10px] font-extrabold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-full">🗺️ خريطة الشوارع السريعة</span>
         </div>
-
         <div id="inAppLiveTrackingBar" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span id="liveTrackingPulseDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
-            <span id="liveTrackingStatusText" class="font-extrabold text-amber-950 truncate">⏳ بانتظار تحديث موقع العامل المباشر...</span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span id="liveTrackingEtaBadge" class="text-[11px] font-extrabold bg-white text-teal-900 border border-amber-200 px-2.5 py-0.5 rounded-lg">
-              ⏱️ --
-            </span>
-            <button type="button" onclick="requestWorkerLocationPing()"
-              class="text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-2.5 py-1 rounded-lg">
-              🔄 تحديث الآن
-            </button>
-          </div>
+          <div class="flex items-center gap-2 min-w-0"><span id="liveTrackingPulseDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span><span id="liveTrackingStatusText" class="font-extrabold text-amber-950 truncate">⏳ بانتظار تحديث موقع العامل المباشر...</span></div>
+          <div class="flex items-center gap-1.5 shrink-0"><span id="liveTrackingEtaBadge" class="text-[11px] font-extrabold bg-white text-teal-900 border border-amber-200 px-2.5 py-0.5 rounded-lg">⏱️ --</span><button type="button" onclick="requestWorkerLocationPing()" class="text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-2.5 py-1 rounded-lg">🔄 تحديث الآن</button></div>
         </div>
-
         <div class="relative">
           <div id="inAppMapCanvas"></div>
-
           <div class="absolute bottom-3 inset-x-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
             <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-              <button type="button" id="btnFocusTrackedWorker" onclick="focusTrackedWorker()"
-                class="hidden text-[11px] font-extrabold bg-amber-400 hover:bg-amber-300 text-teal-950 px-3 py-1.5 rounded-xl shadow-md border border-amber-500/40">
-                👷 موقع العامل
-              </button>
-              <button type="button" onclick="focusInAppTarget()"
-                class="text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl shadow-md border border-white/20">
-                📍 موقع الطلب
-              </button>
-              <button type="button" id="btnFocusMyGps" onclick="focusInAppMyLocation()"
-                class="text-[11px] font-extrabold bg-blue-700 hover:bg-blue-600 text-white px-3 py-1.5 rounded-xl shadow-md border border-white/20">
-                🎯 موقعي GPS
-              </button>
+              <button type="button" id="btnFocusTrackedWorker" onclick="focusTrackedWorker()" class="hidden text-[11px] font-extrabold bg-amber-400 hover:bg-amber-300 text-teal-950 px-3 py-1.5 rounded-xl shadow-md border border-amber-500/40">👷 موقع العامل</button>
+              <button type="button" onclick="focusInAppTarget()" class="text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl shadow-md border border-white/20">📍 موقع الطلب</button>
+              <button type="button" id="btnFocusMyGps" onclick="focusInAppMyLocation()" class="text-[11px] font-extrabold bg-blue-700 hover:bg-blue-600 text-white px-3 py-1.5 rounded-xl shadow-md border border-white/20">🎯 موقعي GPS</button>
             </div>
-            <button type="button" id="inAppMapToggleLayerBtn" onclick="toggleInAppMapLayer()"
-              class="pointer-events-auto text-[11px] font-extrabold bg-white/95 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl shadow-md border border-slate-200">
-              🛰️ ستلايت / شوارع
-            </button>
+            <button type="button" id="inAppMapToggleLayerBtn" onclick="toggleInAppMapLayer()" class="pointer-events-auto text-[11px] font-extrabold bg-white/95 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl shadow-md border border-slate-200">🛰️ ستلايت / شوارع</button>
           </div>
         </div>
-
-        <div id="inAppMapLegend" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 px-1">
-          <span>🟢 دبوس موقع الزبون • 🔵 نقطتك المباشرة</span>
-          <span>الخريطة مفتوحة داخل التطبيق</span>
-        </div>
+        <div id="inAppMapLegend" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 px-1"><span>🟢 دبوس موقع الزبون • 🔵 نقطتك المباشرة</span><span>الخريطة مفتوحة داخل التطبيق</span></div>
       </div>
     </div>
   </div>
 
-  <!-- نافذة تقييمات العامل السابقة -->
-  <div id="workerReviewsModal" role="dialog" aria-modal="true" aria-labelledby="workerReviewsTitle"
-    onclick="if(event.target === this) closeWorkerReviewsModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
+  <div id="workerReviewsModal" role="dialog" aria-modal="true" aria-labelledby="workerReviewsTitle" onclick="if(event.target === this) closeWorkerReviewsModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[85dvh] flex flex-col">
-      <div class="bg-amber-500 text-teal-950 px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div class="min-w-0">
-          <h3 id="workerReviewsTitle" class="font-extrabold text-sm truncate">تقييمات الزبائن السابقين</h3>
-          <p id="workerReviewsSub" class="text-[11px] text-teal-950/80"></p>
-        </div>
-        <button type="button" onclick="closeWorkerReviewsModal()" aria-label="إغلاق"
-          class="text-teal-950 text-2xl leading-none shrink-0">&times;</button>
-      </div>
+      <div class="bg-amber-500 text-teal-950 px-5 py-3.5 flex items-center justify-between shrink-0"><div class="min-w-0"><h3 id="workerReviewsTitle" class="font-extrabold text-sm truncate">تقييمات الزبائن السابقين</h3><p id="workerReviewsSub" class="text-[11px] text-teal-950/80"></p></div><button type="button" onclick="closeWorkerReviewsModal()" aria-label="إغلاق" class="text-teal-950 text-2xl leading-none shrink-0">&times;</button></div>
       <div id="workerReviewsList" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
     </div>
   </div>
 
-  <!-- نافذة المحادثة الخاصة داخل الطلب -->
-  <div id="orderChatModal" role="dialog" aria-modal="true" aria-labelledby="orderChatTitle"
-    onclick="if(event.target === this) closeOrderChatModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
+  <div id="orderChatModal" role="dialog" aria-modal="true" aria-labelledby="orderChatTitle" onclick="if(event.target === this) closeOrderChatModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col">
-      <div class="bg-teal-900 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
-        <div class="min-w-0">
-          <h3 id="orderChatTitle" class="font-extrabold text-sm sm:text-base truncate">💬 المحادثة الخاصة</h3>
-          <p id="orderChatSub" class="text-[11px] text-teal-200 truncate"></p>
-        </div>
-        <button type="button" onclick="closeOrderChatModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none shrink-0">&times;</button>
-      </div>
-
+      <div class="bg-teal-900 text-white px-4 py-3.5 flex items-center justify-between shrink-0"><div class="min-w-0"><h3 id="orderChatTitle" class="font-extrabold text-sm sm:text-base truncate">💬 المحادثة الخاصة</h3><p id="orderChatSub" class="text-[11px] text-teal-200 truncate"></p></div><button type="button" onclick="closeOrderChatModal()" aria-label="إغلاق" class="text-teal-200 hover:text-white text-2xl leading-none shrink-0">&times;</button></div>
       <div id="orderChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50 min-h-[200px] max-h-[46dvh]"></div>
-
-      <div class="px-3 pt-2 pb-1.5 bg-white border-t border-slate-100 shrink-0">
-        <div id="orderChatQuickReplies" class="flex gap-1.5 overflow-x-auto pb-1"></div>
-      </div>
-
-      <form onsubmit="sendOrderChatMessage(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
-        <input id="orderChatInput" type="text" maxlength="250" autocomplete="off"
-          placeholder="اكتب رسالتك هنا..."
-          class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-        <button type="submit" id="orderChatSendBtn"
-          class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0 transition">
-          إرسال
-        </button>
-      </form>
+      <div class="px-3 pt-2 pb-1.5 bg-white border-t border-slate-100 shrink-0"><div id="orderChatQuickReplies" class="flex gap-1.5 overflow-x-auto pb-1"></div></div>
+      <form onsubmit="sendOrderChatMessage(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0"><input id="orderChatInput" type="text" maxlength="250" autocomplete="off" placeholder="اكتب رسالتك هنا..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" /><button type="submit" id="orderChatSendBtn" class="bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0 transition">إرسال</button></form>
     </div>
   </div>
 
-  <!-- نافذة تعديل الطلب من قبل الزبون -->
-  <div id="editOrderModal" role="dialog" aria-modal="true" aria-labelledby="editOrderModalTitle"
-    onclick="if(event.target === this) closeEditOrderModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
+  <div id="editOrderModal" role="dialog" aria-modal="true" aria-labelledby="editOrderModalTitle" onclick="if(event.target === this) closeEditOrderModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
-      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div>
-          <h3 id="editOrderModalTitle" class="font-extrabold text-sm sm:text-base">تعديل بيانات الطلب</h3>
-          <p id="editOrderModalSub" class="text-[11px] text-teal-200"></p>
-        </div>
-        <button type="button" onclick="closeEditOrderModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
+      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between shrink-0"><div><h3 id="editOrderModalTitle" class="font-extrabold text-sm sm:text-base">تعديل بيانات الطلب</h3><p id="editOrderModalSub" class="text-[11px] text-teal-200"></p></div><button type="button" onclick="closeEditOrderModal()" aria-label="إغلاق" class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button></div>
       <form onsubmit="submitEditOrder(event)" class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 font-bold leading-relaxed">
-          ⚠️ ملاحظة: تعديل تفاصيل الطلب سيحذف عروض الأسعار السابقة ليقدّم العمال عروضاً تناسب التعديل الجديد.
-        </div>
-
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 font-bold leading-relaxed">⚠️ ملاحظة: تعديل تفاصيل الطلب سيحذف عروض الأسعار السابقة ليقدّم العمال عروضاً تناسب التعديل الجديد.</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="editOSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label>
-            <select id="editOSpecialty" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
-          </div>
-          <div>
-            <label for="editOGov" class="block text-xs font-bold mb-1">المحافظة</label>
-            <select id="editOGov" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
-          </div>
+          <div><label for="editOSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label><select id="editOSpecialty" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select></div>
+          <div><label for="editOGov" class="block text-xs font-bold mb-1">المحافظة</label><select id="editOGov" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select></div>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="editOArea" class="block text-xs font-bold mb-1">المنطقة أو أقرب نقطة دالة</label>
-            <input id="editOArea" required minlength="2" maxlength="80" type="text"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-          <div>
-            <label for="editOTime" class="block text-xs font-bold mb-1">الموعد المناسب</label>
-            <input id="editOTime" required type="datetime-local"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
+          <div><label for="editOArea" class="block text-xs font-bold mb-1">المنطقة أو أقرب نقطة دالة</label><input id="editOArea" required minlength="2" maxlength="80" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div><label for="editOTime" class="block text-xs font-bold mb-1">الموعد المناسب</label><input id="editOTime" required type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
         </div>
-
-        <div>
-          <label for="editOPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع المفضلة</label>
-          <select id="editOPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
-            <option value="نقداً عند الإنجاز">نقداً عند الإنجاز</option>
-            <option value="ZainCash v2 (ضمان مالي)">ZainCash (محفظة زين كاش)</option>
-            <option value="مصرف العراق الأول FIB (ضمان مالي)">مصرف العراق الأول FIB</option>
-            <option value="مجمّع Wayl (بطاقات ومحافظ)">Wayl (ماستركارد / كي كارد)</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="editODetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label>
-          <textarea id="editODetails" rows="3" required minlength="4" maxlength="400"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeEditOrderModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit" id="editOSubmitBtn"
-            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs">
-            حفظ التعديلات ✔
-          </button>
-        </div>
+        <div><label for="editOPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع المفضلة</label><select id="editOPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"><option value="نقداً عند الإنجاز">نقداً عند الإنجاز</option><option value="ZainCash v2 (ضمان مالي)">ZainCash (محفظة زين كاش)</option><option value="مصرف العراق الأول FIB (ضمان مالي)">مصرف العراق الأول FIB</option><option value="مجمّع Wayl (بطاقات ومحافظ)">Wayl (ماستركارد / كي كارد)</option></select></div>
+        <div><label for="editODetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label><textarea id="editODetails" rows="3" required minlength="4" maxlength="400" class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea></div>
+        <div class="flex items-center justify-end gap-2 pt-1"><button type="button" onclick="closeEditOrderModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">إلغاء</button><button type="submit" id="editOSubmitBtn" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs">حفظ التعديلات ✔</button></div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة تقديم عرض سعر من قبل العامل -->
-  <div id="offerModal" role="dialog" aria-modal="true" aria-labelledby="offerModalTitle"
-    onclick="if(event.target === this) closeOfferModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
+  <div id="offerModal" role="dialog" aria-modal="true" aria-labelledby="offerModalTitle" onclick="if(event.target === this) closeOfferModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
-      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div class="min-w-0">
-          <h3 id="offerModalTitle" class="font-extrabold text-sm">تقديم عرض سعر للزبون</h3>
-          <p id="offerModalSub" class="text-[11px] text-teal-200 truncate"></p>
-        </div>
-        <button type="button" onclick="closeOfferModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none shrink-0">&times;</button>
-      </div>
+      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between shrink-0"><div class="min-w-0"><h3 id="offerModalTitle" class="font-extrabold text-sm">تقديم عرض سعر للزبون</h3><p id="offerModalSub" class="text-[11px] text-teal-200 truncate"></p></div><button type="button" onclick="closeOfferModal()" aria-label="إغلاق" class="text-teal-200 hover:text-white text-2xl leading-none shrink-0">&times;</button></div>
       <form onsubmit="submitWorkerOffer(event)" class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
-        <div>
-          <label for="offerPriceInput" class="block text-xs font-bold mb-1 text-slate-800">السعر الذي تقترحه للعمل (د.ع)</label>
-          <input id="offerPriceInput" type="number" required min="5000" max="10000000" step="1000"
-            class="w-full px-3.5 py-2 font-extrabold rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600" />
-          <span id="offerGuideHint" class="text-[11px] text-teal-700 font-semibold block mt-1"></span>
-        </div>
-
-        <div>
-          <label for="offerNoteInput" class="block text-xs font-bold mb-1 text-slate-800">رسالة قصيرة للزبون (اختياري)</label>
-          <input id="offerNoteInput" type="text" maxlength="100" placeholder="مثال: أصل خلال 20 دقيقة مع كامل المعدات"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeOfferModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit" id="offerSubmitBtn"
-            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs">
-            إرسال العرض ✔
-          </button>
-        </div>
+        <div><label for="offerPriceInput" class="block text-xs font-bold mb-1 text-slate-800">السعر الذي تقترحه للعمل (د.ع)</label><input id="offerPriceInput" type="number" required min="5000" max="10000000" step="1000" class="w-full px-3.5 py-2 font-extrabold rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600" /><span id="offerGuideHint" class="text-[11px] text-teal-700 font-semibold block mt-1"></span></div>
+        <div><label for="offerNoteInput" class="block text-xs font-bold mb-1 text-slate-800">رسالة قصيرة للزبون (اختياري)</label><input id="offerNoteInput" type="text" maxlength="100" placeholder="مثال: أصل خلال 20 دقيقة مع كامل المعدات" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" /></div>
+        <div class="flex items-center justify-end gap-2 pt-1"><button type="button" onclick="closeOfferModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">إلغاء</button><button type="submit" id="offerSubmitBtn" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs">إرسال العرض ✔</button></div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة تقييم العامل -->
-  <div id="ratingModal" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle"
-    onclick="if(event.target === this) closeRatingModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
+  <div id="ratingModal" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle" onclick="if(event.target === this) closeRatingModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-amber-500 text-teal-950 px-5 py-3.5 flex items-center justify-between">
-        <h3 id="ratingModalTitle" class="font-extrabold text-sm">تقييم جودة العمل</h3>
-        <button type="button" onclick="closeRatingModal()" aria-label="إغلاق"
-          class="text-teal-950 text-2xl leading-none">&times;</button>
-      </div>
+      <div class="bg-amber-500 text-teal-950 px-5 py-3.5 flex items-center justify-between"><h3 id="ratingModalTitle" class="font-extrabold text-sm">تقييم جودة العمل</h3><button type="button" onclick="closeRatingModal()" aria-label="إغلاق" class="text-teal-950 text-2xl leading-none">&times;</button></div>
       <form onsubmit="submitWorkerRating(event)" class="p-4 sm:p-5 space-y-3">
         <div class="flex justify-center gap-2" id="starPickerRow"></div>
-        <div>
-          <label for="ratingCommentInput" class="block text-xs font-bold mb-1">ملاحظتك (اختياري)</label>
-          <textarea id="ratingCommentInput" rows="2" maxlength="200" placeholder="عمل ممتاز والتزام بالموعد..."
-            class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
-        </div>
-        <div class="flex items-center justify-end gap-2">
-          <button type="button" onclick="closeRatingModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit" id="ratingSubmitBtn"
-            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
-            إرسال التقييم
-          </button>
-        </div>
+        <div><label for="ratingCommentInput" class="block text-xs font-bold mb-1">ملاحظتك (اختياري)</label><textarea id="ratingCommentInput" rows="2" maxlength="200" placeholder="عمل ممتاز والتزام بالموعد..." class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea></div>
+        <div class="flex items-center justify-end gap-2"><button type="button" onclick="closeRatingModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">إلغاء</button><button type="submit" id="ratingSubmitBtn" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">إرسال التقييم</button></div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة إدخال رمز التحقق PIN -->
-  <div id="pinVerifyModal" role="dialog" aria-modal="true" aria-labelledby="pinVerifyTitle"
-    onclick="if(event.target === this) closePinVerifyModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
+  <div id="pinVerifyModal" role="dialog" aria-modal="true" aria-labelledby="pinVerifyTitle" onclick="if(event.target === this) closePinVerifyModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="pinVerifyTitle" class="font-extrabold text-sm">إدخال رمز التحقق</h3>
-        <button type="button" onclick="closePinVerifyModal()" aria-label="إغلاق"
-          class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
+      <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between"><h3 id="pinVerifyTitle" class="font-extrabold text-sm">إدخال رمز التحقق</h3><button type="button" onclick="closePinVerifyModal()" aria-label="إغلاق" class="text-teal-200 hover:text-white text-2xl leading-none">&times;</button></div>
       <form onsubmit="submitOrderPinVerification(event)" class="p-4 sm:p-5 space-y-3">
         <p id="pinVerifyDesc" class="text-xs text-slate-600 leading-relaxed"></p>
-        <input id="orderPinInput" type="text" inputmode="numeric" maxlength="4" required autocomplete="off"
-          oninput="normalizeDigitsInput(this)"
-          placeholder="أدخل الرمز المكون من 4 أرقام"
-          class="w-full px-3.5 py-2.5 text-center font-extrabold tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600" />
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closePinVerifyModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit" id="pinSubmitBtn"
-            class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
-            تأكيد
-          </button>
-        </div>
+        <input id="orderPinInput" type="text" inputmode="numeric" maxlength="4" required autocomplete="off" oninput="normalizeDigitsInput(this)" placeholder="أدخل الرمز المكون من 4 أرقام" class="w-full px-3.5 py-2.5 text-center font-extrabold tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600" />
+        <div class="flex items-center justify-end gap-2 pt-1"><button type="button" onclick="closePinVerifyModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">إلغاء</button><button type="submit" id="pinSubmitBtn" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">تأكيد</button></div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة فتح نزاع -->
-  <div id="disputeModal" role="dialog" aria-modal="true" aria-labelledby="disputeModalTitle"
-    onclick="if(event.target === this) closeDisputeModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
+  <div id="disputeModal" role="dialog" aria-modal="true" aria-labelledby="disputeModalTitle" onclick="if(event.target === this) closeDisputeModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3.5">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-rose-800 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="disputeModalTitle" class="font-extrabold text-sm">إبلاغ عن مشكلة أو نزاع</h3>
-        <button type="button" onclick="closeDisputeModal()" aria-label="إغلاق"
-          class="text-rose-200 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
+      <div class="bg-rose-800 text-white px-5 py-3.5 flex items-center justify-between"><h3 id="disputeModalTitle" class="font-extrabold text-sm">إبلاغ عن مشكلة أو نزاع</h3><button type="button" onclick="closeDisputeModal()" aria-label="إغلاق" class="text-rose-200 hover:text-white text-2xl leading-none">&times;</button></div>
       <form onsubmit="submitDisputeTicket(event)" class="p-4 sm:p-5 space-y-3">
         <p class="text-xs text-slate-600 leading-relaxed">سيتم إيقاف تسوية الطلب وإحالته إلى الإدارة لمراجعة المشكلة وحلها.</p>
-        <div>
-          <label for="disputeReasonInput" class="block text-xs font-bold mb-1">تفاصيل المشكلة</label>
-          <textarea id="disputeReasonInput" rows="3" required minlength="6" maxlength="300"
-            placeholder="اشرح المشكلة بوضوح..."
-            class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeDisputeModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit" id="disputeSubmitBtn"
-            class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">
-            إرسال
-          </button>
-        </div>
+        <div><label for="disputeReasonInput" class="block text-xs font-bold mb-1">تفاصيل المشكلة</label><textarea id="disputeReasonInput" rows="3" required minlength="6" maxlength="300" placeholder="اشرح المشكلة بوضوح..." class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea></div>
+        <div class="flex items-center justify-end gap-2 pt-1"><button type="button" onclick="closeDisputeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">إلغاء</button><button type="submit" id="disputeSubmitBtn" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">إرسال</button></div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة إنشاء طلب جديد -->
-  <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"
-    onclick="if(event.target === this) closeOrderModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3">
+  <div id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" onclick="if(event.target === this) closeOrderModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3">
     <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
-      <div class="bg-teal-800 text-white px-4 sm:px-5 py-3.5 flex items-center justify-between shrink-0">
-        <h3 id="orderModalTitle" class="font-extrabold text-sm sm:text-base">إنشاء طلب خدمة جديد</h3>
-        <button type="button" onclick="closeOrderModal()" aria-label="إغلاق"
-          class="text-teal-100 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-
+      <div class="bg-teal-800 text-white px-4 sm:px-5 py-3.5 flex items-center justify-between shrink-0"><h3 id="orderModalTitle" class="font-extrabold text-sm sm:text-base">إنشاء طلب خدمة جديد</h3><button type="button" onclick="closeOrderModal()" aria-label="إغلاق" class="text-teal-100 hover:text-white text-2xl leading-none">&times;</button></div>
       <form onsubmit="submitOrder(event)" class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="oCustomer" class="block text-xs font-bold mb-1">اسمك</label>
-            <input id="oCustomer" required minlength="2" maxlength="60" type="text" placeholder="الاسم الكامل"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-          <div>
-            <label for="oPhone" class="block text-xs font-bold mb-1">رقم الهاتف</label>
-            <input id="oPhone" required type="tel" inputmode="numeric" maxlength="11"
-              oninput="normalizeDigitsInput(this)"
-              placeholder="07800000000" pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
+          <div><label for="oCustomer" class="block text-xs font-bold mb-1">اسمك</label><input id="oCustomer" required minlength="2" maxlength="60" type="text" placeholder="الاسم الكامل" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div><label for="oPhone" class="block text-xs font-bold mb-1">رقم الهاتف</label><input id="oPhone" required type="tel" inputmode="numeric" maxlength="11" oninput="normalizeDigitsInput(this)" placeholder="07800000000" pattern="07[3-9][0-9]{8}" title="رقم عراقي من 11 رقم يبدأ بـ 07" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="oSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label>
-            <select id="oSpecialty" onchange="onOrderSpecialtyChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
-            <span id="priceGuideHint" class="text-[11px] text-teal-700 font-bold block mt-1"></span>
-          </div>
-          <div>
-            <label for="oGov" class="block text-xs font-bold mb-1">المحافظة</label>
-            <select id="oGov" onchange="onOrderGovChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
-          </div>
+          <div><label for="oSpecialty" class="block text-xs font-bold mb-1">الاختصاص المطلوب</label><select id="oSpecialty" onchange="onOrderSpecialtyChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select><span id="priceGuideHint" class="text-[11px] text-teal-700 font-bold block mt-1"></span></div>
+          <div><label for="oGov" class="block text-xs font-bold mb-1">المحافظة</label><select id="oGov" onchange="onOrderGovChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select></div>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="oArea" class="block text-xs font-bold mb-1">المنطقة أو أقرب نقطة دالة</label>
-            <input id="oArea" required minlength="2" maxlength="80" type="text" placeholder="مثال: حي الحسين"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-          <div>
-            <label for="oTime" class="block text-xs font-bold mb-1">الموعد المناسب</label>
-            <input id="oTime" required type="datetime-local"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
+          <div><label for="oArea" class="block text-xs font-bold mb-1">المنطقة أو أقرب نقطة دالة</label><input id="oArea" required minlength="2" maxlength="80" type="text" placeholder="مثال: حي الحسين" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div><label for="oTime" class="block text-xs font-bold mb-1">الموعد المناسب</label><input id="oTime" required type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
         </div>
-
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <span class="text-xs font-extrabold text-slate-900">📍 موقعك الدقيق على الخريطة</span>
-              <p class="text-[11px] text-slate-500 leading-relaxed">يتم التقاط موقعك من GPS الجهاز أو اسحب الدبوس لمكانك بالضبط</p>
-            </div>
-            <span id="mapLayerBadge" class="text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full shrink-0">
-              🗺️ خريطة الشوارع السريعة
-            </span>
+            <div class="min-w-0"><span class="text-xs font-extrabold text-slate-900">📍 موقعك الدقيق على الخريطة</span><p class="text-[11px] text-slate-500 leading-relaxed">يتم التقاط موقعك من GPS الجهاز أو اسحب الدبوس لمكانك بالضبط</p></div>
+            <span id="mapLayerBadge" class="text-[10px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-full shrink-0">🗺️ خريطة الشوارع السريعة</span>
           </div>
-
           <div class="relative">
             <div id="orderPickerMap"></div>
-
-            <div class="absolute top-2.5 left-2.5 z-20">
-              <button type="button" id="expandPickerMapBtn" onclick="toggleExpandPickerMap()"
-                class="text-[11px] font-extrabold bg-slate-900/85 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl shadow-md">
-                ⛶ تكبير الخريطة
-              </button>
-            </div>
-
+            <div class="absolute top-2.5 left-2.5 z-20"><button type="button" id="expandPickerMapBtn" onclick="toggleExpandPickerMap()" class="text-[11px] font-extrabold bg-slate-900/85 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl shadow-md">⛶ تكبير الخريطة</button></div>
             <div class="absolute bottom-2.5 inset-x-2.5 z-20 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
-              <button type="button" onclick="locateCustomerGPS(false)"
-                class="pointer-events-auto text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-3 py-2 rounded-xl shadow-md border border-white/20">
-                🎯 تحديد موقعي الدقيق (GPS)
-              </button>
-              <button type="button" id="mapLayerToggleBtn" onclick="toggleOrderMapLayer()"
-                class="pointer-events-auto text-[11px] font-extrabold bg-white/95 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl shadow-md border border-slate-200">
-                🛰️ ستلايت / شوارع
-              </button>
+              <button type="button" onclick="locateCustomerGPS(false)" class="pointer-events-auto text-[11px] font-extrabold bg-teal-800 hover:bg-teal-700 text-white px-3 py-2 rounded-xl shadow-md border border-white/20">🎯 تحديد موقعي الدقيق (GPS)</button>
+              <button type="button" id="mapLayerToggleBtn" onclick="toggleOrderMapLayer()" class="pointer-events-auto text-[11px] font-extrabold bg-white/95 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl shadow-md border border-slate-200">🛰️ ستلايت / شوارع</button>
             </div>
           </div>
-
-          <div id="orderPinStatus" class="text-[11px] font-bold text-teal-800 leading-relaxed break-words">
-            📍 جاري تحديد موقعك...
-          </div>
+          <div id="orderPinStatus" class="text-[11px] font-bold text-teal-800 leading-relaxed break-words">📍 جاري تحديد موقعك...</div>
         </div>
-
-        <div>
-          <label for="oPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع المفضلة</label>
-          <select id="oPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
-            <option value="نقداً عند الإنجاز">نقداً عند الإنجاز</option>
-            <option value="ZainCash v2 (ضمان مالي)">ZainCash (محفظة زين كاش)</option>
-            <option value="مصرف العراق الأول FIB (ضمان مالي)">مصرف العراق الأول FIB</option>
-            <option value="مجمّع Wayl (بطاقات ومحافظ)">Wayl (ماستركارد / كي كارد)</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="oDetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label>
-          <textarea id="oDetails" rows="2" required minlength="4" maxlength="400"
-            placeholder="اشرح تفاصيل العمل حتى يقدّم لك العمال السعر المناسب..."
-            class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
-        </div>
-
-        <div class="bg-teal-50/70 border border-teal-100 rounded-xl p-2.5 text-[11px] text-teal-900 leading-relaxed">
-          💡 بعد نشر الطلب، سيقوم العمال المتاحون بإرسال عروض أسعارهم لتختار العامل الأنسب لك.
-        </div>
-
-        <div class="pt-1 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeOrderModal()"
-            class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit" id="oSubmitBtn"
-            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">
-            نشر الطلب واستقبال العروض
-          </button>
-        </div>
+        <div><label for="oPaymentMethod" class="block text-xs font-bold mb-1">طريقة الدفع المفضلة</label><select id="oPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"><option value="نقداً عند الإنجاز">نقداً عند الإنجاز</option><option value="ZainCash v2 (ضمان مالي)">ZainCash (محفظة زين كاش)</option><option value="مصرف العراق الأول FIB (ضمان مالي)">مصرف العراق الأول FIB</option><option value="مجمّع Wayl (بطاقات ومحافظ)">Wayl (ماستركارد / كي كارد)</option></select></div>
+        <div><label for="oDetails" class="block text-xs font-bold mb-1">وصف العمل المطلوب</label><textarea id="oDetails" rows="2" required minlength="4" maxlength="400" placeholder="اشرح تفاصيل العمل حتى يقدّم لك العمال السعر المناسب..." class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea></div>
+        <div class="bg-teal-50/70 border border-teal-100 rounded-xl p-2.5 text-[11px] text-teal-900 leading-relaxed">💡 بعد نشر الطلب، سيقوم العمال المتاحون بإرسال عروض أسعارهم لتختار العامل الأنسب لك.</div>
+        <div class="pt-1 flex items-center justify-end gap-2"><button type="button" onclick="closeOrderModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">إلغاء</button><button type="submit" id="oSubmitBtn" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs">نشر الطلب واستقبال العروض</button></div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة رمز دخول الإدارة -->
-  <div id="adminPinModal" role="dialog" aria-modal="true" aria-labelledby="adminPinTitle"
-    onclick="if(event.target === this) closeAdminPinModal()"
-    class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-center justify-center p-3.5">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="adminPinTitle" class="font-extrabold text-sm">🛡️ الدخول إلى لوحة الإدارة</h3>
-        <button type="button" onclick="closeAdminPinModal()" aria-label="إغلاق"
-          class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-      <form onsubmit="submitAdminPin(event)" class="p-4 sm:p-5 space-y-3">
-        <p class="text-xs text-slate-600 leading-relaxed">أدخل الرمز السري للإدارة للمتابعة:</p>
-        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="8" required autocomplete="off"
-          oninput="normalizeDigitsInput(this)"
-          placeholder="••••"
-          class="w-full px-3.5 py-2.5 text-center font-extrabold tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:border-teal-700" />
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeAdminPinModal()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
-            إلغاء
-          </button>
-          <button type="submit"
-            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs">
-            دخول ✔
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- شريط التنقل السفلي للزبون -->
-  <nav id="nav-customer" aria-label="قوائم الزبون"
-    class="app-bottom-nav hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+  <nav id="nav-customer" aria-label="قوائم الزبون" class="app-bottom-nav hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
     <div class="max-w-md mx-auto px-3 pt-1.5 flex items-center justify-between text-center">
-      <button type="button" onclick="switchTab('customer-home')" data-tab="customer-home"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🏠</span>
-        <span>الرئيسية</span>
-      </button>
-
-      <button type="button" onclick="switchTab('customer-orders')" data-tab="customer-orders"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="relative inline-flex items-center justify-center">
-          <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">📋</span>
-          <span id="badge-customer-orders" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
-        </span>
-        <span>طلباتي</span>
-      </button>
-
-      <button type="button" onclick="switchTab('customer-account')" data-tab="customer-account"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">⚙️</span>
-        <span>الإعدادات</span>
-      </button>
+      <button type="button" onclick="switchTab('customer-home')" data-tab="customer-home" class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap"><span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🏠</span><span>الرئيسية</span></button>
+      <button type="button" onclick="switchTab('customer-orders')" data-tab="customer-orders" class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap"><span class="relative inline-flex items-center justify-center"><span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">📋</span><span id="badge-customer-orders" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span></span><span>طلباتي</span></button>
+      <button type="button" onclick="switchTab('customer-account')" data-tab="customer-account" class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap"><span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">⚙️</span><span>الإعدادات</span></button>
     </div>
   </nav>
 
-  <!-- شريط التنقل السفلي للعامل -->
-  <nav id="nav-worker" aria-label="قوائم العامل"
-    class="app-bottom-nav hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+  <nav id="nav-worker" aria-label="قوائم العامل" class="app-bottom-nav hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
     <div class="max-w-md mx-auto px-2 pt-1.5 flex items-center justify-between text-center">
-      <button type="button" onclick="switchTab('worker-jobs')" data-tab="worker-jobs"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="relative inline-flex items-center justify-center">
-          <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🛠️</span>
-          <span id="badge-worker-jobs" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
-        </span>
-        <span>الطلبات</span>
-      </button>
-
-      <button type="button" onclick="switchTab('worker-profile')" data-tab="worker-profile"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👷</span>
-        <span>ملفي المهني</span>
-      </button>
-
-      <button type="button" onclick="switchTab('worker-earnings')" data-tab="worker-earnings"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">💳</span>
-        <span>المحفظة</span>
-      </button>
-
-      <button type="button" onclick="openSettingsTab()" data-tab="customer-account"
-        class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap">
-        <span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">⚙️</span>
-        <span>الإعدادات</span>
-      </button>
+      <button type="button" onclick="switchTab('worker-jobs')" data-tab="worker-jobs" class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap"><span class="relative inline-flex items-center justify-center"><span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">🛠️</span><span id="badge-worker-jobs" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span></span><span>الطلبات</span></button>
+      <button type="button" onclick="switchTab('worker-profile')" data-tab="worker-profile" class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap"><span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">👷</span><span>ملفي المهني</span></button>
+      <button type="button" onclick="switchTab('worker-earnings')" data-tab="worker-earnings" class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap"><span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">💳</span><span>المحفظة</span></button>
+      <button type="button" onclick="openSettingsTab()" data-tab="customer-account" class="tab-btn flex-1 flex flex-col items-center justify-center py-1 text-[11px] text-slate-500 whitespace-nowrap"><span class="tab-icon w-9 h-7 rounded-xl flex items-center justify-center text-base mb-0.5">⚙️</span><span>الإعدادات</span></button>
     </div>
   </nav>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(function () {});
